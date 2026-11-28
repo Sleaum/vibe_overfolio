@@ -4,7 +4,6 @@
 import { requireColumns, rowsOf } from '../aggregate.js'
 import { baseOption, categoryAxis, legendTop, tooltipBox, tooltipHtml, valueAxis, zoomSlider } from '../chartTheme.js'
 import { axisPercent, formatAmount, formatMonthKey, formatMonthKeyTiny, percent } from '../format.js'
-import { HOVER_SHADE, SURFACE } from '../palette.js'
 import { assetMonthly, monthsSubtitle, skippedNote } from './flowData.js'
 import { t, tList } from '../../i18n/index.js'
 
@@ -21,7 +20,7 @@ export function allocationOption(model) {
     legend: legendTop(series.map((serie) => serie.label)),
     tooltip: tooltipBox({
       trigger: 'axis',
-      axisPointer: { type: 'shadow', shadowStyle: { color: HOVER_SHADE } },
+      axisPointer: { type: 'shadow' },
       formatter: (params) => {
         const m = [].concat(params)[0]?.dataIndex
         if (months[m] === undefined) return ''
@@ -48,7 +47,7 @@ export function allocationOption(model) {
       barMaxWidth: 22,
       barCategoryGap: '30%',
       // Écart de 2 px entre segments : un filet de la couleur du fond
-      itemStyle: { color: serie.color, borderColor: SURFACE, borderWidth: 2 },
+      itemStyle: { color: serie.color, borderWidth: 2 },
       data: months.map((_, m) => {
         const value = share(s, m)
         if (!(value > 0)) return null

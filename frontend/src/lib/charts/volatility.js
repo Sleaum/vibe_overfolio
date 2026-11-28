@@ -23,7 +23,7 @@ import { axisLabelStyle, baseOption, tooltipBox, tooltipHtml } from '../chartThe
 import { isoToTimestamp, toIsoDate } from '../dates.js'
 import { axisPercent, capitalize, currencyLabel, formatAmount, formatDateLong } from '../format.js'
 import { envelopeLabel } from './envelopes.js'
-import { AXIS, GRID, INK_2, SURFACE, assignAssetColors } from '../palette.js'
+import { assignAssetColors, chartInk } from '../palette.js'
 import { compactNumber, signedPercent } from './flowData.js'
 import { t } from '../../i18n/index.js'
 import { MAX_MONTHS } from '../volatilityWindows.js'
@@ -195,7 +195,7 @@ export function bubbleOption(lines) {
       itemWidth: 10,
       itemHeight: 10,
       itemGap: 18,
-      textStyle: { color: INK_2, fontSize: 13 },
+      textStyle: { fontSize: 13 },
     },
     tooltip: tooltipBox({
       trigger: 'item',
@@ -215,28 +215,24 @@ export function bubbleOption(lines) {
       name: t('charts.volatility.heldLog'),
       nameLocation: 'middle',
       nameGap: 26,
-      nameTextStyle: { color: INK_2, fontSize: 12 },
-      axisLine: { lineStyle: { color: AXIS } },
-      splitLine: { lineStyle: { color: GRID } },
+      nameTextStyle: { fontSize: 12 },
       axisLabel: { ...axisLabelStyle, formatter: (value) => compactNumber(value) },
     },
     yAxis: {
       type: 'value',
       axisLine: { show: false },
-      splitLine: { lineStyle: { color: GRID } },
       axisLabel: { ...axisLabelStyle, formatter: axisPercent },
     },
     series: assets.map((name) => ({
       name: capitalize(name),
       type: 'scatter',
       // Bulles un peu transparentes : deux bulles superposées restent visibles toutes les deux
-      itemStyle: { color: colors.get(name)?.color, opacity: 0.7, borderColor: SURFACE, borderWidth: 1 },
+      itemStyle: { color: colors.get(name)?.color, opacity: 0.7, borderWidth: 1 },
       emphasis: { focus: 'series' },
       label: {
         show: true,
         position: 'right',
         distance: 4,
-        color: INK_2,
         fontSize: 11,
         formatter: (p) => (p?.data?.line ? bubbleName(p.data.line) : ''),
       },
@@ -250,7 +246,7 @@ export function bubbleOption(lines) {
         })),
       markLine:
         name === assets[0]
-          ? { silent: true, symbol: 'none', label: { show: false }, lineStyle: { color: INK_2, type: 'solid', width: 1 }, data: [{ yAxis: 0 }] }
+          ? { silent: true, symbol: 'none', label: { show: false }, lineStyle: { color: chartInk().ink2, type: 'solid', width: 1 }, data: [{ yAxis: 0 }] } // ligne du zéro
           : undefined,
     })),
   }

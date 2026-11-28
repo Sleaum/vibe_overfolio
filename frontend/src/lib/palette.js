@@ -1,5 +1,6 @@
 import { CHART_COLORS, COLORS } from './theme.js'
 
+import { useTheme } from '../composables/useTheme.js'
 import { saveProfile } from './api.js'
 import { readPreference, writePreference } from './preferences.js'
 import { createProfileSetting } from './profileSetting.js'
@@ -64,27 +65,22 @@ export function blues(count) {
 // Série de contexte (courbes secondaires, « Autres »)
 export const CONTEXT = '#898781'
 
-// Surfaces, encres et ombres des graphiques : valeurs claires de lib/theme.js (seule source).
-// Les graphiques sont toujours construits avec ces valeurs ; BaseChart.vue les remplace par DARK en mode sombre.
-export const SURFACE = COLORS.paper.light
-export const INK = COLORS.ink.light
-export const INK_2 = COLORS['ink-2'].light
-export const GRID = COLORS.line.light
-export const AXIS = COLORS['line-strong'].light
-export const HOVER_SHADE = CHART_COLORS.hoverShade.light
-export const TOOLTIP_SHADOW = CHART_COLORS.tooltipShadow.light
-
-// Mode sombre : chaque valeur claire ci-dessus → sa valeur sombre (lib/chartDark.js)
-const pair = ({ light, dark }) => [light, dark]
-export const DARK = Object.fromEntries([
-  pair(COLORS.paper),
-  pair(COLORS.ink),
-  pair(COLORS['ink-2']),
-  pair(COLORS.line),
-  pair(COLORS['line-strong']),
-  pair(CHART_COLORS.hoverShade),
-  pair(CHART_COLORS.tooltipShadow),
-])
+/**
+ * Surfaces, encres et ombres des graphiques dans un mode ('light' ou 'dark'), tirées de lib/theme.js (seule source).
+ * Les thèmes ECharts (lib/echartsThemes.js) en sont faits ; un graphique n'y fait appel lui-même que pour une couleur
+ * que le thème ne donne pas (texte en encre plutôt qu'en gris, filet de la couleur du fond autour d'un texte…).
+ */
+export function chartInk(mode = useTheme().isDark.value ? 'dark' : 'light') {
+  return {
+    surface: COLORS.paper[mode],
+    ink: COLORS.ink[mode],
+    ink2: COLORS['ink-2'][mode],
+    grid: COLORS.line[mode],
+    axis: COLORS['line-strong'][mode],
+    hoverShade: CHART_COLORS.hoverShade[mode],
+    tooltipShadow: CHART_COLORS.tooltipShadow[mode],
+  }
+}
 
 export const FONT =
   'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
@@ -259,11 +255,14 @@ export function shade(hex, amount) {
   return `#${channels.map((c) => Math.round(c + (target - c) * t).toString(16).padStart(2, '0')).join('')}`
 }
 
-/** Texte lisible posé sur `hex` : encre foncée sur une couleur claire, blanc sur une couleur foncée. */
+/**
+ * Texte lisible posé sur `hex` : encre foncée sur une couleur claire, blanc sur une couleur foncée. Le même dans les
+ * deux modes, puisque la couleur du fond, elle, ne change pas.
+ */
 export function textOn(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  return luminance > 0.55 ? INK : '#ffffff'
+  return luminance > 0.55 ? COLORS.ink.light : '#ffffff'
 }
 
 /**

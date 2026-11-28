@@ -3,7 +3,7 @@
 
 import { axisLabelStyle, baseOption, categoryAxis, legendTop, tooltipBox, tooltipHtml } from '../chartTheme.js'
 import { formatAmount, percent } from '../format.js'
-import { AXIS, FONT, HOVER_SHADE, INK, SURFACE } from '../palette.js'
+import { FONT, chartInk } from '../palette.js'
 import { t } from '../../i18n/index.js'
 
 const TOTAL = () => t('chart.total')
@@ -18,7 +18,7 @@ export function stackedOption(groups, series, values) {
     legend: legendTop(series.map((serie) => serie.label)),
     tooltip: tooltipBox({
       trigger: 'axis',
-      axisPointer: { type: 'shadow', shadowStyle: { color: HOVER_SHADE } },
+      axisPointer: { type: 'shadow' },
       formatter: (params) => {
         const first = [].concat(params)[0]
         const index = first?.dataIndex
@@ -41,8 +41,7 @@ export function stackedOption(groups, series, values) {
       groups.map((group) => group.name),
       {
         inverse: true,
-        axisLine: { lineStyle: { color: AXIS } },
-        axisLabel: { ...axisLabelStyle, color: INK, width: 150, overflow: 'truncate', hideOverlap: false },
+        axisLabel: { ...axisLabelStyle, color: chartInk().ink, width: 150, overflow: 'truncate', hideOverlap: false },
       },
     ),
     series: [
@@ -53,7 +52,7 @@ export function stackedOption(groups, series, values) {
         barMaxWidth: 22,
         barCategoryGap: '45%',
         // Écart de 2 px entre segments : un filet de la couleur du fond, pas une bordure de couleur
-        itemStyle: { color: serie.color, borderColor: SURFACE, borderWidth: 2 },
+        itemStyle: { color: serie.color, borderWidth: 2 },
         data: groups.map((_, g) => {
           const value = values[g][s]
           if (!(value > 0)) return null
@@ -74,7 +73,7 @@ export function stackedOption(groups, series, values) {
           position: 'right',
           distance: 8,
           formatter: (p) => formatAmount(groups[p.dataIndex].total),
-          color: INK,
+          color: chartInk().ink, // total de la barre : en encre, pas en gris comme les axes
           fontSize: 12,
           fontWeight: 600,
           fontFamily: FONT,

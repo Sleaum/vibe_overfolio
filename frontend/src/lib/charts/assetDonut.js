@@ -4,7 +4,7 @@
 
 import { baseOption, tooltipBox, tooltipHtml } from '../chartTheme.js'
 import { capitalize, formatAmount, percent } from '../format.js'
-import { CONTEXT, FONT, INK, INK_2, SURFACE, assignAssetColors } from '../palette.js'
+import { CONTEXT, FONT, assignAssetColors } from '../palette.js'
 import { t } from '../../i18n/index.js'
 
 /** Regroupe les types sans couleur libre en « Autres » et prépare les parts. */
@@ -50,8 +50,8 @@ export function donutOption(parts, total, caption = t('chart.totalAssets'), form
       left: 'center',
       top: 'center',
       itemGap: 4,
-      textStyle: { color: INK, fontSize: 22, fontWeight: 700, fontFamily: FONT },
-      subtextStyle: { color: INK_2, fontSize: 12, fontFamily: FONT },
+      textStyle: { fontSize: 22, fontWeight: 700, fontFamily: FONT },
+      subtextStyle: { fontSize: 12, fontFamily: FONT },
     },
     series: [
       {
@@ -63,7 +63,7 @@ export function donutOption(parts, total, caption = t('chart.totalAssets'), form
         label: { show: false },
         labelLine: { show: false },
         // L'écart de 2 px entre les parts est un filet de la couleur du fond
-        itemStyle: { borderColor: SURFACE, borderWidth: 2, borderRadius: 4 },
+        itemStyle: { borderWidth: 2, borderRadius: 4 },
         emphasis: { scale: true, scaleSize: 4 },
         data: ring.map((part) => ({
           name: part.name,

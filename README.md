@@ -124,7 +124,7 @@ overfolio/
 │           ├── pdfExport.js        # bouton PDF : tout le site en un PDF, une page web = une page PDF
 │           ├── portfolioDate.js    # date des positions (table portfolio) affichée dans l'en-tête, à droite du titre
 │           ├── palette.js, chartTheme.js, echartsSetup.js   # couleurs et briques communes des graphiques
-│           ├── chartDark.js        # passe un graphique en sombre
+│           ├── echartsThemes.js    # thèmes ECharts clair et sombre, faits de theme.js
 │           ├── simulation.js, simulation.worker.js         # calculs de Simulation > Monte Carlo
 │           ├── simulationMenu.js   # menu de la rubrique Simulation : méthodes, adresses, prêtes ou « bientôt »
 │           ├── snapshot.js         # calculs de la page Snapshot
@@ -818,9 +818,9 @@ lib/api.js ──► GET /api/data/<onglet>/ ──► PostgreSQL
   │  { columns, rows }
   ▼
 Spécification du graphique                  lib/charts/<nom>.js : build(table)
-  │  { option ECharts, tableau, textes }    couleurs prises dans lib/palette.js
+  │  { option ECharts, tableau, textes }    couleurs des séries prises dans lib/palette.js
   ▼
-BaseChart.vue ──► en mode sombre : lib/chartDark.js remplace les couleurs claires
+BaseChart.vue ──► thème ECharts du mode actif (lib/echartsThemes.js) : encres, filets, axes, infobulles
   │
   ▼
 ECharts (canvas)          + vue Tableau (DataTableView.vue) avec les mêmes chiffres
@@ -835,12 +835,13 @@ Mode clair / sombre : une seule source, `lib/theme.js`, lue par tous les autres 
   ▼                    ▼                    ▼                     ▼
 tailwind.config.js   vite.config.ts       lib/palette.js        composables/useTheme.js
 classes + variables  injecte dans         couleurs des          état isDark, bascule,
-CSS :root/html.dark  index.html           graphiques + DARK     choix mémorisé
+CSS :root/html.dark  index.html           graphiques,           choix mémorisé
+                                          chartInk(mode)
   │                    │                    │                     │               │
   ▼                    ▼                    ▼◄────────────────────┘               ▼
-composants Vue       script d'avant-      BaseChart.vue                         ThemeToggle.vue
-(bg-paper,           affichage : classe   (recolore en                          (bouton de
- text-ink…)          « dark » sur <html>  sombre)                               l'en-tête)
+composants Vue       script d'avant-      echartsThemes.js,                     ThemeToggle.vue
+(bg-paper,           affichage : classe   BaseChart.vue                         (bouton de
+ text-ink…)          « dark » sur <html>  (thème du mode)                       l'en-tête)
 ```
 
 **États d'une page ou d'un graphique.** Snapshot, Strategy et Simulation, ainsi que chaque graphique (`ChartView.vue` pour la page d'un graphique, `ChartCard.vue` pour les cartes des pages groupées), passent par `usePageModel`. Celui-ci charge les tables obligatoires et facultatives, construit le modèle de la page, et en tire `status` :
@@ -1103,7 +1104,7 @@ Le bouton Brut / Net est `components/AmountModeToggle.vue`. Pour une nouvelle ru
 3. Écrire `build(table)` : `requireColumns(table, …)` retrouve les colonnes et lève un message clair si l'une manque, puis la fonction renvoie `{ subtitle, summary, option, height, table: { columns, numeric, rows } }`, ou `{ empty: 'message' }` quand il n'y a rien à afficher.
 4. L'ajouter à `frontend/src/lib/charts/index.js` : `import` et tableau `CHARTS` (la page `/graphiques/<slug>` apparaît seule). Pour une entrée dans le menu de la rubrique Graphiques, ajouter aussi une entrée à `MENU` ; pour l'intégrer à une page qui en réunit plusieurs, l'ajouter à `FLOW_CHARTS`, `ENVELOPE_CHARTS` ou `VOLATILITY_CHARTS` (liste `GROUPS`).
 
-Couleurs : n'en écrire aucune en dur, les prendre dans `lib/palette.js` (`BLUE`, `blues(n)`, `NEGATIVE`, `assignAssetColors`, `INK`, `GRID`…), sinon elles ne passent pas en mode sombre. Le build le signale ; une couleur voulue fixe (texte blanc sur une couleur de série) porte le commentaire « couleur fixe ».
+Couleurs : n'en écrire aucune en dur. Celles des séries viennent de `lib/palette.js` (`BLUE`, `blues(n)`, `NEGATIVE`, `assignAssetColors`…) et sont les mêmes dans les deux modes. Encres, filets, axes et infobulles viennent du thème ECharts du mode actif (`lib/echartsThemes.js`, choisi par `BaseChart.vue`) : l'option n'en écrit pas. Pour s'écarter du thème (un texte en encre plutôt qu'en gris, un filet de la couleur du fond autour d'un point de courbe), appeler `chartInk()` de `palette.js`, qui donne les couleurs du mode actif ; l'option est reconstruite au changement de mode tant qu'elle est calculée dans un `computed` (c'est le cas avec `usePageModel`). Le HTML des infobulles (`tooltipHtml`) prend les variables CSS du mode. Le build signale une couleur écrite en dur ; une couleur voulue fixe (texte blanc sur une couleur de série) porte le commentaire « couleur fixe ».
 
 Deux cas particuliers : un type ECharts encore inutilisé (par exemple `radar`) doit être enregistré dans `lib/echartsSetup.js` (actuellement : barres, courbes, secteurs, Sankey, nuage de points, anneaux à deux niveaux, carte, ligne de repère).
 
@@ -1124,10 +1125,10 @@ Toutes dans `frontend/src/lib/palette.js`, dans l'esprit des couleurs Google :
 | `frontend/src/lib/theme.js` | **Seule source des couleurs du site, en clair et en sombre** (`paper`, `wash`, `ink`, `line`, `accent`, `on-accent`, `danger`, `success`…), ombres des graphiques. Changer une couleur ici change le site, les graphiques et la barre du navigateur |
 | `frontend/tailwind.config.js` | Crée une classe Tailwind par couleur de `theme.js` et génère les variables CSS `:root` (clair) et `html.dark` (sombre). Tailles de texte (`text-body`, `text-lead`, `text-h2`, `text-display`), ombres |
 | `frontend/vite.config.ts` | Plugin `theme` : injecte la clé du thème (`preferences.js`) et les couleurs de fond de `theme.js` dans `index.html`, et signale au build toute couleur écrite en dur dans `src/lib/` (à faire passer par `palette.js`, ou à commenter « couleur fixe ») |
-| `frontend/src/lib/palette.js` | Les couleurs des graphiques (voir « Couleurs des graphiques » ci-dessous), et les couleurs de fond, d'encre et de filet des graphiques, lues dans `theme.js` avec leur équivalent sombre (`DARK`) |
+| `frontend/src/lib/palette.js` | Les couleurs des séries (voir « Couleurs des graphiques » ci-dessous), et `chartInk(mode)` : fond, encres, filets et ombres des graphiques dans un mode, lus dans `theme.js` |
+| `frontend/src/lib/echartsThemes.js` | Thèmes ECharts `overfolio-light` et `overfolio-dark`, faits de `chartInk` et enregistrés par `echartsSetup.js`. `BaseChart.vue` prend celui du mode actif ; changer de mode redessine les graphiques avec l'autre |
 | `frontend/src/assets/tailwind.css` | Base : focus clavier visible, animations réduites si le système le demande, largeur du contenu. Aucune couleur |
 | `frontend/src/composables/useTheme.js` | Mode sombre : suit le réglage du système ; le bouton (`components/ui/ThemeToggle.vue`) force clair ou sombre et s'en souvient (préférence `theme` de `lib/preferences.js`). Connecté, le choix est aussi enregistré sur le profil (`PUT /api/profile/`) et repris sur les autres appareils (`applyProfileTheme`). `index.html` pose la classe `dark` avant le premier affichage |
-| `frontend/src/lib/chartDark.js` | Passe les graphiques en sombre dans `BaseChart.vue` : remplace les couleurs claires de `palette.js` par celles de `DARK` |
 | `frontend/src/lib/sample.js` | Données **fictives** de l'aperçu de la page d'accueil. Ce ne sont pas les tiennes |
 
 Accessibilité : lien « Aller au contenu », menu mobile utilisable au clavier (fermeture avec Échap), focus visible, animation de la courbe d'accueil désactivée avec `prefers-reduced-motion`, et chaque graphique a une version tableau.
@@ -1218,6 +1219,7 @@ cd frontend && npm run test:watch # relance à chaque modification
 | `snapshot.test.js` | `lib/snapshot.js` | Page Snapshot en brut et en net : totaux, parts, dettes, détail par type, variations sur l'année, le mois et 24 h, `history` absente |
 | `target.test.js` | `lib/target.js` | Plan « versements puis ventes » de Models > Target : cible déjà atteinte, versements suffisants, ventes la dernière année ; bases types et classes |
 | `simulation.test.js` | `lib/simulation.js` | Monte Carlo : mêmes résultats avec la même graine, centiles ordonnés, rendement moyen égal à `mu`, cas sans hasard (versements, dette, frais, objectif, ruine) |
+| `echartsThemes.test.js` | `lib/echartsThemes.js`, `chartInk` | Thèmes clair et sombre faits des couleurs de `theme.js` ; aucune couleur claire dans le thème sombre |
 
 - **Données** : `tests/fixtures/` contient de petites tables inventées au format de `GET /api/data/<onglet>/` (`portfolio`, `history`, `inout`). `tests/fixtures/index.js` en donne une copie à chaque appel : un test peut la modifier sans gêner les autres.
 - **Hors de `src/`** : le contrôle des traductions du build lit tout `src/` ; des tests rangés là y seraient lus comme du code du site.

@@ -5,7 +5,7 @@
 import { DataError, requireColumns, rowsOf } from '../aggregate.js'
 import { baseOption, categoryAxis, legendTop, tooltipBox, tooltipHtml, valueAxis, zoomSlider } from '../chartTheme.js'
 import { formatMonthKey, formatMonthKeyTiny } from '../format.js'
-import { HOVER_SHADE, blues } from '../palette.js'
+import { blues } from '../palette.js'
 import { availableCurrencies, selectedCurrencies } from '../currencies.js'
 import { compactNumber, money, monthEnds, monthsSubtitle, skippedNote, totalsByDate } from './flowData.js'
 import { t, tList } from '../../i18n/index.js'
@@ -19,7 +19,7 @@ export function currencyOption(months, series) {
     legend: legendTop(series.map((serie) => serie.code)),
     tooltip: tooltipBox({
       trigger: 'axis',
-      axisPointer: { type: 'shadow', shadowStyle: { color: HOVER_SHADE } },
+      axisPointer: { type: 'shadow' },
       formatter: (params) => {
         const index = [].concat(params)[0]?.dataIndex
         const month = months[index]

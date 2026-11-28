@@ -4,7 +4,7 @@ import { buildFlow, requireColumns, rowsOf } from '../aggregate.js'
 import { baseOption, tooltipBox, tooltipHtml } from '../chartTheme.js'
 import { t, tList } from '../../i18n/index.js'
 import { formatAmount, formatDateTime } from '../format.js'
-import { BLUE, FONT, INK, SURFACE } from '../palette.js'
+import { BLUE, FONT } from '../palette.js'
 
 export function sankeyOption(nodes, links) {
   return {
@@ -32,10 +32,10 @@ export function sankeyOption(nodes, links) {
         nodeAlign: 'justify',
         draggable: false,
         emphasis: { focus: 'adjacency' },
-        data: nodes.map((name) => ({ name, itemStyle: { color: BLUE, borderColor: SURFACE, borderWidth: 1 } })),
+        data: nodes.map((name) => ({ name, itemStyle: { color: BLUE, borderWidth: 1 } })),
         links,
         lineStyle: { color: 'source', opacity: 0.25, curveness: 0.5 },
-        label: { color: INK, fontSize: 13, fontFamily: FONT },
+        label: { fontSize: 13, fontFamily: FONT },
       },
     ],
   }

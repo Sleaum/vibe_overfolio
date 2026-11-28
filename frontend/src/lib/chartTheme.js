@@ -1,15 +1,20 @@
 // Briques ECharts communes : mêmes axes, mêmes filets, mêmes infobulles sur tous les graphiques.
 // Règles appliquées : marques fines, filets de 1 px pleins et discrets, texte en encre (jamais en couleur de série).
+// Aucune couleur ici : celles du mode actif viennent du thème ECharts (lib/echartsThemes.js).
 
 import { esc } from './format.js'
-import { AXIS, FONT, GRID, INK, INK_2, SURFACE, TOOLTIP_SHADOW } from './palette.js'
+import { FONT } from './palette.js'
 
-const labelStyle = { color: INK_2, fontSize: 12, fontFamily: FONT }
+const labelStyle = { fontSize: 12, fontFamily: FONT }
+
+// Encres du HTML des infobulles : variables CSS du mode actif (tailwind.config.js, depuis lib/theme.js)
+const HTML_INK = 'rgb(var(--c-ink))'
+const HTML_INK_2 = 'rgb(var(--c-ink-2))'
 
 /** Options de base : police, durées d'animation (coupées par BaseChart si « réduire les animations »). */
 export function baseOption() {
   return {
-    textStyle: { fontFamily: FONT, color: INK_2 },
+    textStyle: { fontFamily: FONT },
     animationDuration: 700,
     animationDurationUpdate: 300,
     animationEasing: 'cubicOut',
@@ -31,30 +36,27 @@ export function swatch(color) {
  */
 export function tooltipHtml(title, rows) {
   const head = title
-    ? `<div style="font-weight:600;color:${INK};margin-bottom:6px">${esc(title)}</div>`
+    ? `<div style="font-weight:600;color:${HTML_INK};margin-bottom:6px">${esc(title)}</div>`
     : ''
   const body = rows
     .map(
       (row) =>
         `<div style="display:flex;justify-content:space-between;gap:24px;line-height:1.7">` +
-        `<span style="color:${INK_2}">${row.color ? swatch(row.color) : ''}${esc(row.label)}</span>` +
-        `<span style="font-weight:${row.strong ? 700 : 600};font-variant-numeric:tabular-nums;color:${INK}">` +
+        `<span style="color:${HTML_INK_2}">${row.color ? swatch(row.color) : ''}${esc(row.label)}</span>` +
+        `<span style="font-weight:${row.strong ? 700 : 600};font-variant-numeric:tabular-nums;color:${HTML_INK}">` +
         `${esc(row.value)}</span></div>`,
     )
     .join('')
   return head + body
 }
 
-/** Cadre de l'infobulle : fond blanc, filet fin, coins arrondis, ombre très douce. */
+/** Cadre de l'infobulle : filet fin, marges ; fond, couleurs, coins arrondis et ombre viennent du thème. */
 export function tooltipBox(extra = {}) {
   return {
     confine: true,
-    backgroundColor: SURFACE,
-    borderColor: GRID,
     borderWidth: 1,
     padding: [10, 14],
-    textStyle: { color: INK, fontSize: 13, fontFamily: FONT },
-    extraCssText: `border-radius:12px;box-shadow:0 8px 24px -8px ${TOOLTIP_SHADOW};`,
+    textStyle: { fontSize: 13, fontFamily: FONT },
     ...extra,
   }
 }
@@ -69,7 +71,7 @@ export function legendTop(data, { line = false } = {}) {
     itemWidth: line ? 16 : 12,
     itemHeight: line ? 3 : 12,
     itemGap: 20,
-    textStyle: { color: INK_2, fontSize: 13, fontFamily: FONT },
+    textStyle: { fontSize: 13, fontFamily: FONT },
   }
 }
 
@@ -79,7 +81,6 @@ export function categoryAxis(data, extra = {}) {
     type: 'category',
     data,
     axisTick: { show: false },
-    axisLine: { lineStyle: { color: AXIS } },
     axisLabel: { ...labelStyle, hideOverlap: true },
     ...extra,
   }
@@ -92,7 +93,7 @@ export function valueAxis(formatter, extra = {}) {
     axisLine: { show: false },
     axisTick: { show: false },
     axisLabel: { ...labelStyle, formatter },
-    splitLine: { lineStyle: { color: GRID, width: 1, type: 'solid' } },
+    splitLine: { lineStyle: { width: 1, type: 'solid' } },
     ...extra,
   }
 }
@@ -103,10 +104,7 @@ export function zoomSlider() {
     type: 'slider',
     height: 16,
     bottom: 4,
-    borderColor: GRID,
-    backgroundColor: SURFACE,
     fillerColor: 'rgba(26, 115, 232, 0.12)', // couleur fixe : bleu des séries, lisible dans les deux modes
-    dataBackground: { lineStyle: { color: AXIS }, areaStyle: { color: GRID } },
     handleSize: 14,
     brushSelect: false,
     showDetail: false,

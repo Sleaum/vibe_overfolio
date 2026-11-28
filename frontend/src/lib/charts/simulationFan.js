@@ -3,7 +3,7 @@
 
 import { axisLabelStyle, baseOption, legendTop, tooltipBox, tooltipHtml, valueAxis } from '../chartTheme.js'
 import { axisAmountFormatter, formatAmount } from '../format.js'
-import { AXIS, BLUE, NAVY } from '../palette.js'
+import { BLUE, NAVY } from '../palette.js'
 import { t } from '../../i18n/index.js'
 
 const OUTER = 'rgba(26, 115, 232, 0.14)' // couleur fixe : bleu des séries
@@ -35,7 +35,7 @@ export function fanOption(points, goal) {
     legend: legendTop([t('simulation.median'), t('simulation.range50'), t('simulation.range80'), ...(goal ? [t('simulation.goal')] : [])]),
     tooltip: tooltipBox({
       trigger: 'axis',
-      axisPointer: { type: 'line', lineStyle: { color: AXIS, width: 1 } },
+      axisPointer: { type: 'line', lineStyle: { width: 1 } },
       formatter: (params) => {
         const index = [].concat(params)[0]?.dataIndex
         const point = points[index]
@@ -57,7 +57,6 @@ export function fanOption(points, goal) {
       data: labels,
       boundaryGap: false,
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: AXIS } },
       axisLabel: { ...axisLabelStyle, hideOverlap: true },
     },
     yAxis: valueAxis(axisAmountFormatter(max)),

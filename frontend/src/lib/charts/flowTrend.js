@@ -8,7 +8,7 @@ import { DataError, findColumn, requireColumns, rowsOf, toLabel, toNumber } from
 import { displayCurrency } from '../displayCurrency.js'
 import { axisLabelStyle, baseOption, legendTop, tooltipBox, tooltipHtml, valueAxis, zoomSlider } from '../chartTheme.js'
 import { axisAmountFormatter, currencyLabel, formatAmount, formatDateLong, formatDateNumeric, formatMonthYear } from '../format.js'
-import { AXIS, BLUE, NAVY, PALE_BLUE } from '../palette.js'
+import { BLUE, NAVY, PALE_BLUE } from '../palette.js'
 import { isoToTimestamp, toIsoDate } from '../dates.js'
 import { findCurrencyColumn, linearTrend } from './flowData.js'
 import { t, tList } from '../../i18n/index.js'
@@ -70,7 +70,7 @@ export function trendOption(points, trend, goals = []) {
     legend: legendTop(legend),
     tooltip: tooltipBox({
       trigger: 'axis',
-      axisPointer: { type: 'line', lineStyle: { color: AXIS, width: 1, type: 'solid' } },
+      axisPointer: { type: 'line', lineStyle: { width: 1, type: 'solid' } },
       formatter: (params) => {
         const item = [].concat(params).find((p) => p.seriesName === BARS() || p.seriesName === GOALS())
         if (!item) return ''
@@ -86,7 +86,6 @@ export function trendOption(points, trend, goals = []) {
     xAxis: {
       type: 'time',
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: AXIS } },
       splitLine: { show: false },
       axisLabel: { ...axisLabelStyle, hideOverlap: true, formatter: (value) => formatMonthYear(value) },
     },

@@ -8,7 +8,7 @@ import { registerMap } from 'echarts/core'
 import { baseOption, tooltipBox, tooltipHtml } from '../chartTheme.js'
 import { countryCenter, geoName } from '../countries.js'
 import { formatAmount, percent } from '../format.js'
-import { BLUE, GRID, INK_2, NAVY, SURFACE } from '../palette.js'
+import { BLUE, NAVY, chartInk } from '../palette.js'
 import { tint } from '../strategy.js'
 import { t } from '../../i18n/index.js'
 
@@ -98,7 +98,7 @@ export function worldMapOption(model) {
       roam: false,
       top: 8,
       bottom: 8,
-      itemStyle: { areaColor: GRID, borderColor: SURFACE, borderWidth: 0.6 },
+      itemStyle: { borderWidth: 0.6 },
       emphasis: { disabled: true },
       select: { disabled: true },
       silent: true,
@@ -113,15 +113,14 @@ export function worldMapOption(model) {
         type: 'scatter',
         coordinateSystem: 'geo',
         // Bulles bleu nuit, bordées de blanc : elles se détachent des pays bleus
-        itemStyle: { color: NAVY, opacity: 0.9, borderColor: SURFACE, borderWidth: 1 },
+        itemStyle: { color: NAVY, opacity: 0.9, borderWidth: 1 },
         label: {
           show: true,
           position: 'right',
           distance: 4,
-          color: INK_2,
           fontSize: 11,
           // Liseré de la couleur du fond : le nom reste lisible sur un pays coloré
-          textBorderColor: SURFACE,
+          textBorderColor: chartInk().surface,
           textBorderWidth: 2,
           formatter: (p) => p?.data?.country?.name ?? '',
         },

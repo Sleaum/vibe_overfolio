@@ -12,7 +12,7 @@
 import { DataError } from '../aggregate.js'
 import { baseOption, categoryAxis, legendTop, tooltipBox, tooltipHtml, valueAxis } from '../chartTheme.js'
 import { axisPercent, capitalize, formatAmount, formatDateLong } from '../format.js'
-import { HOVER_SHADE, blues, reds } from '../palette.js'
+import { blues, reds } from '../palette.js'
 import { daysBefore, priceChanges } from './volatility.js'
 import { signedPercent } from './flowData.js'
 import { performanceDays, performanceWindows } from '../performanceWindows.js'
@@ -71,7 +71,7 @@ export function performanceOption(groups, periods) {
     legend: legendTop(names),
     tooltip: tooltipBox({
       trigger: 'axis',
-      axisPointer: { type: 'shadow', shadowStyle: { color: HOVER_SHADE } },
+      axisPointer: { type: 'shadow' },
       formatter: (params) => {
         const group = groups[[].concat(params)[0]?.dataIndex]
         if (!group) return ''

@@ -3,7 +3,7 @@
 
 import { baseOption, tooltipBox, tooltipHtml } from '../chartTheme.js'
 import { formatAmount, formatDecimal } from '../format.js'
-import { FONT, INK, INK_2, SURFACE } from '../palette.js'
+import { FONT } from '../palette.js'
 import { t } from '../../i18n/index.js'
 
 /**
@@ -13,7 +13,7 @@ import { t } from '../../i18n/index.js'
 export function targetPieOption(slices, title) {
   return {
     ...baseOption(),
-    title: { text: title, left: 'center', top: 0, textStyle: { color: INK, fontSize: 13, fontWeight: 600, fontFamily: FONT } },
+    title: { text: title, left: 'center', top: 0, textStyle: { fontSize: 13, fontWeight: 600, fontFamily: FONT } },
     tooltip: tooltipBox({
       trigger: 'item',
       formatter: (p) =>
@@ -34,16 +34,15 @@ export function targetPieOption(slices, title) {
           show: true,
           position: 'outside',
           formatter: (p) => p.data.short,
-          color: INK,
           fontFamily: FONT,
           fontSize: 11,
           lineHeight: 13,
           width: 80,
           overflow: 'break',
         },
-        labelLine: { show: true, length: 6, length2: 8, lineStyle: { color: INK_2 } },
+        labelLine: { show: true, length: 6, length2: 8 },
         labelLayout: { hideOverlap: true },
-        itemStyle: { borderColor: SURFACE, borderWidth: 1.5 },
+        itemStyle: { borderWidth: 1.5 },
         emphasis: { scale: true, scaleSize: 4 },
         data: slices
           .filter((s) => s.value > 0)

@@ -3,7 +3,7 @@
 
 import { baseOption, legendTop, tooltipBox, tooltipHtml, valueAxis, zoomSlider, axisLabelStyle } from '../chartTheme.js'
 import { axisEuroFormatter, euro, formatDateLong, formatDayMonth, formatMonthYear } from '../format.js'
-import { AXIS, BLUE, CONTEXT, FONT, INK, SURFACE } from '../palette.js'
+import { BLUE, CONTEXT, FONT, chartInk } from '../palette.js'
 import { t } from '../../i18n/index.js'
 
 const DAY = 86_400_000
@@ -28,7 +28,7 @@ export function evolutionOption(points, { preview = false } = {}) {
     symbol: 'circle',
     symbolSize: 8,
     lineStyle: { width: 2, color },
-    itemStyle: { color, borderColor: SURFACE, borderWidth: 2 },
+    itemStyle: { color, borderColor: chartInk().surface, borderWidth: 2 }, // point cerclé du fond
     ...extra,
   })
 
@@ -46,13 +46,13 @@ export function evolutionOption(points, { preview = false } = {}) {
     symbolSize: 10,
     silent: true,
     z: 4,
-    itemStyle: { color: BLUE, borderColor: SURFACE, borderWidth: 2 },
+    itemStyle: { color: BLUE, borderWidth: 2 },
     label: {
       show: !preview,
       position: 'right',
       distance: 10,
       formatter: () => euro(last.net),
-      color: INK,
+      color: chartInk().ink, // dernier montant : en encre, pas en gris comme les axes
       fontSize: 12,
       fontWeight: 600,
       fontFamily: FONT,
@@ -72,7 +72,7 @@ export function evolutionOption(points, { preview = false } = {}) {
     legend: preview ? undefined : legendTop([t('chart.netWorth'), t('chart.assets')], { line: true }),
     tooltip: tooltipBox({
       trigger: 'axis',
-      axisPointer: { type: 'line', lineStyle: { color: AXIS, width: 1, type: 'solid' } },
+      axisPointer: { type: 'line', lineStyle: { width: 1, type: 'solid' } },
       formatter: (params) => {
         const lines = [].concat(params).filter((p) => p.seriesType === 'line')
         if (!lines.length) return ''
@@ -92,7 +92,6 @@ export function evolutionOption(points, { preview = false } = {}) {
     xAxis: {
       type: 'time',
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: AXIS } },
       splitLine: { show: false },
       axisLabel: {
         ...axisLabelStyle,

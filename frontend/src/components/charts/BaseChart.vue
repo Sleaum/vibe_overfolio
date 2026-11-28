@@ -1,5 +1,6 @@
 <!--
-  Enveloppe d'un graphique ECharts : taille, texte alternatif, animations coupées si demandé, couleurs du mode sombre.
+  Enveloppe d'un graphique ECharts : taille, texte alternatif, animations coupées si demandé, thème du mode actif
+  (clair ou sombre, lib/echartsThemes.js).
   `option` vient de lib/charts/*.js ; `label` décrit le graphique pour les lecteurs d'écran
   (la vue « Tableau » donne les mêmes chiffres en texte).
 -->
@@ -14,6 +15,7 @@
       class="w-full"
       :style="{ height: `${height}px`, minWidth: minWidth ? `${minWidth}px` : undefined }"
       :option="finalOption"
+      :theme="isDark ? THEME_NAMES.dark : THEME_NAMES.light"
       :update-options="{ notMerge: true }"
       autoresize
       role="img"
@@ -27,10 +29,10 @@ import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import VChart from 'vue-echarts'
 import '../../lib/echartsSetup.js'
+import { THEME_NAMES } from '../../lib/echartsThemes.js'
 import { useReducedMotion } from '../../composables/useReducedMotion.js'
 import { pdfExport } from '../../lib/pdfExport.js'
 import { useTheme } from '../../composables/useTheme.js'
-import { toDark } from '../../lib/chartDark.js'
 
 const { t } = useI18n()
 const chartLabel = computed(() => props.label || t('chartUi.chartDefault'))
@@ -47,8 +49,7 @@ const reducedMotion = useReducedMotion()
 
 const { isDark } = useTheme()
 
-const finalOption = computed(() => {
-  const option = isDark.value ? toDark(props.option) : props.option
-  return reducedMotion.value || pdfExport.running ? { ...option, animation: false } : option
-})
+const finalOption = computed(() =>
+  reducedMotion.value || pdfExport.running ? { ...props.option, animation: false } : props.option,
+)
 </script>
