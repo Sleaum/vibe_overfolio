@@ -51,21 +51,21 @@ class SheetAPIError(SheetError):
 
 
 @contextmanager
-def google_errors(log_details: bool = True):
+def google_errors():
     """
     Traduit les erreurs de l'API Google (gspread) et du réseau (requests) en SheetAPIError (502) :
     google_api_error ou google_unreachable, avec le texte de l'erreur dans `detail`.
 
-    log_details=False : le log ne garde que le type de l'erreur. La réponse de Google peut nommer le document
-    de la personne (mode compte Google) ; elle reste dans la réponse à la page, pas dans les logs du serveur.
+    Le log ne garde que le type de l'erreur et son code HTTP : le texte de Google peut nommer le document ou le
+    compte de la personne. Il reste dans la réponse à la page, jamais dans les logs du serveur.
     """
     try:
         yield
     except gspread.exceptions.APIError as exc:
-        logger.warning("Erreur API Google Sheets : %s", exc if log_details else exc.__class__.__name__)
+        logger.warning("Erreur API Google Sheets : %s (HTTP %s)", exc.__class__.__name__, getattr(exc, "code", "?"))
         raise SheetAPIError(f"Erreur de l'API Google Sheets : {exc}", "google_api_error", detail=str(exc))
     except RequestException as exc:
-        logger.warning("Google Sheets injoignable : %s", exc if log_details else exc.__class__.__name__)
+        logger.warning("Google Sheets injoignable : %s", exc.__class__.__name__)
         raise SheetAPIError(f"Google Sheets est injoignable : {exc}", "google_unreachable", detail=str(exc))
 
 
@@ -288,7 +288,7 @@ def worksheet_titles(spreadsheet) -> List[str]:
     if isinstance(spreadsheet, PublicSpreadsheet):
         return spreadsheet.worksheet_titles()
     # Aussi appelée en mode compte Google : pas de détail dans les logs
-    with google_errors(log_details=False):
+    with google_errors():
         return [worksheet.title for worksheet in spreadsheet.worksheets()]
 
 
@@ -302,7 +302,7 @@ def open_google_account_spreadsheet(owner, sheet_id: str):
         error = SheetConfigError(str(exc), exc.code)
         error.status = exc.status
         raise error
-    with google_errors(log_details=False):
+    with google_errors():
         try:
             return client.open_by_key(sheet_id)
         except gspread.exceptions.SpreadsheetNotFound:
