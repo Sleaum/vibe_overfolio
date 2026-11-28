@@ -1,11 +1,10 @@
 // Portfolio Flow 3 : montant de chaque type d'actif, une courbe par type, mois par mois.
 // Table `history`, colonnes Date, Asset et Assets Master Currency.
 
-import { requireColumns, rowsOf } from '../aggregate.js'
 import { baseOption, categoryAxis, legendTop, tooltipBox, tooltipHtml, valueAxis, zoomSlider } from '../chartTheme.js'
 import { axisAmountFormatter, formatAmount, formatMonthKey, formatMonthKeyTiny } from '../format.js'
 import { chartInk } from '../palette.js'
-import { assetMonthly, monthsSubtitle, skippedNote } from './flowData.js'
+import { assetMonthlyNote, assetMonthlyTable, historyAssetMonthly, monthsSubtitle } from './flowData.js'
 import { t, tList } from '../../i18n/index.js'
 
 export function assetsLinesOption(model) {
@@ -70,8 +69,7 @@ export default {
   },
 
   build(table) {
-    const cols = requireColumns(table, { date: ['Date'], asset: ['Asset'], value: ['Assets Master Currency'] })
-    const model = assetMonthly(rowsOf(table), cols.date, cols.asset, cols.value)
+    const model = historyAssetMonthly(table)
     if (model.months.length < 2) return { empty: t('errors.twoMonths', { table: 'history' }) }
 
     const last = model.months.length - 1
@@ -86,25 +84,8 @@ export default {
         }),
       option: assetsLinesOption(model),
       height: 400,
-      table: {
-        columns: [t('chart.month'), ...model.series.map((serie) => serie.label), t('chart.total')],
-        numeric: [false, ...model.series.map(() => true), true],
-        rows: model.months
-          .map((month, m) => [
-            formatMonthKey(month.key),
-            ...model.series.map((_, s) => formatAmount(model.values[s][m])),
-            formatAmount(model.totals[m]),
-          ])
-          .reverse(),
-      },
-      note: [
-        model.series.some((serie) => serie.label === t('data.others'))
-          ? t('charts.flow.othersNote', { others: t('data.others') })
-          : '',
-        skippedNote(model.skipped),
-      ]
-        .filter(Boolean)
-        .join(' '),
+      table: assetMonthlyTable(model, (s, m) => formatAmount(model.values[s][m])),
+      note: assetMonthlyNote(model),
     }
   },
 }

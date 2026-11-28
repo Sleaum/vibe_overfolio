@@ -1,10 +1,10 @@
 // Calculs communs aux graphiques « Portfolio Flow » : table `history`, des relevés datés (plusieurs lignes par date).
 // Fonctions pures. Un mois est représenté par son dernier relevé, jamais par la somme de ses relevés.
 
-import { findColumn, noteDropped, rowsOf, toLabel, toNumber } from '../aggregate.js'
+import { findColumn, noteDropped, requireColumns, rowsOf, toLabel, toNumber } from '../aggregate.js'
 import { monthKey, toIsoDate } from '../dates.js'
 import { t } from '../../i18n/index.js'
-import { capitalize, formatDateLong, percent } from '../format.js'
+import { capitalize, formatAmount, formatDateLong, formatMonthKey, percent } from '../format.js'
 import { CONTEXT, assignAssetColors } from '../palette.js'
 
 const monthIndex = (key) => {
@@ -154,6 +154,41 @@ export function assetMonthly(rows, dateColumn, assetColumn, valueColumn) {
   const values = series.map((serie) => months.map((month) => amount(serie, month)))
   const totals = months.map((_, m) => values.reduce((sum, row) => sum + row[m], 0))
   return { months, series, values, totals, skipped: allMonths.skipped }
+}
+
+// Flow 2 (répartition en %) et Flow 3 (montant de chaque type) : même lecture de history, même tableau, même note.
+// Seuls le graphique et le contenu des cases diffèrent.
+
+/** Montants par type d'actif de la table `history` (colonnes Date, Asset, Assets Master Currency). */
+export function historyAssetMonthly(table) {
+  const cols = requireColumns(table, { date: ['Date'], asset: ['Asset'], value: ['Assets Master Currency'] })
+  return assetMonthly(rowsOf(table), cols.date, cols.asset, cols.value)
+}
+
+/**
+ * Vue tableau : un mois par ligne, le plus récent en haut ; une colonne par type d'actif, puis le total du mois.
+ * `cell(s, m)` : texte de la case du type `s` au mois `m`.
+ * @param {ReturnType<typeof assetMonthly>} model
+ * @param {(s: number, m: number) => string} cell
+ */
+export function assetMonthlyTable(model, cell) {
+  return {
+    columns: [t('chart.month'), ...model.series.map((serie) => serie.label), t('chart.total')],
+    numeric: [false, ...model.series.map(() => true), true],
+    rows: model.months
+      .map((month, m) => [formatMonthKey(month.key), ...model.series.map((_, s) => cell(s, m)), formatAmount(model.totals[m])])
+      .reverse(),
+  }
+}
+
+/** Note sous le graphique : ce que regroupe « Autres », et les mois isolés laissés de côté. */
+export function assetMonthlyNote(model) {
+  return [
+    model.series.some((serie) => serie.label === t('data.others')) ? t('charts.flow.othersNote', { others: t('data.others') }) : '',
+    skippedNote(model.skipped),
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 
 /** Phrase à afficher sous un graphique quand des mois isolés ont été écartés (sinon chaîne vide). */
