@@ -6,7 +6,6 @@
 import { ref } from 'vue'
 import { getTable } from './api.js'
 import { findColumn, latestDate, rowsOf } from './aggregate.js'
-import { toIsoDate } from './dates.js'
 
 /** "AAAA-MM-JJ", ou '' (pas encore chargée, table absente ou sans date). */
 export const portfolioDate = ref('')
@@ -16,10 +15,10 @@ let lastRequest = 0
 export async function loadPortfolioDate() {
   const request = ++lastRequest // une réponse tardive ne doit pas écraser la plus récente
   try {
-    const table = await getTable('portfolio')
+    const table = await getTable('portfolio', '', { values: 'clean' }) // lignes lues par le serveur (values=clean) : noms canoniques, nombres, dates ISO
     if (request !== lastRequest) return
     const column = findColumn(table.columns, ['Date'])
-    portfolioDate.value = (column && latestDate(rowsOf(table), column)) || toIsoDate(table.synced_at) || ''
+    portfolioDate.value = (column && latestDate(rowsOf(table), column)) || table.synced_at?.slice(0, 10) || ''
   } catch {
     // table absente (pas encore synchronisée) ou serveur injoignable : l'en-tête n'affiche pas de date
     if (request === lastRequest) portfolioDate.value = ''

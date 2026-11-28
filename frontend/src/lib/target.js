@@ -50,7 +50,7 @@ export function currentAmounts(portfolio, basis, mode = 'gross') {
   const asset = findColumn(portfolio.columns, ['Asset'])
   const value = findColumn(portfolio.columns, ['Assets Master Currency'])
   if (!asset || !value) return null
-  const sub = findColumn(portfolio.columns, ['Sub Asset', 'Sub-Asset', 'SubAsset', 'Sous-type', 'Sous type'])
+  const sub = findColumn(portfolio.columns, ['Sub Asset'])
   const amounts = {}
   const names = {}
   for (const row of rowsOf(amountTable(portfolio, mode))) {

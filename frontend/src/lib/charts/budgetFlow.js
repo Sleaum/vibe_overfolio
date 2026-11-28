@@ -50,6 +50,7 @@ export default {
     return t('charts.budget.summary')
   },
   table: 'budget',
+  values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
   minWidth: 560,
   get explain() {
     return tList('charts.budget.explain')
@@ -62,7 +63,7 @@ export default {
     const cols = requireColumns(table, {
       source: ['Source'],
       target: ['Destination'],
-      value: ['Valeur', 'Value', 'Montant'],
+      value: ['Value'],
     })
     const { nodes, links, dropped } = buildFlow(rowsOf(table), cols.source, cols.target, cols.value)
     if (!links.length) {

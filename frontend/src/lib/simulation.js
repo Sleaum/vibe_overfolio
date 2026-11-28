@@ -15,7 +15,7 @@
 import { buildInOut, findColumn, latestDate, requireColumns, rowsOf, toLabel, toNumber } from './aggregate.js'
 import { displayCurrency } from './displayCurrency.js'
 import { splitGoals } from './charts/flowTrend.js'
-import { findCurrencyColumn } from './charts/flowData.js'
+import { currencyColumn } from './charts/flowData.js'
 
 /** Hypothèses par défaut, par type d'actif (rendement et volatilité annuels, corrélation au marché actions). */
 export const DEFAULT_ASSUMPTIONS = {
@@ -63,8 +63,8 @@ export function readPortfolio(table) {
 /** Versement net moyen des 12 derniers mois complets de `inout` (entrées - sorties - impôts), ou null. */
 export function averageContribution(table, today = new Date().toISOString().slice(0, 10)) {
   if (!table) return null
-  const cols = requireColumns(table, { date: ['date', 'mois', 'month'], inflow: ['in', 'entree', 'entrees'], outflow: ['out', 'sortie', 'sorties'] })
-  const tax = findColumn(table.columns, ['tax', 'taxe', 'taxes', 'impot', 'impots'])
+  const cols = requireColumns(table, { date: ['Date'], inflow: ['In'], outflow: ['Out'] })
+  const tax = findColumn(table.columns, ['Tax'])
   const current = today.slice(0, 7)
   const months = buildInOut(rowsOf(table), { ...cols, tax }).filter((month) => month.key < current).slice(-12)
   if (!months.length) return null
@@ -75,7 +75,7 @@ export function averageContribution(table, today = new Date().toISOString().slic
 export function readGoals(table, fromIso) {
   if (!table) return []
   const date = findColumn(table.columns, ['Date'])
-  const value = findCurrencyColumn(table.columns, displayCurrency.value) ?? findColumn(table.columns, ['Assets Master Currency'])
+  const value = currencyColumn(table, displayCurrency.value) ?? findColumn(table.columns, ['Assets Master Currency'])
   if (!date || !value) return []
   const labels = [findColumn(table.columns, ['Asset']), findColumn(table.columns, ['Instrument'])].filter(Boolean)
   return splitGoals(rowsOf(table), date, value, labels)

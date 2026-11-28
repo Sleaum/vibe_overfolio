@@ -7,7 +7,7 @@ import {
   readPortfolio,
   simulate,
 } from '../src/lib/simulation.js'
-import { inoutTable, portfolioTable } from './fixtures/index.js'
+import { inoutCleanTable, portfolioTable } from './fixtures/index.js'
 
 const equity = { name: 'public equity', amount: 10000, mu: 0.07, sigma: 0.16, rho: 0.95, invest: true, fees: true }
 const fiat = { name: 'fiat', amount: 5000, mu: 0.02, sigma: 0.005, rho: 0, invest: true, fees: false }
@@ -169,9 +169,9 @@ describe('lecture des tables', () => {
 
   it('averageContribution : moyenne des mois complets, sorties et impôts retirés quel que soit leur signe', () => {
     // août 4000 - 2500 - 300, septembre 4000 - 2700, octobre 4200 - 2600 - 400 ; novembre (en cours) ignoré
-    expect(averageContribution(inoutTable(), '2026-11-20')).toBeCloseTo((1200 + 1300 + 1200) / 3)
+    expect(averageContribution(inoutCleanTable(), '2026-11-20')).toBeCloseTo((1200 + 1300 + 1200) / 3)
     expect(averageContribution(null)).toBeNull()
-    expect(averageContribution(inoutTable(), '2026-08-15')).toBeNull()
+    expect(averageContribution(inoutCleanTable(), '2026-08-15')).toBeNull()
   })
 
   it('monthsBetween : écart en mois, jours ignorés', () => {
