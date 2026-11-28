@@ -264,7 +264,7 @@ class ProfilePerAccountTests(TestCase):
         bob, bob_token = self.logged_client({**CLAIMS, "sub": "999", "email": "bob@gmail.com", "name": "Bob"})
         visitor = Client(enforce_csrf_checks=True)
 
-        self.assertEqual(self.put(alice, "/api/profile/asset-colors/", {"asset_colors": {"crypto": "#e52592"}}, alice_token).status_code, 200)
+        self.assertEqual(self.put(alice, "/api/profile/", {"asset_colors": {"crypto": "#e52592"}}, alice_token).status_code, 200)
         self.assertEqual(self.put(alice, "/api/profile/", {"theme": "dark"}, alice_token).status_code, 200)
         self.assertEqual(self.put(bob, "/api/profile/", {"theme": "light"}, bob_token).status_code, 200)
 
@@ -279,14 +279,14 @@ class ProfilePerAccountTests(TestCase):
     def test_csrf_required_with_session(self):
         alice, token = self.logged_client(CLAIMS)
         self.assertEqual(self.put(alice, "/api/profile/", {"theme": "dark"}).status_code, 403)
-        self.assertEqual(self.put(alice, "/api/profile/asset-colors/", {"asset_colors": {}}).status_code, 403)
+        self.assertEqual(self.put(alice, "/api/profile/", {"asset_colors": {}}).status_code, 403)
         self.assertEqual(alice.put("/api/sheet-config/tabs/", json.dumps({"sync_tabs": "portfolio"}), content_type="application/json").status_code, 403)
         self.assertEqual(self.put(alice, "/api/profile/", {"theme": "dark"}, token).status_code, 200)
 
     def test_visitor_without_session_needs_no_csrf(self):
         """Sans connexion, l'API reste utilisable comme avant (pas de session, donc pas de jeton)."""
         visitor = Client(enforce_csrf_checks=True)
-        response = self.put(visitor, "/api/profile/asset-colors/", {"asset_colors": {"fiat": "#1e8e3e"}})
+        response = self.put(visitor, "/api/profile/", {"asset_colors": {"fiat": "#1e8e3e"}})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Profile.site_profile().asset_colors, {"fiat": "#1e8e3e"})
 
