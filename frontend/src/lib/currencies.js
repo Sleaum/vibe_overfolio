@@ -7,7 +7,7 @@
 // Le choix est gardé sur le profil, en base (PUT /api/profile/ { chart_currencies }) : celui du compte connecté,
 // sinon celui du site. Choix vide = devises par défaut. Enregistrement et retour en arrière : lib/profileSetting.js.
 
-import { findCurrencyColumn } from './charts/flowData.js'
+import { currencyColumn } from './charts/flowData.js'
 import { createProfileSetting } from './profileSetting.js'
 
 /** Devises connues, dans l'ordre d'affichage. */
@@ -29,11 +29,10 @@ export const currencyError = chartCurrenciesSetting.error
  * `more` = codes que le serveur peut ajouter (à cocher : la table est rechargée avec leur colonne).
  */
 export function availableCurrencies(table) {
-  const columns = table?.columns ?? []
   const offered = [...new Set([...KNOWN_CURRENCIES, ...(table?.currencies_available ?? [])])]
   const order = table?.currencies_available?.length ? [...table.currencies_available, ...KNOWN_CURRENCIES] : KNOWN_CURRENCIES
   const codes = [...new Set(order)].filter((code) => offered.includes(code))
-  const shown = codes.map((code) => ({ code, column: findCurrencyColumn(columns, code) })).filter((item) => item.column)
+  const shown = codes.map((code) => ({ code, column: currencyColumn(table, code) })).filter((item) => item.column)
   const more = (table?.currencies_available ?? []).filter((code) => !shown.some((item) => item.code === code))
   return { shown, more }
 }

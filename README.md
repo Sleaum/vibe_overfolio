@@ -695,7 +695,7 @@ La base garde les cellules telles que la feuille les donne. La lecture se fait �
 | `sheet_names` | `{ colonne: nom dans la feuille }` : les messages citent les noms de ta feuille |
 | `invalid_cells` | Nombre de cellules remplies mais illisibles, envoyées vides |
 
-Le reste de la réponse ne change pas. Sans `values` (ou avec `values=raw`, que demande la page GoogleSheet), la réponse garde les cellules de la feuille. Les pages passeront une à une à `values=clean`, puis ce sera la réponse par défaut. D'ici là, le site garde ses propres listes de noms (`findColumn`, `toNumber`, `toIsoDate`). Le paramètre s'appelle `values` et pas `format`, que Django REST Framework réserve au choix du rendu.
+Le reste de la réponse ne change pas. Sans `values` (ou avec `values=raw`, que demande la page GoogleSheet), la réponse garde les cellules de la feuille. Les pages passent une à une à `values=clean`, puis ce sera la réponse par défaut. **Déjà passée : Flow** (ses 7 graphiques, sur la page et seuls). D'ici là, le site garde ses propres listes de noms (`findColumn`, `toNumber`, `toIsoDate`) pour les autres pages. Le paramètre s'appelle `values` et pas `format`, que Django REST Framework réserve au choix du rendu.
 
 ## Synchronisation Google Sheets vers la base
 
@@ -1111,7 +1111,7 @@ Le bouton Brut / Net est `components/AmountModeToggle.vue`. Pour une nouvelle ru
 ### Ajouter un graphique
 
 1. Copier `frontend/src/lib/charts/budgetFlow.js` sous un nouveau nom (c'est le plus simple à lire).
-2. Renseigner `slug` (l'adresse), `title`, `summary` (une phrase), `table` (l'onglet lu), `explain` (un ou deux paragraphes) et `source` (les colonnes utilisées). Ajouter `thumb` (miniature de la carte : `line`, `donut`, `sunburst` ou `sankey`) si le graphique a sa propre carte.
+2. Renseigner `slug` (l'adresse), `title`, `summary` (une phrase), `table` (l'onglet lu), `values: 'clean'` (lignes lues par le serveur : noms canoniques, nombres, dates ISO ; voir « Colonnes reconnues »), `explain` (un ou deux paragraphes) et `source` (les colonnes utilisées). Ajouter `thumb` (miniature de la carte : `line`, `donut`, `sunburst` ou `sankey`) si le graphique a sa propre carte.
 3. Écrire `build(table)` : `requireColumns(table, …)` retrouve les colonnes et lève un message clair si l'une manque, puis la fonction renvoie `{ subtitle, summary, option, height, table: { columns, numeric, rows } }`, ou `{ empty: 'message' }` quand il n'y a rien à afficher.
 4. L'ajouter à `frontend/src/lib/charts/index.js` : `import` et tableau `CHARTS` (la page `/charts/<slug>` apparaît seule). Pour une entrée dans le menu de la rubrique Graphiques, ajouter aussi une entrée à `MENU` ; pour l'intégrer à une page qui en réunit plusieurs, l'ajouter à `FLOW_CHARTS`, `ENVELOPE_CHARTS` ou `VOLATILITY_CHARTS` (liste `GROUPS`).
 
@@ -1232,8 +1232,9 @@ cd frontend && npm run test:watch # relance à chaque modification
 | `simulation.test.js` | `lib/simulation.js` | Monte Carlo : mêmes résultats avec la même graine, centiles ordonnés, rendement moyen égal à `mu`, cas sans hasard (versements, dette, frais, objectif, ruine) |
 | `echartsThemes.test.js` | `lib/echartsThemes.js`, `chartInk` | Thèmes clair et sombre faits des couleurs de `theme.js` ; aucune couleur claire dans le thème sombre |
 | `redirects.test.js` | `router/legacyPaths.js`, `scripts/redirects.js` | Chaque ancienne adresse mène à une page ou un graphique qui existe ; périodes de Volatility gardées ; redirections nginx à jour |
+| `flow.test.js` | Graphiques de Flow, `columnNames`, `currencyColumn` | Flow demande les lignes propres ; même résultat qu'avec les cellules de la feuille ; messages avec les noms de la feuille |
 
-- **Données** : `tests/fixtures/` contient de petites tables inventées au format de `GET /api/data/<onglet>/` (`portfolio`, `history`, `inout`). `tests/fixtures/index.js` en donne une copie à chaque appel : un test peut la modifier sans gêner les autres.
+- **Données** : `tests/fixtures/` contient de petites tables inventées au format de `GET /api/data/<onglet>/` (`portfolio`, `history`, `inout`), et `history.clean.json`, `inout.clean.json` au format `values=clean`, produites à partir des premières par `normalize_rows` du serveur. `tests/fixtures/index.js` en donne une copie à chaque appel : un test peut la modifier sans gêner les autres.
 - **Hors de `src/`** : le contrôle des traductions du build lit tout `src/` ; des tests rangés là y seraient lus comme du code du site.
 - **Langue** : les messages sont vérifiés en français (`tests/setup.js`), quelle que soit la langue de la machine.
 - **Hasard** : la simulation prend une graine (`seed`, 42 par défaut) ; les tests la fixent.

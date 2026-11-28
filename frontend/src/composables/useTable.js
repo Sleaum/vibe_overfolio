@@ -3,14 +3,15 @@
 // Pendant un rechargement de la même table, les anciennes données restent disponibles (pas de saut d'affichage).
 // Montants dans la devise d'affichage (lib/displayCurrency.js), convertis par le serveur ; `raw: true` (page
 // GoogleSheet) les garde en euros et demande les cellules telles que la feuille les donne (values=raw), même quand
-// le serveur enverra par défaut les valeurs lues. `projection: true` (graphiques de Flow) : history avec le mois prochain, tiré de
-// portfolio par le serveur (wealth/projection.py).
+// le serveur enverra par défaut les valeurs lues. `values: 'clean'` : lignes lues par le serveur (noms de colonnes
+// canoniques, nombres, dates ISO : googlesheet/schema.py). `projection: true` (graphiques de Flow) : history avec le mois
+// prochain, tiré de portfolio par le serveur (wealth/projection.py).
 
 import { isRef, onMounted, ref, watch } from 'vue'
 import { getTable } from '../lib/api.js'
 import { DEFAULT_CURRENCY, displayCurrency } from '../lib/displayCurrency.js'
 
-export function useTable(source, { immediate = true, raw = false, projection = false } = {}) {
+export function useTable(source, { immediate = true, raw = false, projection = false, values = '' } = {}) {
   const read = () => (typeof source === 'function' ? source() : isRef(source) ? source.value : source)
 
   const data = ref(null)
@@ -31,7 +32,7 @@ export function useTable(source, { immediate = true, raw = false, projection = f
       const currency = raw ? '' : displayCurrency.value
       const body = await getTable(name, currency === DEFAULT_CURRENCY ? '' : currency, {
         projection,
-        values: raw ? 'raw' : '',
+        values: raw ? 'raw' : values,
       })
       if (request !== lastRequest) return
       data.value = body

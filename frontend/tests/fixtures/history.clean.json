@@ -1,0 +1,101 @@
+{
+  "name": "history",
+  "header_row": 1,
+  "row_count": 9,
+  "synced_at": "2026-11-14T08:00:00+00:00",
+  "currency": "EUR",
+  "display_currency": "EUR",
+  "unconverted_rows": 0,
+  "computed_columns": [],
+  "currencies_available": [],
+  "rates_applied_at": null,
+  "projection": null,
+  "previous_day": null,
+  "columns": [
+    "Date",
+    "Asset",
+    "Instrument",
+    "Assets Master Currency",
+    "Liabilities Master Currency"
+  ],
+  "rows": [
+    {
+      "Date": "2025-11-30",
+      "Asset": "public equity",
+      "Instrument": "MSCI World",
+      "Assets Master Currency": 40000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2025-11-30",
+      "Asset": "real estate",
+      "Instrument": "Maison",
+      "Assets Master Currency": 200000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2025-11-30",
+      "Asset": "real estate",
+      "Instrument": "Prêt maison",
+      "Assets Master Currency": null,
+      "Liabilities Master Currency": -175000.0
+    },
+    {
+      "Date": "2025-12-31",
+      "Asset": "public equity",
+      "Instrument": "MSCI World",
+      "Assets Master Currency": 50000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2025-12-31",
+      "Asset": "real estate",
+      "Instrument": "Maison",
+      "Assets Master Currency": 200000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2025-12-31",
+      "Asset": "real estate",
+      "Instrument": "Prêt maison",
+      "Assets Master Currency": null,
+      "Liabilities Master Currency": -170000.0
+    },
+    {
+      "Date": "2026-10-31",
+      "Asset": "public equity",
+      "Instrument": "MSCI World",
+      "Assets Master Currency": 90000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2026-10-31",
+      "Asset": "real estate",
+      "Instrument": "Maison",
+      "Assets Master Currency": 200000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2026-10-31",
+      "Asset": "real estate",
+      "Instrument": "Prêt maison",
+      "Assets Master Currency": null,
+      "Liabilities Master Currency": -165000.0
+    }
+  ],
+  "types": {
+    "Date": "date",
+    "Asset": "text",
+    "Instrument": "text",
+    "Assets Master Currency": "amount",
+    "Liabilities Master Currency": "amount"
+  },
+  "sheet_names": {
+    "Date": "Date",
+    "Asset": "Asset",
+    "Instrument": "Instrument",
+    "Assets Master Currency": "Assets Master Currency",
+    "Liabilities Master Currency": "Liabilities Master Currency"
+  },
+  "invalid_cells": 0
+}
