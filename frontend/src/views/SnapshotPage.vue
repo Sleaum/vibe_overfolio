@@ -152,10 +152,11 @@ const { t } = useI18n()
 // Dettes : la couleur des baisses du site
 const DEBT_COLOR = NEGATIVE
 
-// history est facultative (point de départ des variations de l'année et du mois) : la page ne l'attend pas
+// history est facultative (point de départ des variations de l'année et du mois) : la page ne l'attend pas.
+// Lignes lues par le serveur (values=clean) : noms de colonnes canoniques, nombres, dates ISO.
 const { status, model, error, missingTable, tables, reload } = usePageModel({
-  required: ['portfolio'],
-  optional: ['history'],
+  required: [{ name: 'portfolio', values: 'clean' }],
+  optional: [{ name: 'history', values: 'clean' }],
   build: ({ portfolio, history }) => {
     const [result, dropped] = collectDropped(() => buildSnapshot(portfolio, history, undefined, amountMode.value))
     return { ...result, dropped }

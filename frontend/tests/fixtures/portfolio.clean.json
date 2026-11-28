@@ -1,0 +1,151 @@
+{
+  "name": "portfolio",
+  "header_row": 2,
+  "row_count": 10,
+  "synced_at": "2026-11-14T08:00:00+00:00",
+  "currency": "EUR",
+  "display_currency": "EUR",
+  "unconverted_rows": 0,
+  "computed_columns": [],
+  "currencies_available": [],
+  "rates_applied_at": null,
+  "projection": null,
+  "previous_day": {
+    "date": "2026-11-13",
+    "assets": 300000,
+    "liabilities": -160000
+  },
+  "columns": [
+    "Date",
+    "Asset",
+    "Sub Asset",
+    "Instrument",
+    "Envelope",
+    "Broker",
+    "Assets Master Currency",
+    "Liabilities Master Currency"
+  ],
+  "rows": [
+    {
+      "Date": "2026-11-14",
+      "Asset": "public equity",
+      "Sub Asset": "ETF",
+      "Instrument": "MSCI World",
+      "Envelope": "PEA",
+      "Broker": "Boursorama",
+      "Assets Master Currency": 60000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2026-11-14",
+      "Asset": "public equity",
+      "Sub Asset": "Stock",
+      "Instrument": "Apple",
+      "Envelope": "CTO",
+      "Broker": "Interactive Brokers",
+      "Assets Master Currency": 15000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2026-11-14",
+      "Asset": "fiat",
+      "Sub Asset": "Cash",
+      "Instrument": "Livret A",
+      "Envelope": "Livret",
+      "Broker": "Banque",
+      "Assets Master Currency": 10000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2026-11-14",
+      "Asset": "real estate",
+      "Sub Asset": "House",
+      "Instrument": "Maison",
+      "Envelope": "",
+      "Broker": "",
+      "Assets Master Currency": 200000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2026-11-14",
+      "Asset": "real estate",
+      "Sub Asset": "Loan",
+      "Instrument": "Prêt maison",
+      "Envelope": "",
+      "Broker": "Banque",
+      "Assets Master Currency": null,
+      "Liabilities Master Currency": -150000.0
+    },
+    {
+      "Date": "2026-11-14",
+      "Asset": "crypto",
+      "Sub Asset": "Bitcoin",
+      "Instrument": "BTC",
+      "Envelope": "",
+      "Broker": "Ledger",
+      "Assets Master Currency": 5000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2026-11-14",
+      "Asset": "commodity",
+      "Sub Asset": "gold",
+      "Instrument": "Or physique",
+      "Envelope": "",
+      "Broker": "",
+      "Assets Master Currency": 4000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2026-11-13",
+      "Asset": "commodity",
+      "Sub Asset": "oil",
+      "Instrument": "ETC Pétrole",
+      "Envelope": "CTO",
+      "Broker": "Interactive Brokers",
+      "Assets Master Currency": 1000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2026-11-14",
+      "Asset": "depreciating",
+      "Sub Asset": "Car",
+      "Instrument": "Voiture",
+      "Envelope": "",
+      "Broker": "",
+      "Assets Master Currency": 8000.0,
+      "Liabilities Master Currency": null
+    },
+    {
+      "Date": "2026-11-14",
+      "Asset": "depreciating",
+      "Sub Asset": "Loan",
+      "Instrument": "Prêt auto",
+      "Envelope": "",
+      "Broker": "Banque",
+      "Assets Master Currency": null,
+      "Liabilities Master Currency": -12000.0
+    }
+  ],
+  "types": {
+    "Date": "date",
+    "Asset": "text",
+    "Sub Asset": "text",
+    "Instrument": "text",
+    "Envelope": "text",
+    "Broker": "text",
+    "Assets Master Currency": "amount",
+    "Liabilities Master Currency": "amount"
+  },
+  "sheet_names": {
+    "Date": "Date",
+    "Asset": "Asset",
+    "Sub Asset": "Sub Asset",
+    "Instrument": "Instrument",
+    "Envelope": "Envelope",
+    "Broker": "Broker",
+    "Assets Master Currency": "Assets Master Currency",
+    "Liabilities Master Currency": "Liabilities Master Currency"
+  },
+  "invalid_cells": 0
+}

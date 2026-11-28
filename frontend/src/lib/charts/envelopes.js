@@ -4,7 +4,7 @@
 // qui ne détiennent que des liquidités, de l'immobilier ou un véhicule n'y figurent pas.
 // Quatre graphiques : anneau enveloppe → instrument, évolution de chaque enveloppe, répartition par sous-type, par zone.
 
-import { DataError, findColumn, latestDate, noteDropped, requireColumns, rowsOf, toLabel, toNumber } from '../aggregate.js'
+import { DataError, columnNames, findColumn, latestDate, noteDropped, requireColumns, rowsOf, toLabel, toNumber } from '../aggregate.js'
 import { capitalize, formatAmount, formatDateLong, formatMonthKey, percent } from '../format.js'
 import { BLUES, CONTEXT, blues } from '../palette.js'
 import { toIsoDate } from '../dates.js'
@@ -16,7 +16,7 @@ import { monthEnds, monthsSubtitle, skippedNote } from './flowData.js'
 import { sunburstOption, withLabels } from './sunburst.js'
 import { t, tList } from '../../i18n/index.js'
 
-const ENVELOPE_NAMES = ['Envelope', 'Enveloppe', 'Account', 'Compte', 'Wrapper']
+const ENVELOPE_NAMES = ['Envelope']
 const ASSET_NAMES = ['Asset']
 const VALUE_NAMES = ['Assets Master Currency']
 // Types d'actifs « de placement » : une enveloppe qui en contient au moins un est retenue
@@ -119,6 +119,7 @@ export const envelopeInstruments = {
     return t('charts.envelopeInstruments.summary')
   },
   table: 'portfolio',
+  values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
   get explain() {
     return tList('charts.envelopeInstruments.explain')
   },
@@ -127,7 +128,7 @@ export const envelopeInstruments = {
   },
 
   build(table) {
-    const cols = { ...columnsOf(table, { instrument: ['Instrument', 'Instruments'] }), ticker: findColumn(table.columns, ['Ticker', 'Symbole', 'Symbol']) }
+    const cols = { ...columnsOf(table, { instrument: ['Instrument'] }), ticker: findColumn(table.columns, ['Ticker']) }
     const { rows, date } = currentRows(table)
     const groups = envelopeBreakdown(rows, cols, cols.instrument, (row) => instrumentLabel(row, cols))
     if (!groups.length) return noEnvelope(table)
@@ -192,6 +193,7 @@ export const envelopeHistory = {
   },
   table: 'history',
   projection: true, // + le mois prochain, tiré de portfolio (wealth/projection.py)
+  values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
   minWidth: 720,
   get explain() {
     return tList('charts.envelopeHistory.explain')
@@ -278,6 +280,7 @@ function mixSpec({ slug, key, names }) {
       return t(`${key}.summary`)
     },
     table: 'portfolio',
+    values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
     get explain() {
       return tList(`${key}.explain`)
     },
@@ -293,7 +296,7 @@ function mixSpec({ slug, key, names }) {
           t('charts.envelopes.missingColumn', {
             column: names[0],
             table: table?.name ?? 'portfolio',
-            available: (table?.columns ?? []).join(', ') || t('data.none'),
+            available: columnNames(table).join(', ') || t('data.none'),
           }),
         )
       }
@@ -344,13 +347,13 @@ function mixSpec({ slug, key, names }) {
 export const envelopeTypes = mixSpec({
   slug: 'envelope-asset-types',
   key: 'charts.envelopeTypes',
-  names: ['Sub Asset', 'Sub-Asset', 'SubAsset', 'Sous-type', 'Sous type'],
+  names: ['Sub Asset'],
 })
 
 export const envelopeAreas = mixSpec({
   slug: 'envelope-areas',
   key: 'charts.envelopeAreas',
-  names: ['Area', 'Zone', 'Region', 'Région', 'Pays', 'Country'],
+  names: ['Area'],
 })
 
 export const ENVELOPE_CHARTS = [envelopeInstruments, envelopeHistory, envelopeTypes, envelopeAreas]

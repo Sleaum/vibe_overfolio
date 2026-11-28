@@ -112,6 +112,7 @@ export default {
     return t('subAssetPerformance.summary')
   },
   table: 'history',
+  values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
   projection: 'positions', // + positions actuelles (portfolio), comptées à leur date : point d'arrivée
   windows: { store: performanceWindows, format: daysLabel, unit: 'days', testid: 'performance-windows' }, // pastilles
   minWidth: 560,
