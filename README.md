@@ -695,7 +695,7 @@ La base garde les cellules telles que la feuille les donne. La lecture se fait �
 | `sheet_names` | `{ colonne: nom dans la feuille }` : les messages citent les noms de ta feuille |
 | `invalid_cells` | Nombre de cellules remplies mais illisibles, envoyées vides |
 
-Le reste de la réponse ne change pas. Sans `values` (ou avec `values=raw`, que demande la page GoogleSheet), la réponse garde les cellules de la feuille. Les pages passent une à une à `values=clean`, puis ce sera la réponse par défaut. **Déjà passée : Flow** (ses 7 graphiques, sur la page et seuls). D'ici là, le site garde ses propres listes de noms (`findColumn`, `toNumber`, `toIsoDate`) pour les autres pages. Le paramètre s'appelle `values` et pas `format`, que Django REST Framework réserve au choix du rendu.
+Le reste de la réponse ne change pas. Sans `values` (ou avec `values=raw`, que demande la page GoogleSheet), la réponse garde les cellules de la feuille. Les pages passent une à une à `values=clean`, puis ce sera la réponse par défaut. **Déjà passées : Flow, Snapshot, Envelopes et Volatility** (sur leur page et pour chaque graphique seul). D'ici là, le site garde ses propres listes de noms (`findColumn`, `toNumber`, `toIsoDate`) pour les autres pages. Le paramètre s'appelle `values` et pas `format`, que Django REST Framework réserve au choix du rendu.
 
 ## Synchronisation Google Sheets vers la base
 
@@ -1233,8 +1233,9 @@ cd frontend && npm run test:watch # relance à chaque modification
 | `echartsThemes.test.js` | `lib/echartsThemes.js`, `chartInk` | Thèmes clair et sombre faits des couleurs de `theme.js` ; aucune couleur claire dans le thème sombre |
 | `redirects.test.js` | `router/legacyPaths.js`, `scripts/redirects.js` | Chaque ancienne adresse mène à une page ou un graphique qui existe ; périodes de Volatility gardées ; redirections nginx à jour |
 | `flow.test.js` | Graphiques de Flow, `columnNames`, `currencyColumn` | Flow demande les lignes propres ; même résultat qu'avec les cellules de la feuille ; messages avec les noms de la feuille |
+| `cleanPages.test.js` | Snapshot, Envelopes, Volatility | Ils demandent les lignes propres ; même résultat qu'avec les cellules de la feuille ; Snapshot cite les colonnes sous le nom de la feuille |
 
-- **Données** : `tests/fixtures/` contient de petites tables inventées au format de `GET /api/data/<onglet>/` (`portfolio`, `history`, `inout`), et `history.clean.json`, `inout.clean.json` au format `values=clean`, produites à partir des premières par `normalize_rows` du serveur. `tests/fixtures/index.js` en donne une copie à chaque appel : un test peut la modifier sans gêner les autres.
+- **Données** : `tests/fixtures/` contient de petites tables inventées au format de `GET /api/data/<onglet>/` (`portfolio`, `history`, `inout`), et `history.clean.json`, `inout.clean.json`, `portfolio.clean.json` au format `values=clean`, produites à partir des premières par `normalize_rows` du serveur. `tests/fixtures/index.js` en donne une copie à chaque appel : un test peut la modifier sans gêner les autres.
 - **Hors de `src/`** : le contrôle des traductions du build lit tout `src/` ; des tests rangés là y seraient lus comme du code du site.
 - **Langue** : les messages sont vérifiés en français (`tests/setup.js`), quelle que soit la langue de la machine.
 - **Hasard** : la simulation prend une graine (`seed`, 42 par défaut) ; les tests la fixent.

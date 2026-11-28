@@ -62,14 +62,14 @@ export function daysBefore(iso, days) {
 export function priceChanges(table, months, referenceOf = (latest) => monthsBefore(latest, months)) {
   const cols = requireColumns(table, {
     date: ['Date'],
-    instrument: ['Instrument', 'Instruments'],
-    quantity: ['Quantity', 'Quantité', 'Quantite', 'Qty'],
+    instrument: ['Instrument'],
+    quantity: ['Quantity'],
     value: ['Assets Master Currency'],
   })
   const asset = findColumn(table.columns, ['Asset'])
-  const envelope = findColumn(table.columns, ['Envelope', 'Enveloppe', 'Account', 'Compte'])
-  const broker = findColumn(table.columns, ['Broker', 'Courtier'])
-  const subAsset = findColumn(table.columns, ['Sub Asset', 'SubAsset', 'Sous-type', 'Sous type'])
+  const envelope = findColumn(table.columns, ['Envelope'])
+  const broker = findColumn(table.columns, ['Broker'])
+  const subAsset = findColumn(table.columns, ['Sub Asset'])
   const projection = table?.projection?.rows ? table.projection : null
   const empty = { latest: '', reference: '', lines: [], missing: [], current: false, estimated: null }
 
@@ -282,6 +282,7 @@ function volatilitySpec(months) {
       return t('charts.volatility.summary', { period: period() })
     },
     table: 'history',
+    values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
     projection: 'positions', // + positions actuelles (mois prochain du serveur), comptées à leur date : point d'arrivée
     minWidth: 640,
     get explain() {

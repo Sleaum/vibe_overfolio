@@ -14,11 +14,11 @@ import { t } from '../i18n/index.js'
 
 /** Découpages proposés pour chaque type d'actif, avec les noms de colonnes acceptés (le premier est celui affiché en cas d'erreur). */
 export const DIMENSIONS = [
-  { key: 'sub', get label() { return t('snapshot.dims.sub') }, names: ['Sub Asset', 'Sub-Asset', 'SubAsset', 'Sous-type', 'Sous type'] },
+  { key: 'sub', get label() { return t('snapshot.dims.sub') }, names: ['Sub Asset'] },
   { key: 'instrument', get label() { return t('snapshot.dims.instrument') }, names: ['Instrument'] },
-  { key: 'envelope', get label() { return t('snapshot.dims.envelope') }, names: ['Envelope', 'Enveloppe', 'Account', 'Compte', 'Wrapper'] },
-  { key: 'broker', get label() { return t('snapshot.dims.broker') }, names: ['Broker', 'Courtier'] },
-  { key: 'area', get label() { return t('snapshot.dims.area') }, names: ['Area', 'Zone', 'Region', 'Région'] },
+  { key: 'envelope', get label() { return t('snapshot.dims.envelope') }, names: ['Envelope'] },
+  { key: 'broker', get label() { return t('snapshot.dims.broker') }, names: ['Broker'] },
+  { key: 'area', get label() { return t('snapshot.dims.area') }, names: ['Area'] },
 ]
 
 const MAX_ITEMS = 6 // au-delà, le reste est regroupé en « Autres »
@@ -172,7 +172,10 @@ export function buildSnapshot(portfolio, history = null, today = new Date().toIS
     },
     types,
     missing,
-    usedColumns: dimensions.map((dim) => t('snapshot.usedColumn', { label: dim.label, column: dim.column })),
+    // Nom de la colonne dans la feuille (« Sous-type »), pas son nom canonique
+    usedColumns: dimensions.map((dim) =>
+      t('snapshot.usedColumn', { label: dim.label, column: portfolio.sheet_names?.[dim.column] ?? dim.column }),
+    ),
     missingDimensions: DIMENSIONS.filter((dim) => !dimensions.some((d) => d.key === dim.key)).map((dim) => dim.label),
   }
 }
