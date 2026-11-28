@@ -16,7 +16,7 @@
 
 import { ref } from 'vue'
 import { collectDropped, findColumn, toLabel, toNumber } from './aggregate.js'
-import { findCurrencyColumn } from './charts/flowData.js'
+import { currencyColumn, findCurrencyColumn } from './charts/flowData.js'
 import { readPreference, writePreference } from './preferences.js'
 import { displayCurrency } from './displayCurrency.js'
 import { toIsoDate } from './dates.js'
@@ -61,14 +61,14 @@ function rowParts(row, cols) {
 
 function columnsOf(table) {
   const columns = table?.columns ?? []
+  // Table lue par le serveur : il a déjà choisi la colonne de chaque devise et l'a renommée (« Assets USD » -> USD)
+  const currency = (code) => currencyColumn(table, code) ?? findCurrencyColumn(columns, code)
   return {
     assets: findColumn(columns, ASSETS),
     liabilities: findColumn(columns, LIABILITIES),
-    legacy: findCurrencyColumn(columns, displayCurrency.value), // anciens relevés (le serveur ajoute cette colonne)
+    legacy: currency(displayCurrency.value), // anciens relevés (le serveur ajoute cette colonne)
     currencies: [
-      ...new Set(
-        [...CURRENCIES, ...(table?.currencies_available ?? [])].map((code) => findCurrencyColumn(columns, code)).filter(Boolean),
-      ),
+      ...new Set([...CURRENCIES, ...(table?.currencies_available ?? [])].map(currency).filter(Boolean)),
     ],
     labels: LABELS.map((name) => findColumn(columns, [name])).filter(Boolean),
   }

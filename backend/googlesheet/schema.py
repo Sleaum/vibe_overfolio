@@ -87,8 +87,9 @@ def table_schema(table: str) -> Tuple[Column, ...]:
     return SCHEMAS.get(table, OTHER_TABLE)
 
 
-# Onglet où les colonnes EUR, USD… sont des montants dans cette devise (relevés de « Patrimoine par devise »).
-CURRENCY_COLUMNS_TABLE = "history"
+# Onglets de positions, où les colonnes EUR, USD… sont des montants dans cette devise : relevés de « Patrimoine par
+# devise » dans history, anciens relevés sans colonne d'actifs, total de la devise d'affichage pour la simulation.
+CURRENCY_COLUMNS_TABLES = ("history", "portfolio", "stock")
 
 
 # ---------- Noms de colonnes ----------
@@ -129,6 +130,19 @@ def currency_columns(columns: Iterable[str]) -> Dict[str, str]:
     return {column: code for column in columns for code in ISO_CODES if currency_token(column, code)}
 
 
+def preferred_currency_columns(columns: Iterable[str]) -> Dict[str, str]:
+    """
+    {code: colonne de la feuille} : pour chaque devise, la colonne qui en porte le total. Une colonne d'actifs
+    (« Assets USD ») passe avant une autre (« Total USD »), puis l'ordre de la feuille, comme le faisait le site.
+    """
+    found = currency_columns(columns)
+    ordered = sorted(found, key=lambda column: re.search(r"asset|actif", str(column), re.I) is None)
+    preferred: Dict[str, str] = {}
+    for column in ordered:
+        preferred.setdefault(found[column], column)
+    return preferred
+
+
 @dataclass(frozen=True)
 class Resolved:
     """Correspondance entre les colonnes de la feuille et les noms canoniques d'un onglet."""
@@ -150,7 +164,11 @@ def resolve_columns(table: str, columns: Iterable[str]) -> Resolved:
             sheet_names[known.name] = found
             types[known.name] = known.type
     canonical = {sheet: name for name, sheet in sheet_names.items()}
-    currencies = currency_columns(columns) if table == CURRENCY_COLUMNS_TABLE else {}
+    currencies = (
+        {column: code for code, column in preferred_currency_columns(columns).items()}
+        if table in CURRENCY_COLUMNS_TABLES
+        else {}
+    )
 
     names = []
     for column in columns:

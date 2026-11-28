@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DataError, columnNames, requireColumns } from '../src/lib/aggregate.js'
-import { buildChart } from '../src/lib/amounts.js'
+import { amountTable, buildChart } from '../src/lib/amounts.js'
 import { FLOW_CHARTS } from '../src/lib/charts/index.js'
 import { currencyColumn } from '../src/lib/charts/flowData.js'
 import { historyCleanTable, historyTable, inoutCleanTable } from './fixtures/index.js'
@@ -39,5 +39,20 @@ describe('Flow lit les lignes propres (values=clean)', () => {
     const text = (row) => row.join(' | ').replace(/\s/g, ' ') // espaces fines des nombres
     expect(text(model.table.rows.at(-2))).toBe('août 2026 | 4 000 € | 2 500 € | 300 € | 1 200 €')
     expect(text(model.table.rows.at(-1))).toBe('Total | 21 200 € | 7 800 € | 700 € | 12 700 €')
+  })
+})
+
+describe('Colonnes de devise lues par le serveur', () => {
+  it('Brut / Net suit la colonne choisie par le serveur (« Assets USD », renommée USD), pas « Total USD »', () => {
+    const table = {
+      name: 'portfolio',
+      columns: ['Instrument', 'Total USD', 'USD', 'Assets Master Currency'],
+      types: { Instrument: 'text', USD: 'amount', 'Assets Master Currency': 'amount' },
+      sheet_names: { Instrument: 'Instrument', 'Total USD': 'Total USD', USD: 'Assets USD', 'Assets Master Currency': 'Assets Master Currency' },
+      rows: [{ Instrument: 'Prêt', 'Total USD': '-50', USD: -100, 'Assets Master Currency': 0 }],
+    }
+    const gross = amountTable(table, 'gross')
+    expect(gross.rows[0].USD).toBe(0)
+    expect(gross.rows[0]['Total USD']).toBe('-50')
   })
 })

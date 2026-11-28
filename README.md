@@ -682,7 +682,7 @@ group by 1 order by 2 desc;"
 - **Noms** : comparés sans tenir compte de la casse, des accents, des espaces, de `_` ni de `-`. Par exemple, `Enveloppe`, `Compte` et `Wrapper` sont lus comme `Envelope`.
 - **Doublons** : si deux colonnes portent des noms du même canonique, la première dans l'ordre de la feuille l'emporte.
 - **Colonnes inconnues** : elles passent telles quelles.
-- **Colonnes de devise** : dans `history`, `EUR`, `USD` ou `Total USD` sont des montants dans cette devise.
+- **Colonnes de devise** : dans les onglets de positions (`history`, `portfolio`, `stock`), `EUR`, `USD` ou `Total USD` sont des montants dans cette devise, renommés du code de la devise. S'il y en a plusieurs pour une même devise, une colonne d'actifs (`Assets USD`) passe avant les autres, puis l'ordre de la feuille ; les autres gardent leur nom et ne sont pas typées.
 - **Autres onglets** : un onglet ajouté à la liste de synchronisation n'a que ses montants reconnus (`Assets Master Currency`, `Liabilities Master Currency`).
 - **Cellule illisible** : un montant ou une date qu'on ne sait pas lire est vidé et compté (`invalid_cells` de `normalize_rows`), jamais remplacé par 0. Sous chaque graphique, une ligne en rouge dit combien de cellules de l'onglet n'ont pas été comptées (`components/charts/TableSyncLabel.vue`), pour qu'un montant mal saisi ne disparaisse pas sans explication.
 

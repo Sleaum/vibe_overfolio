@@ -157,7 +157,20 @@ class ResolveColumnsTests(SimpleTestCase):
         self.assertEqual(resolved.columns, ("Date", "EUR", "USD", "Currency Price", "Liabilities Master Currency"))
         self.assertEqual(resolved.types["EUR"], AMOUNT)
         self.assertEqual(resolved.types["Currency Price"], TEXT)
-        self.assertEqual(resolve_columns("portfolio", ["USD"]).columns, ("USD",))
+
+    def test_currency_columns_of_portfolio(self):
+        # Anciens relevés et simulation lisent ces montants : typés comme dans history, jamais dans inout
+        resolved = resolve_columns("portfolio", ["Instrument", "USD", "Quantity"])
+        self.assertEqual(resolved.columns, ("Instrument", "USD", "Quantity"))
+        self.assertEqual(resolved.types["USD"], AMOUNT)
+        self.assertNotIn("USD", resolve_columns("inout", ["Date", "USD"]).types)
+
+    def test_assets_currency_column_preferred(self):
+        # Même choix que findCurrencyColumn du site : la colonne d'actifs, même si elle vient après
+        resolved = resolve_columns("history", ["Date", "Total USD", "Assets USD"])
+        self.assertEqual(resolved.columns, ("Date", "Total USD", "USD"))
+        self.assertEqual(resolved.sheet_names["USD"], "Assets USD")
+        self.assertEqual(resolved.types, {"Date": DATE, "USD": AMOUNT})
 
     def test_other_table_only_knows_amounts(self):
         resolved = resolve_columns("dividendes", ["Date", "assets master currency", "x"])
