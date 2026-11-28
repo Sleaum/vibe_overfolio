@@ -282,7 +282,6 @@ function volatilitySpec(months) {
       return t('charts.volatility.summary', { period: period() })
     },
     table: 'history',
-    values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
     projection: 'positions', // + positions actuelles (mois prochain du serveur), comptées à leur date : point d'arrivée
     minWidth: 640,
     get explain() {

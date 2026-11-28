@@ -79,7 +79,7 @@ const { t } = useI18n()
 // Ouvert sur grand écran (menu en colonne), replié sur petit écran (menu en onglets)
 const wide = typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches
 
-const portfolio = useTable('portfolio', { values: 'clean' }) // lignes lues par le serveur (values=clean) : noms canoniques, nombres, dates ISO
+const portfolio = useTable('portfolio')
 
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 

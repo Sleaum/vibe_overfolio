@@ -15,7 +15,7 @@ let lastRequest = 0
 export async function loadPortfolioDate() {
   const request = ++lastRequest // une réponse tardive ne doit pas écraser la plus récente
   try {
-    const table = await getTable('portfolio', '', { values: 'clean' }) // lignes lues par le serveur (values=clean) : noms canoniques, nombres, dates ISO
+    const table = await getTable('portfolio')
     if (request !== lastRequest) return
     const column = findColumn(table.columns, ['Date'])
     portfolioDate.value = (column && latestDate(rowsOf(table), column)) || table.synced_at?.slice(0, 10) || ''

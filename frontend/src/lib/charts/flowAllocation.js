@@ -66,7 +66,6 @@ export default {
     return t('charts.allocation.summary')
   },
   table: 'history',
-  values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
   projection: true, // + le mois prochain, tiré de portfolio (wealth/projection.py)
   minWidth: 720,
   get explain() {

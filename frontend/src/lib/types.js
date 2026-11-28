@@ -22,9 +22,9 @@
  * @property {number} [unconverted_rows] lignes sans taux de change, montants vidés
  * @property {{ date: string, rows: Row[], unconverted: number, source_date: string } | null} [projection]
  * @property {{ date: string, assets: number, liabilities: number } | null} [previous_day]
- * @property {Record<string, 'date' | 'amount' | 'number' | 'text'>} [types] values=clean : type des colonnes connues
- * @property {Record<string, string>} [sheet_names] values=clean : { colonne : nom dans la feuille }
- * @property {number} [invalid_cells] values=clean : cellules remplies mais illisibles, envoyées vides
+ * @property {Record<string, 'date' | 'amount' | 'number' | 'text'>} [types] (absent avec values=raw) type des colonnes connues
+ * @property {Record<string, string>} [sheet_names] (absent avec values=raw) { colonne : nom dans la feuille }
+ * @property {number} [invalid_cells] (absent avec values=raw) cellules remplies mais illisibles, envoyées vides
  */
 
 /**

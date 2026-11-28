@@ -18,8 +18,8 @@ from .daily import previous_day
 from .projection import projected_rows
 
 
-# ?values=raw : cellules telles que la feuille les donne (page GoogleSheet) ; ?values=clean : lues par schema.py
-# (noms canoniques, nombres, dates ISO). Sans paramètre : raw, en attendant que tout le site lise clean.
+# ?values=clean (défaut) : lignes lues par schema.py (noms canoniques, nombres, dates ISO) ; ?values=raw : cellules
+# telles que la feuille les donne (page GoogleSheet).
 # Pas ?format= : Django REST Framework le réserve au choix du rendu (URL_FORMAT_OVERRIDE) et répond 404.
 VALUES = ("raw", "clean")
 
@@ -48,7 +48,7 @@ def table_detail(request, owner, name):
     display = (request.GET.get("currency") or "EUR").strip().upper()
     if display not in ISO_CODES:
         return error_response("Devise non valable.", "invalid_currency", 400)
-    values = (request.GET.get("values") or "raw").strip().lower()
+    values = (request.GET.get("values") or "clean").strip().lower()
     if values not in VALUES:
         return error_response("Valeur de « values » non valable.", "invalid_values", 400, {"values": ", ".join(VALUES)})
     # ?projection=1 (graphiques de Flow et Envelopes) : history reçoit en plus le mois prochain, tiré de portfolio (projection.py)

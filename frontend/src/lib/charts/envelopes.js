@@ -119,7 +119,6 @@ export const envelopeInstruments = {
     return t('charts.envelopeInstruments.summary')
   },
   table: 'portfolio',
-  values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
   get explain() {
     return tList('charts.envelopeInstruments.explain')
   },
@@ -193,7 +192,6 @@ export const envelopeHistory = {
   },
   table: 'history',
   projection: true, // + le mois prochain, tiré de portfolio (wealth/projection.py)
-  values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
   minWidth: 720,
   get explain() {
     return tList('charts.envelopeHistory.explain')
@@ -280,7 +278,6 @@ function mixSpec({ slug, key, names }) {
       return t(`${key}.summary`)
     },
     table: 'portfolio',
-    values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
     get explain() {
       return tList(`${key}.explain`)
     },

@@ -238,12 +238,8 @@ const {
   tables,
   reload,
 } = usePageModel({
-  // Lignes lues par le serveur (values=clean) : noms de colonnes canoniques, nombres, dates ISO
-  required: [{ name: 'portfolio', values: 'clean' }],
-  optional: [
-    { name: 'inout', values: 'clean' },
-    { name: 'history', values: 'clean' },
-  ],
+  required: ['portfolio'],
+  optional: ['inout', 'history'],
   waitOptional: true,
   failedKey: 'simulationPage.readFailed',
   build: ({ portfolio }) => {

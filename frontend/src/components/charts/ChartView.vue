@@ -156,7 +156,7 @@ const view = ref('chart')
 // La spécification transforme la table en option ECharts + tableau + textes (la table suit la spécification affichée)
 const { status, model, error, missingTable, tables, reload } = usePageModel({
   required: [
-    { name: 'chart', source: () => props.spec.table, projection: Boolean(props.spec.projection), values: props.spec.values ?? '' },
+    { name: 'chart', source: () => props.spec.table, projection: Boolean(props.spec.projection) },
   ],
   failedKey: 'chartUi.buildFailed',
   build: ({ chart }) => buildChart(props.spec, chart, { ...values }),

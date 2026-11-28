@@ -9,7 +9,7 @@ from googlesheet.models import SheetRow, SheetTable
 
 
 class TableFormatTests(TestCase):
-    """GET /api/data/<onglet>/?values=clean : lignes lues par googlesheet/schema.py ; raw et défaut inchangés."""
+    """GET /api/data/<onglet>/ : lignes lues par googlesheet/schema.py par défaut ; ?values=raw : cellules de la feuille."""
 
     def setUp(self):
         cache.clear()
@@ -33,12 +33,14 @@ class TableFormatTests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         return response.json()
 
-    def test_default_and_raw_are_the_same(self):
-        default, raw = self.get(), self.get("?values=raw")
-        self.assertEqual(default, raw)
-        self.assertEqual(default["columns"][:3], ["Mois", "Asset", "Enveloppe"])
-        self.assertEqual(default["rows"][0]["Assets Master Currency"], "1 000 €")
-        self.assertNotIn("types", default)
+    def test_default_is_clean(self):
+        self.assertEqual(self.get(), self.get("?values=clean"))
+
+    def test_raw(self):
+        raw = self.get("?values=raw")
+        self.assertEqual(raw["columns"][:3], ["Mois", "Asset", "Enveloppe"])
+        self.assertEqual(raw["rows"][0]["Assets Master Currency"], "1 000 €")
+        self.assertNotIn("types", raw)
 
     def test_clean(self):
         body = self.get("?values=clean")

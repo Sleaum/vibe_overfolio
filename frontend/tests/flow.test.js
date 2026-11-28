@@ -7,11 +7,7 @@ import { historyCleanTable, historyTable, inoutCleanTable } from './fixtures/ind
 
 const chart = (slug) => FLOW_CHARTS.find((spec) => spec.slug === slug)
 
-describe('Flow lit les lignes propres (values=clean)', () => {
-  it('tous les graphiques de Flow les demandent', () => {
-    expect(FLOW_CHARTS.every((spec) => spec.values === 'clean')).toBe(true)
-  })
-
+describe('Flow lit les lignes propres', () => {
   it('les messages citent les colonnes sous le nom de la feuille', () => {
     const inout = inoutCleanTable()
     expect(columnNames(inout)).toEqual(['date', 'in', 'out', 'tax'])
