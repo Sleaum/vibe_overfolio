@@ -4,13 +4,13 @@
 // Une ligne sans type d'actif ni instrument (seulement une date et un montant) est un objectif, pas un relevé :
 // elle est tracée à part (points reliés en pointillés) et n'entre ni dans les barres ni dans la tendance.
 
-import { DataError, findColumn, requireColumns, rowsOf, toLabel, toNumber } from '../aggregate.js'
+import { DataError, columnNames, findColumn, requireColumns, rowsOf, toLabel, toNumber } from '../aggregate.js'
 import { displayCurrency } from '../displayCurrency.js'
 import { axisLabelStyle, baseOption, legendTop, tooltipBox, tooltipHtml, valueAxis, zoomSlider } from '../chartTheme.js'
 import { axisAmountFormatter, currencyLabel, formatAmount, formatDateLong, formatDateNumeric, formatMonthYear } from '../format.js'
 import { BLUE, NAVY, PALE_BLUE } from '../palette.js'
 import { isoToTimestamp, toIsoDate } from '../dates.js'
-import { findCurrencyColumn, linearTrend } from './flowData.js'
+import { currencyColumn, linearTrend } from './flowData.js'
 import { t, tList } from '../../i18n/index.js'
 
 const DAY = 86_400_000
@@ -159,6 +159,7 @@ export default {
     return t('charts.trend.summary', { currency: currencyLabel() })
   },
   table: 'history',
+  values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
   projection: true, // + le mois prochain, tiré de portfolio (wealth/projection.py)
   minWidth: 720,
   get explain() {
@@ -171,13 +172,13 @@ export default {
   build(table) {
     const cols = requireColumns(table, { date: ['Date'] })
     const valueColumn =
-      findCurrencyColumn(table.columns, displayCurrency.value) ?? findColumn(table.columns, ['Assets Master Currency'])
+      currencyColumn(table, displayCurrency.value) ?? findColumn(table.columns, ['Assets Master Currency'])
     if (!valueColumn) {
       throw new DataError(
         t('charts.trend.noColumn', {
           code: displayCurrency.value,
           table: table?.name ?? 'history',
-          available: (table?.columns ?? []).join(', ') || t('data.none'),
+          available: columnNames(table).join(', ') || t('data.none'),
         }),
       )
     }

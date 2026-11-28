@@ -2,7 +2,7 @@
   Liste de cartes de graphiques pour une page qui en réunit plusieurs (Portfolio Flow, Enveloppes, Volatilité).
   Chaque table n'est chargée qu'une fois pour toute la page. `transform` (facultatif) modifie une table avant qu'elle
   n'arrive aux graphiques, par exemple pour ne garder qu'une année.
-  Expose `tables` (les tables chargées) pour la page qui l'utilise.
+  Expose `tables` (les tables chargées) et `tableOf(nom)` pour la page qui l'utilise.
 -->
 <template>
   <div class="space-y-8">
@@ -27,14 +27,18 @@ const props = defineProps({
   transform: { type: Function, default: null }, // (table, spec) -> table
 })
 
-// Une seule requête par table, même si plusieurs graphiques la lisent (history avec le mois prochain à part)
-const tableKey = (spec) => (spec.projection ? `${spec.table}+projection` : spec.table)
+// Une seule requête par table, même si plusieurs graphiques la lisent (history avec le mois prochain, ou lue par le
+// serveur avec values=clean, à part)
+const tableKey = (spec) => [spec.table, spec.projection && 'projection', spec.values].filter(Boolean).join('+')
 const tables = Object.fromEntries(
   [...new Map(props.charts.map((spec) => [tableKey(spec), spec])).entries()].map(([key, spec]) => [
     key,
-    useTable(spec.table, { projection: Boolean(spec.projection) }),
+    useTable(spec.table, { projection: Boolean(spec.projection), values: spec.values ?? '' }),
   ]),
 )
+
+/** Table `name` chargée pour ces graphiques (la première, s'il y en a plusieurs versions). */
+const tableOf = (name) => Object.entries(tables).find(([key]) => key.split('+')[0] === name)?.[1] ?? null
 
 const cards = computed(() =>
   props.charts
@@ -51,5 +55,5 @@ const cards = computed(() =>
     }),
 )
 
-defineExpose({ tables })
+defineExpose({ tables, tableOf })
 </script>

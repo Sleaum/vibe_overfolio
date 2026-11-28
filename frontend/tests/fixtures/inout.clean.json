@@ -1,0 +1,59 @@
+{
+  "name": "inout",
+  "header_row": 1,
+  "row_count": 4,
+  "synced_at": "2026-11-14T08:00:00+00:00",
+  "currency": "EUR",
+  "display_currency": "EUR",
+  "unconverted_rows": 0,
+  "computed_columns": [],
+  "currencies_available": [],
+  "rates_applied_at": null,
+  "projection": null,
+  "previous_day": null,
+  "columns": [
+    "Date",
+    "In",
+    "Out",
+    "Tax"
+  ],
+  "rows": [
+    {
+      "Date": "2026-08-31",
+      "In": 4000.0,
+      "Out": -2500.0,
+      "Tax": -300.0
+    },
+    {
+      "Date": "2026-09-30",
+      "In": 4000.0,
+      "Out": -2700.0,
+      "Tax": null
+    },
+    {
+      "Date": "2026-10-31",
+      "In": 4200.0,
+      "Out": 2600.0,
+      "Tax": -400.0
+    },
+    {
+      "Date": "2026-11-10",
+      "In": 9000.0,
+      "Out": 0.0,
+      "Tax": 0.0
+    }
+  ],
+  "types": {
+    "Date": "date",
+    "In": "amount",
+    "Out": "amount",
+    "Tax": "amount"
+  },
+  "sheet_names": {
+    "Date": "date",
+    "In": "in",
+    "Out": "out",
+    "Tax": "tax"
+  },
+  "invalid_cells": 0
+}

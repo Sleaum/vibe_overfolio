@@ -2,7 +2,7 @@
 // Table `history` : une colonne de montants par devise (par exemple « EUR » ou « Assets CHF »).
 // Devises affichées : celles cochées au-dessus du graphique (lib/currencies.js, gardées sur le profil).
 
-import { DataError, requireColumns, rowsOf } from '../aggregate.js'
+import { DataError, columnNames, requireColumns, rowsOf } from '../aggregate.js'
 import { baseOption, categoryAxis, legendTop, tooltipBox, tooltipHtml, valueAxis, zoomSlider } from '../chartTheme.js'
 import { formatMonthKey, formatMonthKeyTiny } from '../format.js'
 import { blues } from '../palette.js'
@@ -55,6 +55,7 @@ export default {
     return t('charts.currency.summary')
   },
   table: 'history',
+  values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
   projection: true, // + le mois prochain, tiré de portfolio (wealth/projection.py)
   minWidth: 720,
   get explain() {
@@ -72,7 +73,7 @@ export default {
       throw new DataError(
         t('charts.currency.noColumn', {
           table: table?.name ?? 'history',
-          available: (table?.columns ?? []).join(', ') || t('data.none'),
+          available: columnNames(table).join(', ') || t('data.none'),
         }),
       )
     }

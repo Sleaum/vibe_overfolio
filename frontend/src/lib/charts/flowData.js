@@ -86,7 +86,15 @@ export function groupsByDate(rows, dateColumn, groupColumn, valueColumn, emptyLa
 }
 
 /**
- * Colonne de montants d'une devise (« Assets CHF », « USD »…). Préfère les colonnes d'actifs et écarte
+ * Colonne de montants d'une devise dans une table lue par le serveur (values=clean) : la colonne porte le code
+ * (EUR, USD…), qu'elle vienne de la feuille (« Total USD ») ou des devises calculées par le site.
+ * @param {import('../types.js').Table | null | undefined} table
+ * @param {string} code
+ */
+export const currencyColumn = (table, code) => (table?.types?.[code] === 'amount' ? code : null)
+
+/**
+ * Colonne de montants d'une devise (« Assets CHF », « USD »…), dans une table telle que la feuille la donne. Préfère les colonnes d'actifs et écarte
  * les colonnes de prix, de quantités ou de dettes, qui ne sont pas des totaux de patrimoine.
  */
 export function findCurrencyColumn(columns, code) {

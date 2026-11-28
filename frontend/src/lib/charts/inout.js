@@ -61,6 +61,7 @@ export default {
     return t('charts.inout.summary')
   },
   table: 'inout',
+  values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
   minWidth: 720,
   get explain() {
     return tList('charts.inout.explain')
@@ -70,12 +71,8 @@ export default {
   },
 
   build(table) {
-    const cols = requireColumns(table, {
-      date: ['date', 'mois', 'month'],
-      inflow: ['in', 'entree', 'entrees'],
-      outflow: ['out', 'sortie', 'sorties'],
-    })
-    const tax = findColumn(table.columns, ['tax', 'taxe', 'taxes', 'impot', 'impots'])
+    const cols = requireColumns(table, { date: ['Date'], inflow: ['In'], outflow: ['Out'] })
+    const tax = findColumn(table.columns, ['Tax'])
     const months = buildInOut(rowsOf(table), { ...cols, tax })
     if (!months.length) {
       return { empty: t('errors.noDates', { table: 'inout' }) }

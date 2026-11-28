@@ -51,6 +51,13 @@ export function findColumn(columns, candidates) {
 }
 
 /**
+ * Colonnes de la table telles que la feuille les nomme, pour les messages : une table lue par le serveur
+ * (values=clean) a des noms canoniques (Envelope), la feuille peut dire « Enveloppe » (sheet_names).
+ * @param {Table | null | undefined} table
+ */
+export const columnNames = (table) => (table?.columns ?? []).map((column) => table.sheet_names?.[column] ?? column)
+
+/**
  * Colonnes obligatoires : { cle: ['Nom attendu', 'autre nom accepté'] } -> { cle: 'nom réel' }.
  * Lève une DataError lisible si l'une manque.
  * @template {string} K
@@ -72,7 +79,7 @@ export function requireColumns(table, wanted) {
       t('errors.missingColumns', {
         table: table?.name ?? '?',
         missing: missing.join(', '),
-        available: columns.join(', ') || t('data.none'),
+        available: columnNames(table).join(', ') || t('data.none'),
       }),
     )
   }
