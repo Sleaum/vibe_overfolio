@@ -19,7 +19,7 @@ from .schema import (
 
 
 class ToNumberTests(SimpleTestCase):
-    """Mêmes cas que toNumber dans frontend/tests/aggregate.test.js (None là où le site met 0)."""
+    """Montants de la feuille : le site les reçoit lus et ne les relit pas."""
 
     def test_reads_numbers(self):
         cases = [
@@ -63,7 +63,7 @@ class ToNumberTests(SimpleTestCase):
 
 
 class ToDateTests(SimpleTestCase):
-    """Mêmes cas que toIsoDate dans frontend/tests/dates.test.js."""
+    """Dates de la feuille : le site les reçoit en AAAA-MM-JJ."""
 
     def test_reads_dates(self):
         cases = [
@@ -166,7 +166,7 @@ class ResolveColumnsTests(SimpleTestCase):
         self.assertNotIn("USD", resolve_columns("inout", ["Date", "USD"]).types)
 
     def test_assets_currency_column_preferred(self):
-        # Même choix que findCurrencyColumn du site : la colonne d'actifs, même si elle vient après
+        # La colonne d'actifs, même si elle vient après (choix qu'avait le site avant que le serveur lise la feuille)
         resolved = resolve_columns("history", ["Date", "Total USD", "Assets USD"])
         self.assertEqual(resolved.columns, ("Date", "Total USD", "USD"))
         self.assertEqual(resolved.sheet_names["USD"], "Assets USD")

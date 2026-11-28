@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DataError, collectDropped } from '../src/lib/aggregate.js'
 import { buildSnapshot, dayChange, periodChanges } from '../src/lib/snapshot.js'
-import { historyTable, portfolioTable } from './fixtures/index.js'
+import { historyCleanTable, portfolioCleanTable } from './fixtures/index.js'
 
 // Fixture portfolio : 303 000 d'actifs, 162 000 de dettes (prêt maison 150 000 dans real estate, prêt auto 12 000 dans
 // depreciating), patrimoine net 141 000. En net, depreciating (8 000 - 12 000) est négatif : il est écarté des parts.
@@ -9,7 +9,7 @@ import { historyTable, portfolioTable } from './fixtures/index.js'
 // previous_day de portfolio : 13/11/2026, 300 000 d'actifs, 160 000 de dettes.
 
 describe('buildSnapshot en brut', () => {
-  const snapshot = buildSnapshot(portfolioTable(), historyTable(), '2000-01-01', 'gross')
+  const snapshot = buildSnapshot(portfolioCleanTable(), historyCleanTable(), '2000-01-01', 'gross')
 
   it('prend la date des positions la plus récente, et non la date de secours', () => {
     expect(snapshot.asOf).toBe('2026-11-14')
@@ -64,7 +64,7 @@ describe('buildSnapshot en brut', () => {
 })
 
 describe('buildSnapshot en net', () => {
-  const [snapshot, dropped] = collectDropped(() => buildSnapshot(portfolioTable(), historyTable(), '2000-01-01', 'net'))
+  const [snapshot, dropped] = collectDropped(() => buildSnapshot(portfolioCleanTable(), historyCleanTable(), '2000-01-01', 'net'))
 
   it('retire chaque dette de son type et écarte les types négatifs, qui sont relevés', () => {
     expect(snapshot.mode).toBe('net')
@@ -93,14 +93,14 @@ describe('buildSnapshot en net', () => {
 
 describe('buildSnapshot sans history', () => {
   it('laisse les variations de l’année et du mois vides, et garde celle sur 24 h', () => {
-    const snapshot = buildSnapshot(portfolioTable(), null, '2000-01-01', 'gross')
+    const snapshot = buildSnapshot(portfolioCleanTable(), null, '2000-01-01', 'gross')
     expect(snapshot.changes.year).toBeNull()
     expect(snapshot.changes.month).toBeNull()
     expect(snapshot.changes.day).not.toBeNull()
   })
 
   it('sans previous_day, la variation sur 24 h est vide aussi', () => {
-    const portfolio = portfolioTable()
+    const portfolio = portfolioCleanTable()
     portfolio.previous_day = null
     expect(buildSnapshot(portfolio, null).changes).toEqual({ year: null, month: null, day: null })
   })
@@ -108,47 +108,47 @@ describe('buildSnapshot sans history', () => {
 
 describe('buildSnapshot : tables inutilisables', () => {
   it('prend la date de secours si portfolio n’a pas de colonne Date', () => {
-    const portfolio = portfolioTable()
+    const portfolio = portfolioCleanTable()
     portfolio.columns = portfolio.columns.filter((column) => column !== 'Date')
     expect(buildSnapshot(portfolio, null, '2026-01-15').asOf).toBe('2026-01-15')
   })
 
   it('renvoie un message si aucun montant n’est positif', () => {
-    const portfolio = { ...portfolioTable(), rows: [{ Asset: 'fiat', 'Assets Master Currency': 0 }] }
+    const portfolio = { ...portfolioCleanTable(), rows: [{ Asset: 'fiat', 'Assets Master Currency': 0 }] }
     expect(buildSnapshot(portfolio)).toEqual({ empty: 'Aucun montant supérieur à 0 dans la table portfolio.' })
   })
 
   it('lève une DataError si une colonne obligatoire manque', () => {
-    const portfolio = { ...portfolioTable(), columns: ['Date', 'Instrument'] }
+    const portfolio = { ...portfolioCleanTable(), columns: ['Date', 'Instrument'] }
     expect(() => buildSnapshot(portfolio)).toThrow(DataError)
   })
 })
 
 describe('periodChanges', () => {
   it('prend le premier relevé de la période quand aucun n’est antérieur', () => {
-    const history = historyTable()
-    history.rows = history.rows.filter((row) => row.Date === '31/10/2026')
+    const history = historyCleanTable()
+    history.rows = history.rows.filter((row) => row.Date === '2026-10-31')
     const changes = periodChanges(history, '2026-11-14', 300000)
     expect(changes.year).toEqual({ fraction: 10000 / 290000, since: '2026-10-31' })
   })
 
   it('ignore les relevés postérieurs à la date des positions', () => {
-    const changes = periodChanges(historyTable(), '2026-01-15', 260000)
+    const changes = periodChanges(historyCleanTable(), '2026-01-15', 260000)
     expect(changes.month).toEqual({ fraction: (260000 - 250000) / 250000, since: '2025-12-31' })
   })
 
   // Un objectif de fin d'année, daté comme le relevé du 31/12, faussait la variation de l'année (-40,6 % au lieu de
   // +21,2 % ici) : il était additionné au relevé.
   it('ne compte pas les objectifs de history comme des relevés', () => {
-    const history = historyTable()
-    history.rows.push({ Date: '2025-12-31', Asset: '', Instrument: '', 'Assets Master Currency': 260000, 'Liabilities Master Currency': '' })
+    const history = historyCleanTable()
+    history.rows.push({ Date: '2025-12-31', Asset: '', Instrument: '', 'Assets Master Currency': 260000, 'Liabilities Master Currency': null })
     const changes = periodChanges(history, '2026-11-14', 303000)
     expect(changes.year).toEqual({ fraction: (303000 - 250000) / 250000, since: '2025-12-31' })
   })
 
   it('renvoie des variations vides sans historique exploitable', () => {
     expect(periodChanges({ columns: ['Autre'], rows: [] }, '2026-11-14', 1)).toEqual({ year: null, month: null })
-    expect(periodChanges(historyTable(), '', 1)).toEqual({ year: null, month: null })
+    expect(periodChanges(historyCleanTable(), '', 1)).toEqual({ year: null, month: null })
   })
 })
 

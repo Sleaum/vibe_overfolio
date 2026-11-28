@@ -67,7 +67,7 @@ overfolio/
 │   ├── tailwind.config.js          # classes de couleur et variables CSS générées depuis lib/theme.js, typographie, ombres
 │   ├── vitest.config.js            # tests (npm test) : sous Node, sans les plugins du build
 │   ├── tsconfig.json, tsconfig.app.json, tsconfig.node.json, tsconfig.lib.json   # vérification des types par vue-tsc (voir « Types »)
-│   ├── tests/                      # tests Vitest des calculs de src/lib/ ; fixtures/ : tables inventées au format de l'API
+│   ├── tests/                      # tests Vitest des calculs de src/lib/ ; fixtures/ : tables inventées, lues par le serveur
 │   ├── scripts/redirects.js        # npm run redirects : redirections 301 des anciennes adresses dans la configuration nginx
 │   └── src/
 │       ├── App.vue                 # en-tête, page affichée, pied de page, bandeau de l'export PDF
@@ -879,7 +879,7 @@ La classe `dark` sur `<html>` décide de tout : les composants n'utilisent que d
 
 ### Les graphiques
 
-Chaque graphique a sa propre page `/charts/<nom>` : Budget et ceux de Flow, Envelopes et Volatility (un par période choisie ; l'adresse d'une autre période, `volatility-6-months`, s'ouvre aussi). Chacun est un fichier de `frontend/src/lib/charts/`. Les noms de colonnes doivent être ceux de la table ; la casse, les accents et les espaces sont ignorés.
+Chaque graphique a sa propre page `/charts/<nom>` : Budget et ceux de Flow, Envelopes et Volatility (un par période choisie ; l'adresse d'une autre période, `volatility-6-months`, s'ouvre aussi). Chacun est un fichier de `frontend/src/lib/charts/`. Il cherche les colonnes sous leur nom canonique (`Envelope`, `Sub Asset`…), celui que leur donne le serveur ; les autres noms acceptés sont dans `googlesheet/schema.py` (voir « Colonnes reconnues »).
 
 | `<nom>` dans l'adresse | Table | Colonnes lues |
 |---|---|---|
@@ -961,9 +961,9 @@ La page `/charts/snapshot` lit la table `portfolio` (et `history` pour le point 
 | Cette année, Ce mois-ci | Variation du patrimoine (brut ou net, selon le bouton) entre le dernier relevé de `history` avant le 1er janvier (ou le 1er du mois) **de la date des positions** (les objectifs, lignes sans `Asset` ni `Instrument`, ne sont pas des relevés) et le patrimoine d'aujourd'hui, tiré de `portfolio` (brut : somme des `Assets Master Currency` positifs ; net : plus les `Liabilities Master Currency`). Sans relevé avant le 1er, le premier relevé de la période sert de départ ; les relevés datés du jour des positions ou après (mois prochain recopié) sont ignorés. Elle inclut tes versements et retraits : ce n'est pas un rendement. Sans assez de relevés, elle affiche « – » |
 | 24h | Variation du patrimoine (brut ou net, selon le bouton) entre le total de `portfolio` gardé par le serveur le jour précédent (le plus récent avant le jour de la dernière synchronisation : `previous_day`, voir « Base de données ») et le patrimoine d'aujourd'hui. `history` n'ayant qu'un relevé par mois, le site garde lui-même un total par jour à chaque synchronisation (bouton Tout actualiser ou commande `sync_sheets` en cron) : le premier jour, elle affiche « – ». Si la veille n'a pas été synchronisée, elle part du dernier jour gardé, dont la date est écrite dessous |
 | Variation des prix par sous-type | Sous « Ton patrimoine » : voir ci-dessous |
-| Détail par type d'actif | Un bloc par valeur de `Asset`, avec des barres pour chaque découpage dont la colonne existe : Sous-type (`Sub Asset`), Instrument (`Instrument`), Enveloppe (`Envelope`, `Enveloppe`, sinon `Account`), Courtier (`Broker`), Zone (`Area`). Les 6 plus gros sont affichés, le reste est regroupé en « Autres ». Le détail montre toujours les actifs du type ; en net, l'en-tête du type donne son montant net et les dettes retirées |
+| Détail par type d'actif | Un bloc par valeur de `Asset`, avec des barres pour chaque découpage dont la colonne existe : Sous-type (`Sub Asset`), Instrument (`Instrument`), Enveloppe (`Envelope`), Courtier (`Broker`), Zone (`Area`). Les 6 plus gros sont affichés, le reste est regroupé en « Autres ». Le détail montre toujours les actifs du type ; en net, l'en-tête du type donne son montant net et les dettes retirées |
 
-Seules `Asset` et `Assets Master Currency` sont obligatoires. La page écrit en bas les colonnes réellement lues pour chaque découpage, ce qui permet de vérifier d'un coup d'œil. Pour accepter un autre nom de colonne, ajouter ce nom dans la liste `DIMENSIONS` de `snapshot.js`. Sur Snapshot, les zones restent une liste ; la carte du monde est sur la page Strategy.
+Seules `Asset` et `Assets Master Currency` sont obligatoires. La page écrit en bas les colonnes réellement lues pour chaque découpage, ce qui permet de vérifier d'un coup d'œil. Pour accepter un autre nom de colonne, l'ajouter aux noms acceptés de la colonne dans `googlesheet/schema.py` ; la page cite la colonne sous son nom dans la feuille. Sur Snapshot, les zones restent une liste ; la carte du monde est sur la page Strategy.
 
 **Date des positions dans l'en-tête.** Sur toutes les pages, l'en-tête affiche à droite du titre Overfolio la date des positions de `portfolio` (`frontend/src/lib/portfolioDate.js`) : la date la plus récente de sa colonne `Date`, sinon le jour de sa dernière synchronisation. Elle est lue à l'ouverture du site et relue après « Tout actualiser » ; sans table `portfolio`, rien n'est affiché.
 
@@ -1225,8 +1225,8 @@ cd frontend && npm run test:watch # relance à chaque modification
 
 | Fichier | Module | Ce qui est vérifié |
 |---|---|---|
-| `aggregate.test.js` | `lib/aggregate.js` | Lecture des nombres (`12,5`, `1 234,56 €`, `1.234,56`…), colonnes retrouvées sans tenir compte de la casse ni des accents, message des colonnes manquantes, groupes négatifs écartés |
-| `dates.test.js` | `lib/dates.js` | Formats de date acceptés, numéros de série Google Sheets, dates impossibles |
+| `aggregate.test.js` | `lib/aggregate.js` | Montant vide ou illisible compté pour 0, colonnes cherchées sous leur nom canonique, message des colonnes manquantes, groupes négatifs écartés |
+| `dates.test.js` | `lib/dates.js` | Dates ISO, numéros de série Google Sheets (page GoogleSheet), dates impossibles |
 | `snapshot.test.js` | `lib/snapshot.js` | Page Snapshot en brut et en net : totaux, parts, dettes, détail par type, variations sur l'année, le mois et 24 h, `history` absente |
 | `target.test.js` | `lib/target.js` | Plan « versements puis ventes » de Models > Target : cible déjà atteinte, versements suffisants, ventes la dernière année ; bases types et classes |
 | `simulation.test.js` | `lib/simulation.js` | Monte Carlo : mêmes résultats avec la même graine, centiles ordonnés, rendement moyen égal à `mu`, cas sans hasard (versements, dette, frais, objectif, ruine) |
@@ -1236,14 +1236,14 @@ cd frontend && npm run test:watch # relance à chaque modification
 | `flow.test.js` | Graphiques de Flow, `columnNames`, `currencyColumn` | Même résultat qu'avec les cellules de la feuille ; messages avec les noms de la feuille |
 | `cleanPages.test.js` | Snapshot, Envelopes, Volatility, Strategy, Simulation, Models, Target | Même résultat qu'avec les cellules de la feuille ; Snapshot et Strategy citent les colonnes sous le nom de la feuille |
 
-- **Données** : `tests/fixtures/` contient de petites tables inventées telles que la feuille les donne (`GET /api/data/<onglet>/?values=raw` : `portfolio`, `history`, `inout`), et `history.clean.json`, `inout.clean.json`, `portfolio.clean.json` lues par le serveur (réponse par défaut), produites à partir des premières par `normalize_rows` du serveur. `tests/fixtures/index.js` en donne une copie à chaque appel : un test peut la modifier sans gêner les autres.
+- **Données** : `tests/fixtures/` contient de petites tables inventées (`history.clean.json`, `inout.clean.json`, `portfolio.clean.json`) telles que `GET /api/data/<onglet>/` les renvoie, lues par `normalize_rows` du serveur. `tests/fixtures/index.js` en donne une copie à chaque appel : un test peut la modifier sans gêner les autres.
 - **Hors de `src/`** : le contrôle des traductions du build lit tout `src/` ; des tests rangés là y seraient lus comme du code du site.
 - **Langue** : les messages sont vérifiés en français (`tests/setup.js`), quelle que soit la langue de la machine.
 - **Hasard** : la simulation prend une graine (`seed`, 42 par défaut) ; les tests la fixent.
 - **Bugs connus** : un test marqué `it.skip` décrit un comportement faux pas encore corrigé, avec son explication. Le corriger, c'est retirer le `.skip` dans la même PR que le correctif.
 - Une PR qui change un calcul de `src/lib/` ajoute ou adapte ses tests.
 
-**Côté serveur**, `googlesheet/tests_schema.py` reprend les cas de lecture des nombres, des dates et des noms de colonnes de `aggregate.test.js` et `dates.test.js` : les deux côtés lisent la feuille de la même façon. Séparateurs : avec une virgule et un point, le dernier des deux est la décimale (`1.234,56`, `1,234.56`) ; un séparateur répété sépare les milliers par groupes de 3 chiffres (`1.234.567`) ; seul, il est la décimale (`12,5`, et donc `1,234` = 1,234).
+**Côté serveur**, `googlesheet/tests_schema.py` teste la lecture de la feuille, que le site ne fait plus lui-même : nombres, dates et noms de colonnes. Séparateurs : avec une virgule et un point, le dernier des deux est la décimale (`1.234,56`, `1,234.56`) ; un séparateur répété sépare les milliers par groupes de 3 chiffres (`1.234.567`) ; seul, il est la décimale (`12,5`, et donc `1,234` = 1,234).
 
 ## Types
 

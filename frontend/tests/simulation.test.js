@@ -7,7 +7,7 @@ import {
   readPortfolio,
   simulate,
 } from '../src/lib/simulation.js'
-import { inoutCleanTable, portfolioTable } from './fixtures/index.js'
+import { inoutCleanTable, portfolioCleanTable } from './fixtures/index.js'
 
 const equity = { name: 'public equity', amount: 10000, mu: 0.07, sigma: 0.16, rho: 0.95, invest: true, fees: true }
 const fiat = { name: 'fiat', amount: 5000, mu: 0.02, sigma: 0.005, rho: 0, invest: true, fees: false }
@@ -154,7 +154,7 @@ describe('simulate : cas sans hasard', () => {
 
 describe('lecture des tables', () => {
   it('readPortfolio : actifs positifs par type, dettes en positif, date la plus récente', () => {
-    const { date, assets, debt } = readPortfolio(portfolioTable())
+    const { date, assets, debt } = readPortfolio(portfolioCleanTable())
     expect(date).toBe('2026-11-14')
     expect(debt).toBe(162000)
     expect(assets).toEqual([

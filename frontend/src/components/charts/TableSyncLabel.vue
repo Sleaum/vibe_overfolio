@@ -1,6 +1,6 @@
 <!--
   Pied d'un graphique : date de synchronisation de la table et, si le serveur a vidé des cellules qu'il ne savait pas
-  lire (values=clean), combien. Sans cette ligne, un montant mal saisi dans la feuille disparaîtrait sans explication.
+  lire, combien. Sans cette ligne, un montant mal saisi dans la feuille disparaîtrait sans explication.
 -->
 <template>
   <span v-if="synced" class="text-ink-3">{{ synced }}</span>

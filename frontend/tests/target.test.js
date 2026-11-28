@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CLASSES } from '../src/lib/models.js'
 import { OTHER, TOLERANCE, buildPlan, categories, classOfRow, currentAmounts, maxGap, targetSum } from '../src/lib/target.js'
-import { portfolioTable } from './fixtures/index.js'
+import { portfolioCleanTable } from './fixtures/index.js'
 
 describe('buildPlan : versements puis ventes', () => {
   it('cible déjà atteinte : atteinte dès l’année de départ, rien à acheter ni à vendre', () => {
@@ -109,7 +109,7 @@ describe('classOfRow', () => {
 
 describe('currentAmounts', () => {
   it('base types, en brut : chaque type de la feuille, en minuscules', () => {
-    const current = currentAmounts(portfolioTable(), 'types', 'gross')
+    const current = currentAmounts(portfolioCleanTable(), 'types', 'gross')
     expect(current.amounts).toEqual({
       'public equity': 75000,
       fiat: 10000,
@@ -123,14 +123,14 @@ describe('currentAmounts', () => {
   })
 
   it('base types, en net : les dettes sont retirées, un type négatif compte pour 0', () => {
-    const current = currentAmounts(portfolioTable(), 'types', 'net')
+    const current = currentAmounts(portfolioCleanTable(), 'types', 'net')
     expect(current.amounts['real estate']).toBe(50000)
     expect(current.amounts.depreciating).toBe(0)
     expect(current.total).toBe(145000)
   })
 
   it('base classes : les types sont rangés dans les classes des modèles, commodity selon son sous-type', () => {
-    const current = currentAmounts(portfolioTable(), 'classes', 'gross')
+    const current = currentAmounts(portfolioCleanTable(), 'classes', 'gross')
     expect(current.amounts).toEqual({ equity: 75000, cash: 10000, realEstate: 200000, other: 13000, gold: 4000, commodities: 1000 })
     expect(current.total).toBe(303000)
   })
@@ -142,7 +142,7 @@ describe('currentAmounts', () => {
   })
 
   it('un plan en base classes part des montants rangés par classe', () => {
-    const { amounts } = currentAmounts(portfolioTable(), 'classes', 'gross')
+    const { amounts } = currentAmounts(portfolioCleanTable(), 'classes', 'gross')
     const target = { equity: 60, bondsMid: 20, gold: 10, realEstate: 10 }
     const plan = buildPlan({ amounts, target, monthly: 0, fromYear: 2026, toYear: 2027 })
     expect(plan.final.equity).toBeCloseTo(0.6 * 303000)

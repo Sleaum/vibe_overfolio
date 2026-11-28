@@ -3,7 +3,7 @@
 // « Equity » mélange les devises et « Currency Price » n'est que la devise de cotation : jamais pour un total.
 
 import { t } from '../i18n/index.js'
-import { isoToTimestamp, toIsoDate } from './dates.js'
+import { isoToTimestamp } from './dates.js'
 /** @import { Row, Table } from './types.js' */
 
 /** Erreur dont le message est destiné à être lu tel quel dans la page. */
@@ -14,39 +14,11 @@ export class DataError extends Error {
   }
 }
 
-const normalize = (text) =>
-  String(text ?? '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[\s_-]+/g, ' ')
-    .trim()
-    .toLowerCase()
-
-/** Nombre venu de la feuille : 12.5, "12,5", "1 234,56 €" -> nombre ; le reste -> 0. */
-export function toNumber(value) {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : 0
-  if (typeof value !== 'string') return 0
-  let text = value.replace(/[\s  €$£]/g, '')
-  // Avec une virgule et un point, le dernier des deux est la décimale (1.234,56 ou 1,234.56) ; un séparateur répété
-  // sépare les milliers (1.234.567), par groupes de 3 chiffres ; seul, il est la décimale (12,5). Même règle que
-  // googlesheet/schema.py.
-  const grouped = (part, sep) => new RegExp(`^[+-]?\\d{1,3}(\\${sep}\\d{3})*$`).test(part)
-  const count = (char) => text.split(char).length - 1
-  if (text.includes(',') && text.includes('.')) {
-    const decimal = text.lastIndexOf(',') > text.lastIndexOf('.') ? ',' : '.'
-    const thousands = decimal === ',' ? '.' : ','
-    const at = text.lastIndexOf(decimal)
-    const whole = text.slice(0, at)
-    if (!grouped(whole, thousands)) return 0
-    text = `${whole.split(thousands).join('')}.${text.slice(at + 1)}`
-  } else if (count(',') > 1 || count('.') > 1) {
-    const separator = count(',') > 1 ? ',' : '.'
-    if (!grouped(text, separator)) return 0
-    text = text.split(separator).join('')
-  } else text = text.replace(',', '.')
-  const n = Number(text)
-  return Number.isFinite(n) ? n : 0
-}
+/**
+ * Montant d'une cellule. Le serveur a déjà lu la feuille (googlesheet/schema.py) : un montant est un nombre, ou null
+ * si la cellule est vide ou illisible (comptée dans `invalid_cells`) ; il compte alors pour 0.
+ */
+export const toNumber = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : 0)
 
 /** Texte nettoyé d'une cellule, ou `fallback` si elle est vide. */
 export function toLabel(value, fallback = t('data.unknown')) {
@@ -56,19 +28,19 @@ export function toLabel(value, fallback = t('data.unknown')) {
 }
 
 /**
- * Retrouve une colonne sans tenir compte de la casse, des accents et des espaces.
+ * Première colonne de la table (dans son ordre) qui porte l'un des noms. Le serveur a déjà donné leur nom canonique
+ * aux colonnes connues (« Enveloppe » -> Envelope) : les autres noms de la feuille sont dans googlesheet/schema.py.
  * @param {string[] | null | undefined} columns
- * @param {string[]} candidates noms acceptés, le premier étant le nom attendu
+ * @param {string[]} candidates
  * @returns {string | null}
  */
 export function findColumn(columns, candidates) {
-  const wanted = candidates.map(normalize)
-  return (columns ?? []).find((column) => wanted.includes(normalize(column))) ?? null
+  return (columns ?? []).find((column) => candidates.includes(column)) ?? null
 }
 
 /**
  * Colonnes de la table telles que la feuille les nomme, pour les messages : une table lue par le serveur
- * (values=clean) a des noms canoniques (Envelope), la feuille peut dire « Enveloppe » (sheet_names).
+ * a des noms canoniques (Envelope), la feuille peut dire « Enveloppe » (sheet_names).
  * @param {Table | null | undefined} table
  */
 export const columnNames = (table) => (table?.columns ?? []).map((column) => sheetName(table, column))
@@ -81,7 +53,7 @@ export const columnNames = (table) => (table?.columns ?? []).map((column) => she
 export const sheetName = (table, column) => (column ? (table?.sheet_names?.[column] ?? column) : column)
 
 /**
- * Colonnes obligatoires : { cle: ['Nom attendu', 'autre nom accepté'] } -> { cle: 'nom réel' }.
+ * Colonnes obligatoires : { cle: ['Nom canonique'] } -> { cle: 'Nom canonique' }.
  * Lève une DataError lisible si l'une manque.
  * @template {string} K
  * @param {Table | null | undefined} table
@@ -144,7 +116,7 @@ export function collectDropped(build) {
 export function latestDate(rows, dateColumn) {
   let latest = ''
   for (const row of rows) {
-    const iso = toIsoDate(row[dateColumn])
+    const iso = row[dateColumn]
     if (iso && iso > latest) latest = iso
   }
   return latest
@@ -181,7 +153,7 @@ export function splitBy(rows, keyColumn, valueColumn, emptyLabel = t('data.unkno
 export function buildEvolution(rows, dateColumn, assetsColumn, liabilitiesColumn = null) {
   const byDate = new Map()
   for (const row of rows) {
-    const iso = toIsoDate(row[dateColumn])
+    const iso = row[dateColumn]
     if (!iso) continue
     const entry = byDate.get(iso) ?? {
       date: iso,
@@ -250,7 +222,7 @@ export function buildFlow(rows, sourceColumn, targetColumn, valueColumn) {
 export function buildInOut(rows, { date, inflow, outflow, tax = null }) {
   const months = new Map()
   for (const row of rows) {
-    const iso = toIsoDate(row[date])
+    const iso = row[date]
     if (!iso) continue
     const key = iso.slice(0, 7)
     const month = months.get(key) ?? { key, inflow: 0, outflow: 0, tax: 0 }
