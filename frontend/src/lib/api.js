@@ -71,7 +71,11 @@ export function setSheetScope(scope) {
 const scopeHeader = () => (sheetScope ? { 'X-Sheet-Scope': sheetScope } : {})
 const RELOAD_CODES = new Set(['session_expired', 'scope_changed'])
 
-// `fieldLabel(champ)` : nom affiché d'un champ de formulaire, pour traduire les erreurs par champ
+/**
+ * @param {string} url
+ * @param {RequestInit & { fieldLabel?: (field: string) => string }} [init] options de fetch ; `fieldLabel(champ)` :
+ *   nom affiché d'un champ de formulaire, pour traduire les erreurs par champ
+ */
 async function request(url, { fieldLabel, ...options } = {}) {
   const method = (options.method || 'GET').toUpperCase()
   const csrf = SAFE_METHODS.has(method) ? {} : { 'X-CSRFToken': csrfToken() }

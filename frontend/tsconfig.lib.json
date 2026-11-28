@@ -1,0 +1,17 @@
+{
+  "extends": "@vue/tsconfig/tsconfig.dom.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.lib.tsbuildinfo",
+    "allowJs": true,
+    "checkJs": true,
+    /* Mode souple : un paramètre sans type vaut « any ». Les types se décrivent en JSDoc (lib/types.js). */
+    "strict": false,
+    /* À passer à true quand la PR #78 sera mergée (un seul cas : import « percent » inutilisé dans
+       charts/flowVariation.js, ligne voisine d'une ligne que #78 modifie : le corriger ici créerait un conflit) */
+    "noUnusedLocals": false,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src/lib/**/*.js", "src/vite-env.d.ts"],
+  /* Retiré par la PR #78 (thèmes ECharts) : la ligne partira avec lui */
+  "exclude": ["src/lib/chartDark.js"]
+}

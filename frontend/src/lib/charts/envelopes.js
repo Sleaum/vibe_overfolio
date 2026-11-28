@@ -30,8 +30,14 @@ const lower = (text) => String(text ?? '').trim().toLowerCase()
 /** « cto » -> « CTO », « etf » -> « ETF », « assurance vie » -> « Assurance vie » : les sigles courts en capitales. */
 export const envelopeLabel = (name) => (String(name).trim().length <= 4 ? String(name).trim().toUpperCase() : capitalize(name))
 
-/** Colonnes communes ; Asset est facultative (sans elle, toutes les enveloppes sont retenues). */
-function columnsOf(table, extra = {}) {
+/**
+ * Colonnes communes ; Asset est facultative (sans elle, toutes les enveloppes sont retenues).
+ * @template {string} K
+ * @param {import('../types.js').Table} table
+ * @param {Record<K, string[]>} [extra] autres colonnes obligatoires
+ * @returns {Record<'envelope' | 'value' | K, string> & { asset: string | null }}
+ */
+function columnsOf(table, extra = /** @type {Record<K, string[]>} */ ({})) {
   const cols = requireColumns(table, { envelope: ENVELOPE_NAMES, value: VALUE_NAMES, ...extra })
   return { ...cols, asset: findColumn(table.columns, ASSET_NAMES) }
 }

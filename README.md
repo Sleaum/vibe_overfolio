@@ -66,6 +66,7 @@ overfolio/
 │   ├── vite.config.ts              # build ; plugins « theme » (index.html, contrôle des couleurs) et « langues » (contrôle des traductions)
 │   ├── tailwind.config.js          # classes de couleur et variables CSS générées depuis lib/theme.js, typographie, ombres
 │   ├── vitest.config.js            # tests (npm test) : sous Node, sans les plugins du build
+│   ├── tsconfig.json, tsconfig.app.json, tsconfig.node.json, tsconfig.lib.json   # vérification des types par vue-tsc (voir « Types »)
 │   ├── tests/                      # tests Vitest des calculs de src/lib/ ; fixtures/ : tables inventées au format de l'API
 │   └── src/
 │       ├── App.vue                 # en-tête, page affichée, pied de page, bandeau de l'export PDF
@@ -117,6 +118,7 @@ overfolio/
 │           ├── volatilityWindows.js, performanceWindows.js   # périodes de Volatility (mois) et de Snapshot (jours)
 │           ├── displayCurrency.js  # devise d'affichage de Charts et Simulation : liste, choix (navigateur, profil), conversion des réglages
 │           ├── aggregate.js, dates.js, format.js   # calculs ; nombres, dates et noms de pays dans la langue active
+│           ├── types.js            # types partagés en JSDoc (Table, Row, TooltipRow), vérifiés au build, sans code
 │           ├── theme.js            # SOURCE UNIQUE des couleurs (clair et sombre)
 │           ├── countries.js        # pays de la carte du monde (Strategy) : écritures de la colonne Area, centres
 │           ├── preferences.js      # préférences gardées par le navigateur : thème, langue, devise, périodes de Volatility et de Snapshot, réglages de la simulation, brut / net
@@ -1227,6 +1229,15 @@ cd frontend && npm run test:watch # relance à chaque modification
 - Une PR qui change un calcul de `src/lib/` ajoute ou adapte ses tests.
 
 **Côté serveur**, `googlesheet/tests_schema.py` reprend les cas de lecture des nombres, des dates et des noms de colonnes de `aggregate.test.js` et `dates.test.js` : les deux côtés lisent la feuille de la même façon. Le test sauté de la lecture à l'anglaise (`1,234.56`) l'est des deux côtés.
+
+## Types
+
+Le frontend est en JavaScript. Seuls `main.ts`, `router/index.ts` et `vite.config.ts` sont en TypeScript. `src/lib/` est **typé en JSDoc** et vérifié par `vue-tsc` à chaque `npm run build` (`tsconfig.lib.json`, `checkJs`) : un appel qui ne respecte pas un type arrête le build.
+
+- **Mode souple** (`strict: false`) : un paramètre sans annotation vaut `any`, rien n'oblige à tout annoter. On annote ce qui circule entre plusieurs fichiers, et ce qui porte à confusion.
+- **Types partagés** : `src/lib/types.js` (`Table` : un onglet tel que l'envoie `GET /api/data/<onglet>/`, `Row`, `TooltipRow`). Ailleurs, on les importe en tête de fichier : `/** @import { Table } from './types.js' */`.
+- **Exemple** : `requireColumns(table, { date: ['Date'], value: ['Valeur'] })` renvoie un objet dont le build connaît les clés (`date`, `value`). Une faute de frappe sur `cols.vlaue` est signalée.
+- **Hors vérification** : les composants `.vue` (leurs `<script setup>` sont en JS non vérifié) et les fichiers de `src/lib/` exclus dans `tsconfig.lib.json`.
 
 ## Commandes utiles
 
