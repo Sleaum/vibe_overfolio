@@ -61,7 +61,6 @@ export default {
     return t('charts.inout.summary')
   },
   table: 'inout',
-  values: 'clean', // lignes lues par le serveur : noms canoniques, nombres, dates ISO (googlesheet/schema.py)
   minWidth: 720,
   get explain() {
     return tList('charts.inout.explain')

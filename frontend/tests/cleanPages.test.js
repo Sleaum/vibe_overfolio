@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { collectDropped } from '../src/lib/aggregate.js'
 import { buildChart } from '../src/lib/amounts.js'
-import { ENVELOPE_CHARTS, SNAPSHOT_CHARTS } from '../src/lib/charts/index.js'
-import { volatilityChart } from '../src/lib/charts/volatility.js'
+import { ENVELOPE_CHARTS } from '../src/lib/charts/index.js'
 import { userAllocation } from '../src/lib/models.js'
 import { readPortfolio } from '../src/lib/simulation.js'
 import { buildSnapshot } from '../src/lib/snapshot.js'
@@ -21,12 +20,7 @@ const outcome = (fn) => {
 }
 const TODAY = '2026-11-28'
 
-describe('Snapshot, Envelopes et Volatility lisent les lignes propres (values=clean)', () => {
-  it('tous leurs graphiques les demandent', () => {
-    const specs = [...ENVELOPE_CHARTS, ...SNAPSHOT_CHARTS, volatilityChart(1), volatilityChart(12)]
-    expect(specs.every((spec) => spec.values === 'clean')).toBe(true)
-  })
-
+describe('Snapshot, Envelopes et Volatility lisent les lignes propres', () => {
   it('Snapshot : même page avec les cellules de la feuille ou les lignes propres', () => {
     for (const mode of ['gross', 'net']) {
       const clean = collectDropped(() => buildSnapshot(portfolioCleanTable(), historyCleanTable(), TODAY, mode))
@@ -52,7 +46,7 @@ describe('Snapshot, Envelopes et Volatility lisent les lignes propres (values=cl
   })
 })
 
-describe('Strategy, Simulation, Models et Target lisent les lignes propres (values=clean)', () => {
+describe('Strategy, Simulation, Models et Target lisent les lignes propres', () => {
   it('même résultat avec les cellules de la feuille ou les lignes propres', () => {
     const both = (fn) => [outcome(() => fn(portfolioCleanTable())), outcome(() => fn(portfolioTable()))]
     for (const [name, fn] of Object.entries({

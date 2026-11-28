@@ -27,13 +27,12 @@ const props = defineProps({
   transform: { type: Function, default: null }, // (table, spec) -> table
 })
 
-// Une seule requête par table, même si plusieurs graphiques la lisent (history avec le mois prochain, ou lue par le
-// serveur avec values=clean, à part)
-const tableKey = (spec) => [spec.table, spec.projection && 'projection', spec.values].filter(Boolean).join('+')
+// Une seule requête par table, même si plusieurs graphiques la lisent (history avec le mois prochain à part)
+const tableKey = (spec) => [spec.table, spec.projection && 'projection'].filter(Boolean).join('+')
 const tables = Object.fromEntries(
   [...new Map(props.charts.map((spec) => [tableKey(spec), spec])).entries()].map(([key, spec]) => [
     key,
-    useTable(spec.table, { projection: Boolean(spec.projection), values: spec.values ?? '' }),
+    useTable(spec.table, { projection: Boolean(spec.projection) }),
   ]),
 )
 

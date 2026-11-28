@@ -105,9 +105,8 @@ const scopeChoice = ref(undefined) // undefined = choix par défaut (PEA et CTO 
 // stock est facultative (une table absente n'empêche pas la page de s'afficher), mais la page attend sa réponse
 // pour ne pas afficher un instant des anneaux sans secteur
 const { status, model, error, missingTable, tables, reload } = usePageModel({
-  // Lignes lues par le serveur (values=clean) : noms de colonnes canoniques, nombres, dates ISO
-  required: [{ name: 'portfolio', values: 'clean' }],
-  optional: [{ name: 'stock', values: 'clean' }],
+  required: ['portfolio'],
+  optional: ['stock'],
   waitOptional: true,
   build: ({ portfolio, stock }) => buildStrategy(portfolio, stock, scopeChoice.value),
 })

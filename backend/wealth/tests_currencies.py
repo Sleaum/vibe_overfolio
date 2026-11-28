@@ -57,7 +57,7 @@ class CurrencySyncTests(TestCase):
     def test_history_gets_currencies(self):
         body = self.sync()
         self.assertEqual(body["fx"]["rates_latest"], "2026-11-20")
-        history = self.client.get("/api/data/history/").json()
+        history = self.client.get("/api/data/history/?values=raw").json()
         self.assertEqual(history["computed_columns"], ["EUR", "USD", "CHF", "THB"])
         self.assertEqual(history["currencies_available"], ["EUR", "USD", "CHF", "THB"])
         self.assertEqual(history["columns"][-4:], ["EUR", "USD", "CHF", "THB"])
@@ -75,7 +75,7 @@ class CurrencySyncTests(TestCase):
         SHEET["history"][1] = SHEET["history"][1] + [999]
         try:
             self.sync()
-            history = self.client.get("/api/data/history/").json()
+            history = self.client.get("/api/data/history/?values=raw").json()
         finally:
             SHEET["history"][0] = HEADER
             SHEET["history"][1] = SHEET["history"][1][:5]
@@ -84,7 +84,7 @@ class CurrencySyncTests(TestCase):
 
     def test_portfolio_in_baht_is_converted_to_euros(self):
         self.sync()
-        portfolio = self.client.get("/api/data/portfolio/").json()
+        portfolio = self.client.get("/api/data/portfolio/?values=raw").json()
         self.assertEqual(portfolio["currency"], "THB")
         self.assertEqual(portfolio["rows"][0]["Assets Master Currency"], 1000)
         self.assertEqual(portfolio["computed_columns"], [])
@@ -100,19 +100,19 @@ class CurrencySyncTests(TestCase):
             body = self.client.post("/api/data/sync/").json()
         self.assertEqual(body["fx"]["error"], "fx_unreachable")
         self.assertEqual(body["saved"], 2)
-        history = self.client.get("/api/data/history/").json()
+        history = self.client.get("/api/data/history/?values=raw").json()
         self.assertEqual(history["computed_columns"], ["EUR"])  # l'euro ne demande pas de taux
         # Sans taux THB, les montants de portfolio sont écartés (jamais des bahts présentés comme des euros)
-        portfolio = self.client.get("/api/data/portfolio/").json()
+        portfolio = self.client.get("/api/data/portfolio/?values=raw").json()
         self.assertEqual(portfolio["rows"][0]["Assets Master Currency"], "")
         self.assertEqual(portfolio["unconverted_rows"], 1)  # signalé sur Snapshot et sur la page GoogleSheet
         # Dans sa propre devise, aucun taux n'est nécessaire
-        portfolio = self.client.get("/api/data/portfolio/?currency=THB").json()
+        portfolio = self.client.get("/api/data/portfolio/?currency=THB&values=raw").json()
         self.assertEqual((portfolio["rows"][0]["Assets Master Currency"], portfolio["unconverted_rows"]), (37500, 0))
 
     def test_display_currency(self):
         self.sync()
-        history = self.client.get("/api/data/history/?currency=thb").json()
+        history = self.client.get("/api/data/history/?currency=thb&values=raw").json()
         self.assertEqual(history["display_currency"], "THB")
         crypto, loan, cash, goal = history["rows"]
         self.assertEqual(crypto["Assets Master Currency"], 37500)  # 1000 € au taux du 20 novembre
@@ -121,12 +121,12 @@ class CurrencySyncTests(TestCase):
         self.assertEqual(crypto["THB"], 37500)  # colonne de la devise d'affichage, ajoutée même sans être cochée
         self.assertEqual(history["unconverted_rows"], 0)
         # Feuille en bahts, affichée en dollars : en passant par l'euro
-        portfolio = self.client.get("/api/data/portfolio/?currency=USD").json()
+        portfolio = self.client.get("/api/data/portfolio/?currency=USD&values=raw").json()
         self.assertEqual(portfolio["rows"][0]["Assets Master Currency"], 1160)
-        portfolio = self.client.get("/api/data/portfolio/?currency=THB").json()
+        portfolio = self.client.get("/api/data/portfolio/?currency=THB&values=raw").json()
         self.assertEqual(portfolio["rows"][0]["Assets Master Currency"], 37500)  # valeur de la feuille, sans arrondi
         # Devise inconnue
-        response = self.client.get("/api/data/history/?currency=XYZ")
+        response = self.client.get("/api/data/history/?currency=XYZ&values=raw")
         self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_currency"))
 
     def test_other_tables(self):
@@ -134,9 +134,9 @@ class CurrencySyncTests(TestCase):
         SheetRow.objects.create(table=inout, position=0, data={"date": "2026-11-20", "In": 100, "Sortie": -40, "Taxes": "", "Note": 5})
         budget = SheetTable.objects.create(name="budget", columns=["Source", "Destination", "Valeur"], row_count=1)
         SheetRow.objects.create(table=budget, position=0, data={"Source": "Salaire", "Destination": "Loyer", "Valeur": "1 000,00"})
-        row = self.client.get("/api/data/inout/?currency=USD").json()["rows"][0]
+        row = self.client.get("/api/data/inout/?currency=USD&values=raw").json()["rows"][0]
         self.assertEqual((row["In"], row["Sortie"], row["Taxes"], row["Note"]), (116, -46.4, "", 5))
-        row = self.client.get("/api/data/budget/?currency=CHF").json()["rows"][0]
+        row = self.client.get("/api/data/budget/?currency=CHF&values=raw").json()["rows"][0]
         self.assertEqual(row["Valeur"], 940)  # sans date : dernier taux connu
 
     def test_currencies_list(self):
@@ -204,7 +204,8 @@ class ProjectionTests(TestCase):
             SheetRow.objects.create(table=self.portfolio, position=position, data=data)
 
     def get(self, query="?projection=1"):
-        return self.client.get(f"/api/data/history/{query}").json()
+        # Cellules de la feuille avec le mois prochain fusionné (values=raw) : c'est la fusion que ces tests vérifient
+        return self.client.get(f"/api/data/history/{query or '?'}&values=raw").json()
 
     def test_next_month_from_portfolio(self):
         body = self.get()
