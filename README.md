@@ -540,7 +540,7 @@ La base n'est **jamais mise à jour automatiquement**. Pour une mise à jour ré
 
 Les erreurs sont renvoyées en JSON `{"error": "message en français", "code": "code_stable", "params": {…}}` (`backend/core/errors.py`) : `404` (onglet ou document introuvable), `429` (synchronisation trop rapprochée), `502` (erreur de l'API Google). Le site affiche le message dans la langue choisie à partir de `code` et `params` (rubrique `apiErrors` de `frontend/src/i18n/*.json`) ; `error` reste en français pour la ligne de commande. Un formulaire invalide (`400`) ajoute `fields` (messages par champ) et `field_codes` (codes par champ). Le résultat de chaque onglet d'une synchronisation porte aussi `code` et `params`.
 
-**Ajouter une erreur** : choisir un code, le passer à `error_response` (ou à `SheetError(message, code, **params)`), puis ajouter `apiErrors.<code>` dans les trois fichiers de langue.
+**Ajouter une erreur** : choisir un code, le passer à `error_response` (ou à `SheetError(message, code, **params)`), puis ajouter `apiErrors.<code>` dans les trois fichiers de langue. Un oubli fait échouer les tests du serveur : `core/tests_error_codes.py` cherche dans le code chaque code passé à `error_response` ou à une erreur, et vérifie qu'il est traduit.
 
 > Sans connexion, ces routes restent publiques (choix assumé : le site marche sans compte). Avec une session ouverte, les requêtes qui modifient exigent le jeton CSRF. Avant d'exposer le site sur Internet, réserve les données aux comptes connectés.
 

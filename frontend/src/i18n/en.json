@@ -102,6 +102,8 @@
     "google_token_invalid": "Your identity could not be verified with Google.",
     "google_email_unverified": "The email address of this Google account is not verified.",
     "invalid_theme": "Invalid display mode.",
+    "invalid_volatility_months": "Invalid Volatility periods: too many, too long or malformed.",
+    "invalid_performance_days": "Invalid Snapshot periods: too many, too long or malformed.",
     "account_disabled": "This account is disabled. Contact the site administrator.",
     "login_required": "Please sign in first.",
     "google_not_authorized": "First allow access to your sheet with your Google account.",

@@ -102,6 +102,8 @@
     "google_token_invalid": "ไม่สามารถยืนยันตัวตนของคุณกับ Google ได้",
     "google_email_unverified": "อีเมลของบัญชี Google นี้ยังไม่ได้รับการยืนยัน",
     "invalid_theme": "โหมดการแสดงผลไม่ถูกต้อง",
+    "invalid_volatility_months": "ช่วงเวลาของ Volatility ไม่ถูกต้อง: มากเกินไป ยาวเกินไป หรือเขียนไม่ถูกต้อง",
+    "invalid_performance_days": "ช่วงเวลาของ Snapshot ไม่ถูกต้อง: มากเกินไป ยาวเกินไป หรือเขียนไม่ถูกต้อง",
     "account_disabled": "บัญชีนี้ถูกปิดใช้งาน โปรดติดต่อผู้ดูแลเว็บไซต์",
     "login_required": "โปรดเข้าสู่ระบบก่อน",
     "google_not_authorized": "โปรดอนุญาตการเข้าถึงชีตด้วยบัญชี Google ก่อน",
