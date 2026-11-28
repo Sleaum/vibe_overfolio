@@ -102,6 +102,8 @@
     "google_token_invalid": "Impossible de vérifier ton identité auprès de Google.",
     "google_email_unverified": "L’adresse e-mail de ce compte Google n’est pas vérifiée.",
     "invalid_theme": "Mode d’affichage non valable.",
+    "invalid_volatility_months": "Périodes de Volatility non valables : trop nombreuses, trop longues ou mal écrites.",
+    "invalid_performance_days": "Périodes de Snapshot non valables : trop nombreuses, trop longues ou mal écrites.",
     "account_disabled": "Ce compte est désactivé. Contacte l’administrateur du site.",
     "login_required": "Connecte-toi d’abord.",
     "google_not_authorized": "Autorise d’abord l’accès à ta feuille avec ton compte Google.",
