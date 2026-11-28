@@ -42,7 +42,7 @@ export function sankeyOption(nodes, links) {
 }
 
 export default {
-  slug: 'flux-budget',
+  slug: 'budget',
   get title() {
     return t('charts.budget.title')
   },

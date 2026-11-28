@@ -1,5 +1,5 @@
 <!--
-  Page « Volatilité » (/volatilite) : la variation du prix de chaque placement sur les périodes choisies (1 mois, 3 mois
+  Page « Volatilité » (/charts/volatility) : la variation du prix de chaque placement sur les périodes choisies (1 mois, 3 mois
   et 1 an par défaut), comme la page « Portfolio Volatility » de l'ancien rapport Data Studio. Un graphique par période :
   on en ajoute ou on en retire avec WindowsPicker.vue (lib/volatilityWindows.js). Calculs : lib/charts/volatility.js.
 -->

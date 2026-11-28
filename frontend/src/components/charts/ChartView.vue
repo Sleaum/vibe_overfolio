@@ -115,7 +115,7 @@
         <p class="mt-3 text-ink-2">{{ spec.source }}</p>
         <i18n-t keypath="chartUi.refreshHint" tag="p" scope="global" class="mt-3 text-sm text-ink-3">
           <template #sheet>
-            <router-link to="/sheet" class="font-medium text-accent underline underline-offset-2 hover:text-accent-hover">
+            <router-link to="/googlesheet" class="font-medium text-accent underline underline-offset-2 hover:text-accent-hover">
               GoogleSheet</router-link
             >
           </template>

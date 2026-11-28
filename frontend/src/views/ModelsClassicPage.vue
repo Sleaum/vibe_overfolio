@@ -1,5 +1,5 @@
 <!--
-  Page « Classic » de la rubrique Models (/modeles, menu à gauche : ModelsLayout.vue) : les grands portefeuilles modèles.
+  Page « Classic » de la rubrique Models (/models, menu à gauche : ModelsLayout.vue) : les grands portefeuilles modèles.
   1. Ton patrimoine face aux modèles : ta répartition par type d'actif (table portfolio), brute ou nette selon le bouton
      Brut / Net du menu de gauche (le même que celui de Charts), et les trois modèles les plus proches, comparés par
      famille (lib/models.js).
@@ -39,7 +39,7 @@
 
       <div v-else-if="!user" class="px-4 py-6 sm:px-6">
         <p class="text-ink-2">{{ t('modelsPage.compare.noData') }}</p>
-        <AppButton class="mt-3" :to="{ path: '/sheet', query: { onglet: 'portfolio' } }" variant="secondary" size="sm">
+        <AppButton class="mt-3" :to="{ path: '/googlesheet', query: { onglet: 'portfolio' } }" variant="secondary" size="sm">
           {{ t('chartUi.openSheet') }}
         </AppButton>
       </div>

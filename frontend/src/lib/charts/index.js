@@ -1,10 +1,10 @@
 // Registre des graphiques et du menu de la rubrique Graphiques.
 //
 // - GROUPS : les pages qui réunissent des graphiques (Portfolio Flow, Snapshot, Enveloppes, Volatilité), chacun dans une carte.
-// - allCharts() : tous les graphiques qui ont leur propre page /graphiques/<slug> (Flux du budget et ceux des GROUPS).
+// - allCharts() : tous les graphiques qui ont leur propre page /charts/<slug> (Flux du budget et ceux des GROUPS).
 //   Ceux de Volatility suivent les périodes choisies sur la page (lib/volatilityWindows.js) ; l'adresse d'une autre
-//   période (volatilite-6-mois) s'ouvre aussi.
-// - MENU : les entrées du menu de gauche (GraphiquesLayout.vue), dans l'ordre d'affichage ; /graphiques ouvre la première.
+//   période (volatility-6-months) s'ouvre aussi.
+// - MENU : les entrées du menu de gauche (GraphiquesLayout.vue), dans l'ordre d'affichage ; /charts ouvre la première.
 //   Leur nom est toujours en anglais (i18n/menu.js), non traduit.
 // Pour ajouter un graphique : créer un fichier de spécification (voir budgetFlow.js), puis l'ajouter à un groupe
 // (il apparaît sur la page du groupe) ou à STATIC_CHARTS avec une entrée dans MENU.
@@ -24,7 +24,7 @@ import { volatilityMonths } from '../volatilityWindows.js'
 import { t } from '../../i18n/index.js'
 import { MENU_NAMES } from '../../i18n/menu.js'
 
-// Les graphiques « Portfolio Flow » sont regroupés sur la page /portfolio-flow
+// Les graphiques « Portfolio Flow » sont regroupés sur la page /charts/flow
 // (« Tes dettes » ne s'y affiche qu'en mode Brut du bouton Brut / Net)
 export const FLOW_CHARTS = [flowCurrency, flowAllocation, flowAssets, flowDebts, flowVariation, inout, flowTrend]
 export { ENVELOPE_CHARTS }
@@ -34,18 +34,18 @@ export const SNAPSHOT_CHARTS = [subAssetPerformance]
 /** Graphiques de Volatility des périodes choisies (réactif : à lire dans un computed). */
 export const volatilityChartList = () => volatilityCharts(volatilityMonths.value)
 
-const PORTFOLIO_FLOW = { key: 'portfolio-flow', titleKey: 'pages.flow', to: '/portfolio-flow', charts: FLOW_CHARTS }
-const ENVELOPES = { key: 'enveloppes', titleKey: 'pages.envelopes', to: '/enveloppes', charts: ENVELOPE_CHARTS }
+const PORTFOLIO_FLOW = { key: 'flow', titleKey: 'pages.flow', to: '/charts/flow', charts: FLOW_CHARTS }
+const ENVELOPES = { key: 'envelopes', titleKey: 'pages.envelopes', to: '/charts/envelopes', charts: ENVELOPE_CHARTS }
 const VOLATILITY = {
-  key: 'volatilite',
+  key: 'volatility',
   titleKey: 'pages.volatility',
-  to: '/volatilite',
+  to: '/charts/volatility',
   get charts() {
     return volatilityChartList()
   },
   has: (slug) => monthsOfSlug(slug) !== null, // toute période, même non choisie
 }
-const SNAPSHOT = { key: 'portfolio-snapshot', titleKey: 'pages.snapshot', to: '/portfolio-snapshot', charts: SNAPSHOT_CHARTS }
+const SNAPSHOT = { key: 'snapshot', titleKey: 'pages.snapshot', to: '/charts/snapshot', charts: SNAPSHOT_CHARTS }
 export const GROUPS = [PORTFOLIO_FLOW, SNAPSHOT, ENVELOPES, VOLATILITY]
 
 const STATIC_CHARTS = [budgetFlow]
@@ -64,8 +64,8 @@ export const MENU = [
     title: MENU_NAMES.flow,
   },
   {
-    key: 'portfolio-snapshot',
-    to: '/portfolio-snapshot',
+    key: 'snapshot',
+    to: '/charts/snapshot',
     title: MENU_NAMES.snapshot,
   },
   {
@@ -74,8 +74,8 @@ export const MENU = [
     title: MENU_NAMES.envelopes,
   },
   {
-    key: 'strategie',
-    to: '/strategie',
+    key: 'strategy',
+    to: '/charts/strategy',
     title: MENU_NAMES.strategy,
   },
   {
@@ -91,7 +91,7 @@ export const MENU = [
 ]
 
 /**
- * Entrée du menu à mettre en avant pour une route : la page elle-même, ou, pour /graphiques/<slug>,
+ * Entrée du menu à mettre en avant pour une route : la page elle-même, ou, pour /charts/<slug>,
  * la page qui regroupe ce graphique (Portfolio Flow, Enveloppes, Volatilité) ou le graphique lui-même (Flux du budget).
  */
 export function menuKeyFor(route) {

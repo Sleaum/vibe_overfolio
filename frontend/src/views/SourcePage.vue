@@ -1,6 +1,6 @@
 <!--
-  Page « GoogleSheet » (/sheet, ancienne adresse /source conservée) : les cinq onglets de la feuille, tels que la base les contient.
-  - Menu déroulant des onglets (l'onglet choisi est aussi dans l'adresse : /sheet?onglet=budget).
+  Page « GoogleSheet » (/googlesheet ; anciennes adresses /sheet et /source redirigées) : les cinq onglets de la feuille, tels que la base les contient.
+  - Menu déroulant des onglets (l'onglet choisi est aussi dans l'adresse : /googlesheet?onglet=budget).
   - Bouton Tout actualiser : relit tous les onglets de la liste dans Google Sheets (POST), puis recharge la liste et le tableau.
   - Connexion à Google Sheets : formulaire des paramètres d'accès (préremplis avec le .env), voir SheetSettings.vue.
   - Onglets à synchroniser : champ et onglets du document à cocher, juste au-dessus de Tout actualiser, voir SyncTabs.vue.
@@ -351,7 +351,7 @@ watch(selected, (name) => {
   if (route.query.onglet !== name) router.replace({ query: { ...route.query, onglet: name } })
 })
 
-// Lien /sheet?onglet=… ouvert pendant que la page est déjà affichée
+// Lien /googlesheet?onglet=… ouvert pendant que la page est déjà affichée
 watch(
   () => route.query.onglet,
   (name) => {

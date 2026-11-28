@@ -50,7 +50,7 @@ export function assetsLinesOption(model) {
 }
 
 export default {
-  slug: 'evolution-par-actif',
+  slug: 'assets-over-time',
   amounts: true, // suit le bouton Brut / Net (lib/amounts.js)
   get title() {
     return t('charts.assets.title')

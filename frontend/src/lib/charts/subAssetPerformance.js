@@ -104,7 +104,7 @@ export function performanceOption(groups, periods) {
 }
 
 export default {
-  slug: 'performance-sous-types',
+  slug: 'sub-asset-performance',
   get title() {
     return t('subAssetPerformance.title')
   },

@@ -1,5 +1,5 @@
 <!--
-  Page « Enveloppes » (/enveloppes) : tes enveloppes de placement (CTO, PEA, PER, PEE…), comme la page
+  Page « Enveloppes » (/charts/envelopes) : tes enveloppes de placement (CTO, PEA, PER, PEE…), comme la page
   « Portfolio Stocks Enveloppe » de l'ancien rapport Data Studio. Graphiques : lib/charts/envelopes.js.
 -->
 <template>
@@ -15,7 +15,7 @@
 
     <i18n-t keypath="envelopesPage.footer" tag="p" scope="global" class="mt-12 max-w-2xl border-t border-line pt-6 text-ink-2">
       <template #strategy>
-        <router-link to="/strategie" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">{{ t('pages.strategy') }}</router-link>
+        <router-link to="/charts/strategy" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">{{ t('pages.strategy') }}</router-link>
       </template>
     </i18n-t>
   </div>

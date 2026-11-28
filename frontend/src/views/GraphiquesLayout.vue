@@ -1,7 +1,7 @@
 <!--
   Rubrique « Graphiques » (Charts) : menu à gauche (les entrées de MENU dans lib/charts/index.js), page choisie à droite.
-  /graphiques ouvre la première entrée. Les adresses des pages ne changent pas : /portfolio-flow, /portfolio-snapshot,
-  /strategie, /graphiques/<slug>. L'entrée active est calculée par menuKeyFor : un graphique ouvert seul allume
+  /charts ouvre la première entrée. Adresses : /charts/flow, /charts/snapshot, /charts/strategy… et /charts/<slug> pour
+  un graphique seul. L'entrée active est calculée par menuKeyFor : un graphique ouvert seul allume
   l'entrée de son groupe (Flow, Envelopes…).
   En haut du menu, le bouton Brut / Net choisit les montants des graphiques de Flow, Snapshot et Envelopes.
   Sous le menu, les couleurs des types d'actifs, à choisir type par type (AssetColorSettings.vue).

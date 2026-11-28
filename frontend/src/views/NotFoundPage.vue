@@ -7,7 +7,7 @@
       </p>
       <div class="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
         <AppButton to="/">{{ t('notFound.home') }}</AppButton>
-        <router-link to="/graphiques" class="rounded-md font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">
+        <router-link to="/charts" class="rounded-md font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">
           {{ t('home.seeCharts') }}
         </router-link>
       </div>

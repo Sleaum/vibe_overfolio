@@ -1,5 +1,5 @@
 <!--
-  Page « Portfolio Snapshot » (/portfolio-snapshot) : où en est ton patrimoine aujourd'hui.
+  Page « Portfolio Snapshot » (/charts/snapshot) : où en est ton patrimoine aujourd'hui.
   Haut : variation de l'année, du mois et sur 24 h, anneau des types d'actifs ; puis la variation des prix
   par sous-type sur les périodes choisies (lib/charts/subAssetPerformance.js).
   Bas : pour chaque type d'actif, ses sous-types, instruments, enveloppes, courtiers et zones.
@@ -122,7 +122,7 @@
         </p>
         <i18n-t keypath="snapshotPage.footer" tag="p" scope="global">
           <template #sheet>
-            <router-link to="/sheet" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">GoogleSheet</router-link>
+            <router-link to="/googlesheet" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">GoogleSheet</router-link>
           </template>
         </i18n-t>
       </div>

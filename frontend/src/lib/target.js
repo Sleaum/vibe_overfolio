@@ -1,4 +1,4 @@
-// Page Models > Target (/modeles/target) : ta répartition cible à une date, l'écart avec aujourd'hui, et le plan
+// Page Models > Target (/models/target) : ta répartition cible à une date, l'écart avec aujourd'hui, et le plan
 // d'actions année par année pour l'atteindre. Fonctions pures (testables sans navigateur), sauf les couleurs.
 //
 // Deux façons de régler la cible (`basis`) :

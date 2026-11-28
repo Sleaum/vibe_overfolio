@@ -64,7 +64,7 @@ export function variationOption(changes) {
 }
 
 export default {
-  slug: 'variation-mensuelle',
+  slug: 'monthly-change',
   amounts: true, // suit le bouton Brut / Net (lib/amounts.js)
   get title() {
     return t('charts.variation.title')

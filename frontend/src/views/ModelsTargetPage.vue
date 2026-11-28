@@ -1,5 +1,5 @@
 <!--
-  Page « Target » de la rubrique Models (/modeles/target, menu à gauche : ModelsLayout.vue).
+  Page « Target » de la rubrique Models (/models/target, menu à gauche : ModelsLayout.vue).
   1. Ta cible : année visée, catégories (tes types d'actifs ou les classes des modèles), versement mensuel (par défaut
      la moyenne des 12 derniers mois de inout), un pourcentage par catégorie (curseur et champ), total à 100 %.
      Gardée sur le profil (lib/modelTarget.js, PUT /api/profile/ {"model_target"}), retrouvée sur tous tes appareils.

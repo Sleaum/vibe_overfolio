@@ -1,4 +1,4 @@
-// Page « Enveloppes » (/enveloppes) : tes enveloppes de placement (CTO, PEA, PER, PEE…), comme la page
+// Page « Enveloppes » (/charts/envelopes) : tes enveloppes de placement (CTO, PEA, PER, PEE…), comme la page
 // « Portfolio Stocks Enveloppe » de l'ancien rapport Data Studio.
 // Une enveloppe de placement est une enveloppe qui contient au moins une ligne d'actions, d'ETF ou de fonds : les comptes
 // qui ne détiennent que des liquidités, de l'immobilier ou un véhicule n'y figurent pas.
@@ -110,7 +110,7 @@ function instrumentLabel(row, cols) {
 }
 
 export const envelopeInstruments = {
-  slug: 'enveloppes-instruments',
+  slug: 'envelope-instruments',
   amounts: true, // suit le bouton Brut / Net (lib/amounts.js)
   get title() {
     return t('charts.envelopeInstruments.title')
@@ -182,7 +182,7 @@ export const envelopeInstruments = {
 /* ---------- 2. Évolution de chaque enveloppe ---------- */
 
 export const envelopeHistory = {
-  slug: 'enveloppes-evolution',
+  slug: 'envelope-history',
   amounts: true, // suit le bouton Brut / Net (lib/amounts.js)
   get title() {
     return t('charts.envelopeHistory.title')
@@ -342,13 +342,13 @@ function mixSpec({ slug, key, names }) {
 }
 
 export const envelopeTypes = mixSpec({
-  slug: 'enveloppes-types',
+  slug: 'envelope-asset-types',
   key: 'charts.envelopeTypes',
   names: ['Sub Asset', 'Sub-Asset', 'SubAsset', 'Sous-type', 'Sous type'],
 })
 
 export const envelopeAreas = mixSpec({
-  slug: 'enveloppes-zones',
+  slug: 'envelope-areas',
   key: 'charts.envelopeAreas',
   names: ['Area', 'Zone', 'Region', 'Région', 'Pays', 'Country'],
 })

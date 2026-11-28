@@ -53,7 +53,7 @@ export function inoutOption(months, { hasTax }) {
 }
 
 export default {
-  slug: 'entrees-sorties',
+  slug: 'inflows-outflows',
   get title() {
     return t('charts.inout.title')
   },

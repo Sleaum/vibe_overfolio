@@ -8,7 +8,8 @@
     "build": "vue-tsc -b && vite build && vitest run",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "redirects": "node scripts/redirects.js"
   },
   "dependencies": {
     "echarts": "^5.5.1",

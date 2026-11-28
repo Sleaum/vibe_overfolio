@@ -1,5 +1,5 @@
 <!--
-  Page d'un graphique : /graphiques/<slug>. Le contenu vient de la spécification du graphique (lib/charts/*.js),
+  Page d'un graphique : /charts/<slug>. Le contenu vient de la spécification du graphique (lib/charts/*.js),
   le composant ChartView s'occupe de l'affichage, des états (chargement, erreur, aucune donnée) et des explications.
 -->
 <template>
@@ -23,7 +23,7 @@
         <p class="mt-3 text-lead text-ink-2">
           {{ t('chartPage.notFoundText', { slug }) }}
         </p>
-        <AppButton to="/graphiques" class="mt-8">{{ t('chartPage.allCharts') }}</AppButton>
+        <AppButton to="/charts" class="mt-8">{{ t('chartPage.allCharts') }}</AppButton>
       </div>
     </div>
 

@@ -40,7 +40,7 @@
             </div>
           </div>
           <figcaption class="mt-5 max-w-lg text-ink-2">
-            <router-link to="/sheet" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">{{ t('home.product.sheetLink') }}</router-link
+            <router-link to="/googlesheet" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">{{ t('home.product.sheetLink') }}</router-link
             >{{ t('home.product.sheetCaption') }}
           </figcaption>
         </figure>
@@ -59,7 +59,7 @@
             </ul>
           </div>
           <figcaption class="mt-5 max-w-lg text-ink-2">
-            <router-link to="/graphiques" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">{{ t('home.product.chartsLink') }}</router-link
+            <router-link to="/charts" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">{{ t('home.product.chartsLink') }}</router-link
             >{{ t('home.product.chartsCaption') }}
           </figcaption>
         </figure>

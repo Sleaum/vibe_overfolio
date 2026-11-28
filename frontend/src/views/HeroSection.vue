@@ -16,7 +16,7 @@
             <div class="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
               <AppButton :to="{ name: 'SheetPage' }">{{ t('home.start') }}</AppButton>
               <router-link
-                to="/graphiques"
+                to="/charts"
                 class="rounded-md font-semibold text-accent underline underline-offset-4 hover:text-accent-hover"
               >
                 {{ t('home.seeCharts') }}
