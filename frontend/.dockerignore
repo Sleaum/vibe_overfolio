@@ -1,2 +1,7 @@
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-
+# Contexte du build Docker du frontend. npm ci installe les dépendances dans l'image : celles de la machine
+# (node_modules, parfois compilées pour un autre système) ne doivent pas les écraser au COPY . . du Dockerfile.
+node_modules
+dist
+.env
+.env.*
+npm-debug.log*
