@@ -3,7 +3,7 @@
 
 import { requireColumns, rowsOf } from '../aggregate.js'
 import { axisLabelStyle, baseOption, categoryAxis, tooltipBox, tooltipHtml, valueAxis, zoomSlider } from '../chartTheme.js'
-import { axisPercent, formatAmount, formatMonthKey, formatMonthKeyTiny, percent } from '../format.js'
+import { axisPercent, formatAmount, formatMonthKey, formatMonthKeyTiny } from '../format.js'
 import { BLUE, NEGATIVE, chartInk } from '../palette.js'
 import { monthEnds, monthsSubtitle, signedPercent, skippedNote, totalsByDate } from './flowData.js'
 import { t, tList } from '../../i18n/index.js'

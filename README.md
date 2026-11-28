@@ -1239,7 +1239,8 @@ Le frontend est en JavaScript. Seuls `main.ts`, `router/index.ts` et `vite.confi
 - **Mode souple** (`strict: false`) : un paramètre sans annotation vaut `any`, rien n'oblige à tout annoter. On annote ce qui circule entre plusieurs fichiers, et ce qui porte à confusion.
 - **Types partagés** : `src/lib/types.js` (`Table` : un onglet tel que l'envoie `GET /api/data/<onglet>/`, `Row`, `TooltipRow`). Ailleurs, on les importe en tête de fichier : `/** @import { Table } from './types.js' */`.
 - **Exemple** : `requireColumns(table, { date: ['Date'], value: ['Valeur'] })` renvoie un objet dont le build connaît les clés (`date`, `value`). Une faute de frappe sur `cols.vlaue` est signalée.
-- **Hors vérification** : les composants `.vue` (leurs `<script setup>` sont en JS non vérifié) et les fichiers de `src/lib/` exclus dans `tsconfig.lib.json`.
+- **Hors vérification** : les composants `.vue` (leurs `<script setup>` sont en JS non vérifié).
+- **Variables et imports inutilisés** : signalés (`noUnusedLocals`), comme dans les fichiers TypeScript.
 
 ## Commandes utiles
 
