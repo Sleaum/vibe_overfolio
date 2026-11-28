@@ -115,6 +115,19 @@ class GoogleErrorTranslationTests(TestCase):
                 services.open_google_account_spreadsheet(object(), "id-choisi")
         self.assertNotIn("Alice", "\n".join(logs.output))
 
+    def test_no_google_message_in_logs_whatever_the_mode(self):
+        """Lecture d'un onglet et ouverture par compte de service : seulement le type d'erreur et le code HTTP."""
+        spreadsheet = mock.Mock()
+        spreadsheet.worksheet.side_effect = api_error("Onglet « Patrimoine Alice » protégé")
+        with self.assertLogs("googlesheet.services", level="WARNING") as logs, self.assertRaises(SheetAPIError):
+            services.read_worksheet_values(spreadsheet, "portfolio")
+        with self.client_failing_with(RequestsConnectionError("https://sheets.googleapis.com/… document Alice")):
+            with self.assertLogs("googlesheet.services", level="WARNING") as more, self.assertRaises(SheetAPIError):
+                services.open_spreadsheet(self.service_account_settings())
+        output = "\n".join(logs.output + more.output)
+        self.assertNotIn("Alice", output)
+        self.assertIn("HTTP 429", output)
+
 
 class DetectCurrencyTests(TestCase):
     def test_detect_currency(self):
