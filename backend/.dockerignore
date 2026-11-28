@@ -1,0 +1,13 @@
+# Contexte du build Docker du backend : aucun secret dans l'image (les variables arrivent par env_file de
+# docker-compose.yml), ni cache Python.
+.env
+.env.*
+**/.env
+**/.env.*
+**/__pycache__
+**/*.pyc
+**/*service-account*.json
+**/credentials*.json
+**/*.pem
+**/*.key
+sync.log

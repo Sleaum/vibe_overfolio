@@ -1334,6 +1334,7 @@ cd frontend && npm audit && npm outdated
 ## Sécurité
 
 - `.env` ne doit jamais être commité, ni les fichiers `env` ou `backend/overfolio/.env`, ni une clé SSH ou un fichier JSON de compte de service : le `.gitignore` de la racine les exclut. Un fichier déjà suivi par git n'est pas concerné par le `.gitignore` : le retirer avec `git rm --cached <fichier>`. Si une clé privée a été exposée (capture d'écran, commit), la révoquer dans Google Cloud (IAM → Comptes de service → Clés) et en générer une nouvelle.
+- Les images Docker n'emportent aucun secret : `backend/.dockerignore` et `frontend/.dockerignore` excluent `.env`, les clés et les fichiers de compte de service du contexte de build (les variables arrivent par `env_file` de `docker-compose.yml`). Le frontend exclut aussi `node_modules` et `dist` : `npm ci` installe les dépendances dans l'image.
 - Les secrets gardés en base (compte de service saisi sur la page, jeton du mode 3) sont chiffrés : voir « Chiffrement des secrets » ci-dessous.
 - Le mode « lien public » exige une feuille lisible par quiconque a son lien : elle contient l'intégralité du patrimoine. Pour une feuille privée, utilise un compte de service et partage-la seulement avec `CLIENT_EMAIL`.
 - Passer à `DEBUG=False` (lu dans `.env`) et restreindre `ALLOWED_HOSTS` en production : en mode debug, une page d'erreur montre des valeurs internes.
