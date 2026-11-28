@@ -8,11 +8,12 @@ from .services import current_profile
 
 
 class ProfileAssetColorsTests(TestCase):
+    """Couleurs des types d'actifs : PUT /api/profile/ {"asset_colors": {type: couleur}}."""
+
     url = "/api/profile/"
-    colors_url = "/api/profile/asset-colors/"
 
     def put(self, data):
-        return self.client.put(self.colors_url, json.dumps(data), content_type="application/json")
+        return self.client.put(self.url, json.dumps(data), content_type="application/json")
 
     def test_empty_profile_is_created(self):
         body = self.client.get(self.url).json()
@@ -37,7 +38,7 @@ class ProfileAssetColorsTests(TestCase):
             {"asset_colors": {"": "#f9ab00"}},
             {"asset_colors": ["#f9ab00"]},
             {"asset_colors": {"x" * 101: "#f9ab00"}},
-            {},
+            {"asset_colors": None},
         ):
             response = self.put(payload)
             self.assertEqual(response.status_code, 400, payload)
@@ -54,25 +55,6 @@ class ProfileAssetColorsTests(TestCase):
         self.assertIsNone(site.user)
         self.assertNotEqual(site.pk, mine.pk)
 
-
-
-class ProfileAssetColorsOnProfileRouteTests(ProfileAssetColorsTests):
-    """Mêmes vérifications sur PUT /api/profile/ {"asset_colors": …}, la route qu'emploie maintenant le site."""
-
-    colors_url = "/api/profile/"
-
-    def test_invalid_colors_are_refused(self):
-        for payload in (
-            {"asset_colors": {"crypto": "red"}},
-            {"asset_colors": {"crypto": "#f9ab0"}},
-            {"asset_colors": {"": "#f9ab00"}},
-            {"asset_colors": ["#f9ab00"]},
-            {"asset_colors": {"x" * 101: "#f9ab00"}},
-            {"asset_colors": None},
-        ):
-            response = self.put(payload)
-            self.assertEqual(response.status_code, 400, payload)
-            self.assertEqual(response.json()["code"], "invalid_asset_colors")
 
     def test_colors_leave_other_settings_alone(self):
         self.client.put(self.url, json.dumps({"theme": "dark", "chart_currencies": ["THB"]}), content_type="application/json")

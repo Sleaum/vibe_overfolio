@@ -175,20 +175,3 @@ def profile_detail(request):
             fields.append("model_target")
         profile.save(update_fields=[*fields, "updated_at"])
     return JsonResponse(_serialize(profile))
-
-
-@api_view(["PUT"])
-def profile_asset_colors(request):
-    """
-    PUT /api/profile/asset-colors/ {"asset_colors": {type: couleur}} : remplace les couleurs choisies ({} = par défaut).
-    Ancienne route : le site passe maintenant par PUT /api/profile/ {"asset_colors": …}, même effet. Gardée pour un
-    onglet resté ouvert avec l'ancien site pendant un déploiement ; à retirer ensuite.
-    """
-    body = request.data if isinstance(request.data, dict) else None
-    colors = _clean_asset_colors(body.get("asset_colors")) if body is not None else None
-    if colors is None:
-        return error_response("Couleurs des actifs non valables", "invalid_asset_colors", 400)
-    profile = current_profile(request)
-    profile.asset_colors = colors
-    profile.save(update_fields=["asset_colors", "updated_at"])
-    return JsonResponse(_serialize(profile))
