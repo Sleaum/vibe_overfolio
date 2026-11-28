@@ -1,5 +1,4 @@
 import datetime
-import unittest
 
 from django.test import SimpleTestCase
 
@@ -44,9 +43,23 @@ class ToNumberTests(SimpleTestCase):
             with self.subTest(value=value):
                 self.assertIsNone(to_number(value))
 
-    @unittest.skip("À corriger dans une PR à part : la virgule des milliers est lue comme une décimale")
-    def test_english_format(self):
-        self.assertEqual(to_number("1,234.56"), 1234.56)
+    def test_separators(self):
+        cases = [
+            ("1,234.56", 1234.56),
+            ("1.234,56", 1234.56),
+            ("$1,234,567.8", 1234567.8),
+            ("1.234.567", 1234567.0),
+            ("1,234,567", 1234567.0),
+            ("1,234", 1.234),  # une seule virgule : la décimale, à la française
+            ("1.5", 1.5),
+            ("-1,234.5", -1234.5),
+        ]
+        for value, expected in cases:
+            with self.subTest(value=value):
+                self.assertEqual(to_number(value), expected)
+        for value in ["1,2.3,4", "1..2", "12.345.6", "1,2.3", ",", "."]:
+            with self.subTest(value=value):
+                self.assertIsNone(to_number(value))
 
 
 class ToDateTests(SimpleTestCase):

@@ -675,7 +675,7 @@ group by 1 order by 2 desc;"
 | Type | Valeur lue | Exemple |
 |---|---|---|
 | `date` | `AAAA-MM-JJ`, ou vide | `14/11/2026`, `2026-11-14`, numéro de série Google Sheets |
-| `amount` | nombre, ou vide ; converti dans la devise d'affichage | `1 234,56 €`, `1.234,56` |
+| `amount` | nombre, ou vide ; converti dans la devise d'affichage | `1 234,56 €`, `1.234,56`, `1,234.56`, `1.234.567` |
 | `number` | nombre, ou vide ; jamais converti | une quantité |
 | `text` | texte sans espaces autour | |
 
@@ -1242,7 +1242,7 @@ cd frontend && npm run test:watch # relance à chaque modification
 - **Bugs connus** : un test marqué `it.skip` décrit un comportement faux pas encore corrigé, avec son explication. Le corriger, c'est retirer le `.skip` dans la même PR que le correctif.
 - Une PR qui change un calcul de `src/lib/` ajoute ou adapte ses tests.
 
-**Côté serveur**, `googlesheet/tests_schema.py` reprend les cas de lecture des nombres, des dates et des noms de colonnes de `aggregate.test.js` et `dates.test.js` : les deux côtés lisent la feuille de la même façon. Le test sauté de la lecture à l'anglaise (`1,234.56`) l'est des deux côtés.
+**Côté serveur**, `googlesheet/tests_schema.py` reprend les cas de lecture des nombres, des dates et des noms de colonnes de `aggregate.test.js` et `dates.test.js` : les deux côtés lisent la feuille de la même façon. Séparateurs : avec une virgule et un point, le dernier des deux est la décimale (`1.234,56`, `1,234.56`) ; un séparateur répété sépare les milliers par groupes de 3 chiffres (`1.234.567`) ; seul, il est la décimale (`12,5`, et donc `1,234` = 1,234).
 
 ## Types
 
