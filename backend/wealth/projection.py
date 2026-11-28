@@ -19,7 +19,7 @@ from django.utils import timezone
 
 from fx.rates import RateBook
 from googlesheet.models import SheetTable
-from googlesheet.schema import currency_columns, normalize_name, sheet_column, to_date, to_number
+from googlesheet.schema import currency_columns, normalize_name, resolve_columns, schema_column, sheet_column, to_date, to_number
 
 from .currencies import amount_columns, history_columns, row_fx, _round
 
@@ -34,6 +34,23 @@ def next_month(day: datetime.date) -> datetime.date:
 
 def _labelled(data: dict, label_columns: List[str]) -> bool:
     return any(str(data.get(column) or "").strip() for column in label_columns)
+
+
+def _column_mapping(table: str, columns: List[str], p_columns: List[str]) -> dict:
+    """
+    {colonne de history: colonne de portfolio qui la remplit, ou None}. Une colonne connue de schema.py se retrouve
+    sous n'importe lequel de ses noms (« Enveloppe » dans history <- « Envelope » dans portfolio) ; une autre, sous le
+    même nom écrit autrement (casse, accents).
+    """
+    history, portfolio = resolve_columns(table, columns), resolve_columns(PORTFOLIO_TABLE, p_columns)
+    known = {name: portfolio.sheet_names[name] for name in portfolio.columns if schema_column(PORTFOLIO_TABLE, name)}
+    by_name = {normalize_name(column): column for column in p_columns}
+    mapping = {}
+    for name in history.columns:
+        column = history.sheet_names[name]
+        found = known.get(name) if schema_column(table, name) else None
+        mapping[column] = found or by_name.get(normalize_name(column))
+    return mapping
 
 
 def projected_rows(history: SheetTable, today: Optional[datetime.date] = None) -> Tuple[List[tuple], Optional[dict]]:
@@ -69,9 +86,7 @@ def projected_rows(history: SheetTable, today: Optional[datetime.date] = None) -
         if day and (day.year, day.month) == (target.year, target.month) and _labelled(data or {}, h_labels):
             return [], None
 
-    # Colonnes de history remplies depuis portfolio (même nom, sans tenir compte de la casse ni des accents)
-    by_name = {normalize_name(column): column for column in p_columns}
-    mapping = {column: by_name.get(normalize_name(column)) for column in columns}
+    mapping = _column_mapping(history.name, columns, p_columns)
     amounts = amount_columns(history.name, columns)
     sheet_currencies = currency_columns(columns)  # colonnes EUR, USD… de la feuille : remplies avec les montants calculés
 
