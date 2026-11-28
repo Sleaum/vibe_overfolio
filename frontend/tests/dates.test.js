@@ -8,11 +8,7 @@ describe('toIsoDate', () => {
     ['2026.1.5', '2026-01-05'],
     ['2026-11-14 10:30:00', '2026-11-14'],
     ['2026-11-14T10:30:00Z', '2026-11-14'],
-    ['14/11/2026', '2026-11-14'],
-    ['14-11-2026', '2026-11-14'],
-    ['5.1.2026', '2026-01-05'],
-    ['  14/11/2026  ', '2026-11-14'],
-    ['29/02/2024', '2024-02-29'],
+    ['  2024-02-29  ', '2024-02-29'],
   ])('%j -> %j', (value, expected) => {
     expect(toIsoDate(value)).toBe(expected)
   })
@@ -28,10 +24,10 @@ describe('toIsoDate', () => {
     [null],
     [undefined],
     ['abc'],
-    ['31/02/2026'], // date impossible
+    ['2026-02-31'], // date impossible
+    ['14/11/2026'], // le serveur envoie les dates déjà lues : plus de jour en premier
     ['2026-13-01'],
     ['1899-12-31'], // hors de 1900..2200
-    ['14/11/26'], // année sur deux chiffres : ambiguë
     ['20261114'],
     [100], // trop petit pour un numéro de série plausible
     [Number.NaN],

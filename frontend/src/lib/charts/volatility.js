@@ -20,7 +20,7 @@
 
 import { DataError, findColumn, requireColumns, rowsOf, toLabel, toNumber } from '../aggregate.js'
 import { axisLabelStyle, baseOption, tooltipBox, tooltipHtml } from '../chartTheme.js'
-import { isoToTimestamp, toIsoDate } from '../dates.js'
+import { isoToTimestamp } from '../dates.js'
 import { axisPercent, capitalize, currencyLabel, formatAmount, formatDateLong } from '../format.js'
 import { envelopeLabel } from './envelopes.js'
 import { assignAssetColors, chartInk } from '../palette.js'
@@ -80,7 +80,7 @@ export function priceChanges(table, months, referenceOf = (latest) => monthsBefo
   const records = new Map()
   const current = new Map()
   for (const row of rowsOf(table)) {
-    const iso = toIsoDate(row[cols.date])
+    const iso = row[cols.date]
     if (!iso || !toLabel(row[cols.instrument], '')) continue
     if (asset && NOT_QUOTED.has(lower(row[asset]))) continue
     const amount = toNumber(row[cols.value])

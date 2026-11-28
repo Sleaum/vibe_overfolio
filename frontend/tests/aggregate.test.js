@@ -1,70 +1,37 @@
 import { describe, expect, it } from 'vitest'
 import { DataError, collectDropped, findColumn, requireColumns, splitBy, toNumber } from '../src/lib/aggregate.js'
-import { portfolioTable } from './fixtures/index.js'
+import { portfolioCleanTable } from './fixtures/index.js'
 
+// La lecture des montants et des noms de la feuille est faite et testée côté serveur (googlesheet/tests_schema.py)
 describe('toNumber', () => {
-  it.each([
-    [12.5, 12.5],
-    ['12.5', 12.5],
-    ['12,5', 12.5],
-    ['1 234,56 €', 1234.56],
-    ['1 234,56 €', 1234.56], // espaces insécables, comme dans une feuille en français
-    ['1.234,56', 1234.56],
-    ['-2 500', -2500],
-    ['$99', 99],
-  ])('%j -> %j', (value, expected) => {
-    expect(toNumber(value)).toBe(expected)
+  it('garde un montant lu par le serveur', () => {
+    expect(toNumber(12.5)).toBe(12.5)
+    expect(toNumber(-2500)).toBe(-2500)
   })
 
-  it.each([[''], ['   '], ['abc'], [null], [undefined], [Number.NaN], [Number.POSITIVE_INFINITY], [true], [{}]])(
-    '%j -> 0',
-    (value) => {
-      expect(toNumber(value)).toBe(0)
-    },
-  )
-
-  // Mêmes cas que to_number de googlesheet/schema.py (tests_schema.py)
-  it.each([
-    ['1,234.56', 1234.56],
-    ['1.234,56', 1234.56],
-    ['$1,234,567.8', 1234567.8],
-    ['1.234.567', 1234567],
-    ['1,234,567', 1234567],
-    ['1,234', 1.234], // une seule virgule : la décimale, à la française
-    ['-1,234.5', -1234.5],
-  ])('séparateurs : %j -> %d', (value, expected) => {
-    expect(toNumber(value)).toBe(expected)
-  })
-
-  it.each(['1,2.3,4', '1..2', '12.345.6', '1,2.3'])('milliers mal groupés : %j -> 0', (value) => {
+  it.each([[null], [undefined], [Number.NaN], [Number.POSITIVE_INFINITY], ['12,5'], [true], [{}]])('%j -> 0', (value) => {
     expect(toNumber(value)).toBe(0)
   })
 })
 
 describe('findColumn', () => {
-  const columns = ['Date', 'Assets Master Currency', 'Sous-type', 'Enveloppe']
+  const columns = ['Date', 'Assets Master Currency', 'Sub Asset', 'Envelope']
 
-  it('ignore la casse, les accents, les espaces en trop, « _ » et « - »', () => {
-    expect(findColumn(columns, ['date'])).toBe('Date')
-    expect(findColumn(columns, ['assets_master_currency'])).toBe('Assets Master Currency')
-    expect(findColumn(columns, ['  ASSETS   master-currency '])).toBe('Assets Master Currency')
-    expect(findColumn(columns, ['sous type'])).toBe('Sous-type')
-    expect(findColumn(columns, ['ÉNVELOPPE'])).toBe('Enveloppe')
-  })
-
-  it('essaie chaque nom accepté et renvoie la colonne telle qu’écrite dans la feuille', () => {
-    expect(findColumn(columns, ['Envelope', 'Enveloppe', 'Account'])).toBe('Enveloppe')
+  it('cherche le nom canonique, celui que le serveur donne à la colonne', () => {
+    expect(findColumn(columns, ['Envelope'])).toBe('Envelope')
+    expect(findColumn(columns, ['Account', 'Sub Asset'])).toBe('Sub Asset')
   })
 
   it('renvoie null si rien ne correspond, ou sans colonnes', () => {
     expect(findColumn(columns, ['Broker'])).toBeNull()
+    expect(findColumn(columns, ['envelope'])).toBeNull()
     expect(findColumn(undefined, ['Date'])).toBeNull()
   })
 })
 
 describe('requireColumns', () => {
   it('renvoie le vrai nom de chaque colonne demandée', () => {
-    expect(requireColumns(portfolioTable(), { asset: ['asset'], value: ['Assets Master Currency'] })).toEqual({
+    expect(requireColumns(portfolioCleanTable(), { asset: ['Asset'], value: ['Assets Master Currency'] })).toEqual({
       asset: 'Asset',
       value: 'Assets Master Currency',
     })
