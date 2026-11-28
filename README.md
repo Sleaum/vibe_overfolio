@@ -106,7 +106,7 @@ overfolio/
 │       │   ├── ui/                 # AppButton, SegmentedControl, ThemeToggle (clair / sombre), LanguageSelect (langue), CurrencySelect (devise d'affichage)
 │       │   ├── landing/            # sections de la page de présentation
 │       │   ├── models/             # page Models : MiniPie (petit camembert SVG de la comparaison), PortfolioIcon (dessin de chaque portefeuille)
-│       │   └── charts/             # AssetColorSettings, CurrencyPicker (devises du graphique par devise), WindowsPicker (pastilles de périodes : Volatility, Snapshot), BaseChart, ChartView, ChartCard, ChartGroup, DataTableView, ShareBars, StrategyCard, WorldMapCard
+│       │   └── charts/             # AssetColorSettings, CurrencyPicker (devises du graphique par devise), WindowsPicker (pastilles de périodes : Volatility, Snapshot), BaseChart, ChartView, ChartCard, ChartGroup, DataTableView, TableSyncLabel (pied d'un graphique : date de synchronisation, cellules illisibles), ShareBars, StrategyCard, WorldMapCard
 │       ├── i18n/                   # langues : index.js (liste, langue de départ), fr.json, en.json, th.json (textes),
 │       │                           #   menu.js (noms des menus, toujours en anglais)
 │       ├── composables/            # useTable (charge une table), usePageModel (tables d'une page, modèle et état), useTheme (clair / sombre), useLocale (langue), useReducedMotion
@@ -684,7 +684,7 @@ group by 1 order by 2 desc;"
 - **Colonnes inconnues** : elles passent telles quelles.
 - **Colonnes de devise** : dans `history`, `EUR`, `USD` ou `Total USD` sont des montants dans cette devise.
 - **Autres onglets** : un onglet ajouté à la liste de synchronisation n'a que ses montants reconnus (`Assets Master Currency`, `Liabilities Master Currency`).
-- **Cellule illisible** : un montant ou une date qu'on ne sait pas lire est vidé et compté (`invalid_cells` de `normalize_rows`), jamais remplacé par 0.
+- **Cellule illisible** : un montant ou une date qu'on ne sait pas lire est vidé et compté (`invalid_cells` de `normalize_rows`), jamais remplacé par 0. Sous chaque graphique, une ligne en rouge dit combien de cellules de l'onglet n'ont pas été comptées (`components/charts/TableSyncLabel.vue`), pour qu'un montant mal saisi ne disparaisse pas sans explication.
 
 La base garde les cellules telles que la feuille les donne. La lecture se fait à chaque requête (`normalize_rows`) : un nom accepté ajouté dans `schema.py` vaut tout de suite, sans resynchroniser. Les calculs du serveur passent déjà par ce fichier (devises, total du jour, mois prochain). `GET /api/data/<onglet>/?values=clean` envoie les lignes ainsi lues :
 

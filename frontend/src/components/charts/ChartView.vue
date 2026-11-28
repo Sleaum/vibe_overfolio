@@ -100,8 +100,8 @@
             </PageState>
           </div>
 
-          <p v-if="syncLabel" class="border-t border-line px-4 py-3 text-sm text-ink-3 sm:px-6">
-            {{ syncLabel }}
+          <p v-if="data?.synced_at || data?.invalid_cells" class="flex flex-col gap-y-1 border-t border-line px-4 py-3 text-sm sm:px-6">
+            <TableSyncLabel :table="spec.table" :data="data" />
           </p>
         </div>
       </section>
@@ -132,12 +132,12 @@ import { useI18n } from 'vue-i18n'
 import { computed, reactive, ref } from 'vue'
 import { findColumn } from '../../lib/aggregate.js'
 import { buildChart } from '../../lib/amounts.js'
-import { formatDateTime } from '../../lib/format.js'
 import { usePageModel } from '../../composables/usePageModel.js'
 import PageState from '../PageState.vue'
 import SegmentedControl from '../ui/SegmentedControl.vue'
 import BaseChart from './BaseChart.vue'
 import DataTableView from './DataTableView.vue'
+import TableSyncLabel from './TableSyncLabel.vue'
 
 const { t } = useI18n()
 
@@ -178,11 +178,5 @@ const controls = computed(() => {
 
 const subtitle = computed(
   () => model.value?.subtitle || (status.value === 'loading' ? t('chartUi.loadingData') : props.spec.summary),
-)
-
-const syncLabel = computed(() =>
-  data.value?.synced_at
-    ? t('chartUi.tableSynced', { table: props.spec.table, date: formatDateTime(data.value.synced_at) })
-    : '',
 )
 </script>

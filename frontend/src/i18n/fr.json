@@ -520,6 +520,7 @@
     "buildFailed": "Le graphique n’a pas pu être construit ({message}).",
     "unknownError": "erreur inconnue",
     "tableSynced": "Table {table} synchronisée le {date}.",
+    "invalidCells": "{count} cellule remplie mais illisible (montant ou date) n’est pas comptée : corrige-la dans l’onglet {table}. | {count} cellules remplies mais illisibles (montants ou dates) ne sont pas comptées : corrige-les dans l’onglet {table}.",
     "explainLink": "Explication et source des chiffres",
     "horizontalScroll": "{label} (défilement horizontal)",
     "chartDefault": "Graphique",
