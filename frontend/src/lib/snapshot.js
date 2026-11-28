@@ -7,7 +7,7 @@
 import { findColumn, latestDate, requireColumns, rowsOf, splitBy, toLabel } from './aggregate.js'
 import { amountTable, amountTotals } from './amounts.js'
 import { assetParts } from './charts/assetDonut.js'
-import { totalsByDate } from './charts/flowData.js'
+import { splitGoals } from './charts/flowTrend.js'
 import { capitalize, formatAmount, percent, percentPrecise } from './format.js'
 import { ASSET_ORDER, CONTEXT, assignAssetColors } from './palette.js'
 import { t } from '../i18n/index.js'
@@ -34,7 +34,8 @@ export function signedPercent2(fraction) {
  * Variation du patrimoine depuis le début de l'année et du mois.
  * Point d'arrivée : le patrimoine d'aujourd'hui (`currentTotal`, table `portfolio`) à la date des positions `asOfIso`.
  * Point de départ, d'après `history` (total des actifs par date) : le dernier relevé avant le 1er du mois / de l'année
- * de la date des positions, sinon le premier relevé de la période (avant la date des positions).
+ * de la date des positions, sinon le premier relevé de la période (avant la date des positions). Les objectifs (lignes
+ * sans Asset ni Instrument) ne sont pas des relevés : ils sont écartés, comme sur le graphique de tendance de Flow.
  * La variation inclut les versements et retraits : ce n'est pas un rendement de placement.
  * Renvoie { year, month } ; chaque valeur est { fraction, since } ou null si on ne peut pas la calculer.
  */
@@ -43,7 +44,8 @@ export function periodChanges(history, asOfIso, currentTotal) {
   if (!asOfIso || !Number.isFinite(currentTotal)) return none
   try {
     const cols = requireColumns(history, { date: ['Date'], value: ['Assets Master Currency'] })
-    const totals = totalsByDate(rowsOf(history), cols.date, cols.value)
+    const labels = [findColumn(history.columns, ['Asset']), findColumn(history.columns, ['Instrument'])].filter(Boolean)
+    const { totals } = splitGoals(rowsOf(history), cols.date, cols.value, labels)
     const dates = [...totals.keys()].filter((iso) => iso < asOfIso).sort()
     if (!dates.length) return none
 

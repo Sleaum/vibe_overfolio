@@ -137,11 +137,9 @@ describe('periodChanges', () => {
     expect(changes.month).toEqual({ fraction: (260000 - 250000) / 250000, since: '2025-12-31' })
   })
 
-  // Bug : un objectif (ligne de history sans Asset ni Instrument) dont le montant est dans Assets Master Currency
-  // est additionné aux relevés de sa date. Un objectif de fin d'année, daté comme le relevé du 31/12, fausse la
-  // variation de l'année (-40,6 % au lieu de +21,2 % ici). Les graphiques de Flow, eux, écartent les objectifs
-  // (splitGoals de lib/charts/flowTrend.js). À corriger dans une PR à part.
-  it.skip('ne compte pas les objectifs de history comme des relevés', () => {
+  // Un objectif de fin d'année, daté comme le relevé du 31/12, faussait la variation de l'année (-40,6 % au lieu de
+  // +21,2 % ici) : il était additionné au relevé.
+  it('ne compte pas les objectifs de history comme des relevés', () => {
     const history = historyTable()
     history.rows.push({ Date: '2025-12-31', Asset: '', Instrument: '', 'Assets Master Currency': 260000, 'Liabilities Master Currency': '' })
     const changes = periodChanges(history, '2026-11-14', 303000)
