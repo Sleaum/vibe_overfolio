@@ -211,7 +211,8 @@ class ProjectionTests(TestCase):
         self.assertEqual(body["projection"], {"date": "2026-12-01", "rows": 2, "unconverted": 0, "source_date": "2026-11-20"})
         self.assertEqual(body["row_count"], 0)  # rien n'est écrit en base (compteur de la synchronisation)
         btc, loan = body["rows"][-2:]
-        self.assertEqual((btc["Date"], btc["Asset"], btc["Envelope"]), ("2026-12-01", "crypto", ""))  # Enveloppe ≠ Envelope
+        # « Enveloppe » dans portfolio remplit « Envelope » de history : deux noms de la même colonne (schema.py)
+        self.assertEqual((btc["Date"], btc["Asset"], btc["Envelope"]), ("2026-12-01", "crypto", "Wallet"))
         self.assertEqual(btc["Assets Master Currency"], 1000)  # 37 500 THB au taux du 20 novembre
         self.assertEqual(loan["Liabilities Master Currency"], -200)
         self.assertEqual(btc["EUR"], 1000)  # colonne EUR de la feuille : remplie avec le montant calculé
@@ -247,3 +248,22 @@ class AmountColumnsTests(TestCase):
         self.assertEqual(amount_columns("inout", ["Date", "In", "Entree", "out", "Taxes"]), ["In", "Entree", "out", "Taxes"])
         self.assertEqual(amount_columns("history", ["Date", "EUR", "Assets Master Currency"]), ["Assets Master Currency"])
         self.assertEqual(amount_columns("dividendes", ["liabilities master currency", "Valeur"]), ["liabilities master currency"])
+
+
+class ColumnMappingTests(TestCase):
+    def test_known_columns_by_any_name_others_by_spelling(self):
+        from .projection import _column_mapping
+
+        mapping = _column_mapping(
+            "history",
+            ["Date", "Enveloppe", "Sous-type", "remarque", "EUR", "Libre"],
+            ["Mois", "Envelope", "Sub Asset", "Remarque", "EUR"],
+        )
+        self.assertEqual(mapping, {
+            "Date": "Mois",
+            "Enveloppe": "Envelope",
+            "Sous-type": "Sub Asset",
+            "remarque": "Remarque",  # colonne inconnue : même nom, casse ignorée
+            "EUR": "EUR",
+            "Libre": None,  # absente de portfolio : laissée vide (ou calculée pour une devise)
+        })
