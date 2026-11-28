@@ -313,7 +313,7 @@ const Creator = defineComponent({
 })
 
 // 1. Ton patrimoine face aux modèles
-const portfolio = useTable('portfolio')
+const portfolio = useTable('portfolio', { values: 'clean' }) // lignes lues par le serveur (values=clean) : noms canoniques, nombres, dates ISO
 // Brut ou net (préférence partagée avec Charts) ; en net, un type dont les dettes dépassent les actifs est écarté et signalé
 const userResult = computed(() => collectDropped(() => userAllocation(portfolio.data.value, amountMode.value)))
 const user = computed(() => userResult.value[0])

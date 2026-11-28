@@ -71,7 +71,14 @@ export function findColumn(columns, candidates) {
  * (values=clean) a des noms canoniques (Envelope), la feuille peut dire « Enveloppe » (sheet_names).
  * @param {Table | null | undefined} table
  */
-export const columnNames = (table) => (table?.columns ?? []).map((column) => table.sheet_names?.[column] ?? column)
+export const columnNames = (table) => (table?.columns ?? []).map((column) => sheetName(table, column))
+
+/**
+ * Nom d'une colonne dans la feuille (« Enveloppe »), pour un message ; `column` est le nom canonique (Envelope).
+ * @param {Table | null | undefined} table
+ * @param {string | null | undefined} column
+ */
+export const sheetName = (table, column) => (column ? (table?.sheet_names?.[column] ?? column) : column)
 
 /**
  * Colonnes obligatoires : { cle: ['Nom attendu', 'autre nom accepté'] } -> { cle: 'nom réel' }.

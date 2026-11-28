@@ -5,34 +5,37 @@
 // Fonctions pures : testables sans navigateur. Seule « Assets Master Currency » est obligatoire ;
 // un attribut introuvable n'empêche pas les autres anneaux de s'afficher, il est simplement signalé.
 
-import { DataError, findColumn, latestDate, requireColumns, rowsOf, toLabel, toNumber } from './aggregate.js'
+import { DataError, columnNames, findColumn, latestDate, requireColumns, rowsOf, sheetName, toLabel, toNumber } from './aggregate.js'
 import { capitalize, countryName, formatAmount, formatDateLong, percent } from './format.js'
 import { CONTEXT, blues } from './palette.js'
 import { countryCode } from './countries.js'
 import { t } from '../i18n/index.js'
 
-/** Les six attributs d'une action ; le premier nom de `names` est celui affiché quand la colonne manque. */
+/**
+ * Les six attributs d'une action, sous leur nom canonique (backend/googlesheet/schema.py, qui accepte aussi Secteur,
+ * Pays, Note SP Trié, Place…) : c'est le nom affiché quand la colonne manque.
+ */
 export const ATTRIBUTES = [
-  { key: 'sector', get title() { return t('strategy.rings.sector') }, names: ['Sector', 'Secteur'] },
-  { key: 'moat', get title() { return t('strategy.rings.moat') }, names: ['Moat', 'Avantage concurrentiel'] },
-  { key: 'area', get title() { return t('strategy.rings.area') }, names: ['Area', 'Localisation', 'Pays', 'Country', 'Zone', 'Region', 'Région'] },
+  { key: 'sector', get title() { return t('strategy.rings.sector') }, names: ['Sector'] },
+  { key: 'moat', get title() { return t('strategy.rings.moat') }, names: ['Moat'] },
+  { key: 'area', get title() { return t('strategy.rings.area') }, names: ['Area'] },
   {
     key: 'rating',
     get title() {
       return t('strategy.rings.rating')
     },
-    names: ['Note SP Trié', 'Note SP Trie', 'Note SP', 'S&P Rating', 'SP Rating', 'Rating', 'Notation', 'Note'],
+    names: ['Rating'],
   },
-  { key: 'business', get title() { return t('strategy.rings.business') }, names: ['Business', 'Business Model', 'Modèle', 'Modele'] },
-  { key: 'exchange', get title() { return t('strategy.rings.exchange') }, names: ['Exchange', 'New Field', 'Place', 'Bourse', 'Place de cotation'] },
+  { key: 'business', get title() { return t('strategy.rings.business') }, names: ['Business'] },
+  { key: 'exchange', get title() { return t('strategy.rings.exchange') }, names: ['Exchange'] },
 ]
 
-const INSTRUMENT_NAMES = ['Instrument', 'Instruments']
-const ENVELOPE_NAMES = ['Envelope', 'Enveloppe', 'Account', 'Compte', 'Wrapper']
+const INSTRUMENT_NAMES = ['Instrument']
+const ENVELOPE_NAMES = ['Envelope']
 const ASSET_NAMES = ['Asset']
-const TICKER_NAMES = ['Ticker', 'Symbol', 'Symbole']
+const TICKER_NAMES = ['Ticker']
 // Colonnes qui servent à rattacher une ligne de portfolio à sa ligne de stock (la première qui se retrouve des deux côtés)
-const JOIN_NAMES = [TICKER_NAMES, INSTRUMENT_NAMES, ['Name', 'Nom']]
+const JOIN_NAMES = [TICKER_NAMES, INSTRUMENT_NAMES, ['Name']]
 
 export const VALUE_NAMES = ['Assets Master Currency']
 
@@ -120,12 +123,12 @@ function resolveAttributes(portfolio, stock, join) {
 
     if (inPortfolio) {
       getters[attr.key] = (row) => cell(row, inPortfolio)
-      used.push(t('strategy.used.column', { title: attr.title, column: inPortfolio }))
+      used.push(t('strategy.used.column', { title: attr.title, column: sheetName(portfolio, inPortfolio) }))
       continue
     }
     if (inStock) {
       getters[attr.key] = (row) => cell(stockRowOf(row), inStock)
-      used.push(t('strategy.used.stock', { title: attr.title, column: inStock, join: join.column }))
+      used.push(t('strategy.used.stock', { title: attr.title, column: sheetName(stock, inStock), join: sheetName(portfolio, join.column) }))
       continue
     }
     if (attr.key === 'exchange') {
@@ -134,7 +137,9 @@ function resolveAttributes(portfolio, stock, join) {
       const anyColon = rowsOf(portfolio).some((row) => exchangeFromTicker(tickerOf(row)))
       if (anyColon) {
         getters[attr.key] = (row) => exchangeFromTicker(tickerOf(row))
-        used.push(t('strategy.used.ticker', { title: attr.title, column: portfolioTicker ?? stockTicker }))
+        used.push(
+          t('strategy.used.ticker', { title: attr.title, column: sheetName(portfolio, portfolioTicker) ?? sheetName(stock, stockTicker) }),
+        )
         continue
       }
     }
@@ -363,9 +368,9 @@ export function buildStrategy(portfolio, stock = null, scope = undefined) {
   const join = findJoin(portfolio, stock)
   const { getters, used, skipped } = resolveAttributes(portfolio, stock, join)
   const instrumentColumn = findColumn(portfolio.columns, INSTRUMENT_NAMES)
-  if (instrumentColumn) used.push(t('strategy.used.column', { title: t('strategy.instrument'), column: instrumentColumn }))
+  if (instrumentColumn) used.push(t('strategy.used.column', { title: t('strategy.instrument'), column: sheetName(portfolio, instrumentColumn) }))
   else skipped.push({ title: t('strategy.rings.instruments'), tried: INSTRUMENT_NAMES[0] })
-  if (envelopeColumn) used.push(t('strategy.used.column', { title: t('strategy.envelope'), column: envelopeColumn }))
+  if (envelopeColumn) used.push(t('strategy.used.column', { title: t('strategy.envelope'), column: sheetName(portfolio, envelopeColumn) }))
 
   const instrumentOf = instrumentColumn ? (row) => cell(row, instrumentColumn) : null
   const envelopeOf = envelopeColumn ? (row) => cell(row, envelopeColumn) : null
@@ -420,7 +425,7 @@ export function buildStrategy(portfolio, stock = null, scope = undefined) {
   }
 
   if (!defs.length) {
-    const columns = (table) => (table?.columns?.length ? table.columns.join(', ') : t('data.none'))
+    const columns = (table) => (table?.columns?.length ? columnNames(table).join(', ') : t('data.none'))
     throw new DataError(
       t('strategy.errors.noAttribute', {
         portfolio: columns(portfolio),
@@ -464,7 +469,7 @@ export function buildStrategy(portfolio, stock = null, scope = undefined) {
 
   if (join) {
     const matched = rows.filter((row) => join.lookup.has(lower(row[join.column]))).length
-    notes.push(t('strategy.notes.joined', { column: join.column, matched, total: rows.length }))
+    notes.push(t('strategy.notes.joined', { column: sheetName(portfolio, join.column), matched, total: rows.length }))
   } else if (stock?.columns?.length) {
     notes.push(t('strategy.notes.notJoined'))
   }

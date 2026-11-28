@@ -238,8 +238,9 @@ const field =
   'rounded-lg border border-line-strong bg-paper px-3 py-2 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent'
 const thisYear = new Date().getFullYear()
 
-const portfolio = useTable('portfolio')
-const inout = useTable('inout') // facultative : versement mensuel proposé
+// Lignes lues par le serveur (values=clean) : noms de colonnes canoniques, nombres, dates ISO
+const portfolio = useTable('portfolio', { values: 'clean' })
+const inout = useTable('inout', { values: 'clean' }) // facultative : versement mensuel proposé
 
 const target = computed(() => modelTarget.value)
 const basis = computed(() => target.value.basis)
