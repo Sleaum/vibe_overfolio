@@ -1,5 +1,5 @@
 <!--
-  Page « Portfolio Flow » (/portfolio-flow) : l'historique du patrimoine mois par mois, en six graphiques sur une seule page.
+  Page « Portfolio Flow » (/charts/flow) : l'historique du patrimoine mois par mois, en six graphiques sur une seule page.
   Les graphiques viennent de lib/charts (FLOW_CHARTS). Le choix d'une année (?annee=2026 dans l'adresse) ne garde que
   les relevés et les mouvements de cette année-là, comme les pages 2024, 2025 et 2026 de l'ancien rapport Data Studio.
 -->
@@ -34,10 +34,10 @@
 
     <i18n-t keypath="flowPage.footer" tag="p" scope="global" class="mt-12 max-w-2xl border-t border-line pt-6 text-ink-2">
       <template #sheet>
-        <router-link to="/sheet" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">GoogleSheet</router-link>
+        <router-link to="/googlesheet" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">GoogleSheet</router-link>
       </template>
       <template #snapshot>
-        <router-link to="/portfolio-snapshot" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">{{ t('pages.snapshot') }}</router-link>
+        <router-link to="/charts/snapshot" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">{{ t('pages.snapshot') }}</router-link>
       </template>
     </i18n-t>
   </div>

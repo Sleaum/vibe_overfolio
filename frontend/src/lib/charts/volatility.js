@@ -1,4 +1,4 @@
-// Page « Volatilité » (/volatilite) : comment le prix de chaque placement a bougé sur 1 mois, 3 mois et 1 an,
+// Page « Volatilité » (/charts/volatility) : comment le prix de chaque placement a bougé sur 1 mois, 3 mois et 1 an,
 // comme la page « Portfolio Volatility » de l'ancien rapport Data Studio (une bulle par ligne : montant détenu et variation).
 //
 // Calcul, à partir de la table `history` avec le mois prochain (wealth/projection.py) :
@@ -259,14 +259,14 @@ export function periodLabel(months) {
     : t('charts.volatility.months', { count: months }, months)
 }
 
-/** Adresse du graphique : volatilite-1-an (12 mois, comme avant), volatilite-6-mois… */
-export const volatilitySlug = (months) => (months === 12 ? 'volatilite-1-an' : `volatilite-${months}-mois`)
+/** Adresse du graphique : volatility-1-year (12 mois), volatility-6-months… */
+export const volatilitySlug = (months) => (months === 12 ? 'volatility-1-year' : `volatility-${months}-months`)
 
 /** Nombre de mois d'une adresse de graphique de Volatility, ou null. */
 export function monthsOfSlug(slug) {
-  const match = String(slug).match(/^volatilite-(\d+)-(mois|ans?)$/)
+  const match = String(slug).match(/^volatility-(\d+)-(months?|years?)$/)
   if (!match) return null
-  const months = Number(match[1]) * (match[2] === 'mois' ? 1 : 12)
+  const months = Number(match[1]) * (match[2].startsWith('month') ? 1 : 12)
   return months >= 1 && months <= MAX_MONTHS ? months : null
 }
 

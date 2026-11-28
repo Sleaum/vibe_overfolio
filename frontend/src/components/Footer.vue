@@ -12,10 +12,10 @@
         <nav class="col-span-6 md:col-span-3 md:col-start-10" :aria-label="t('footer.pagesLabel')">
           <h2 class="font-semibold text-ink">{{ t('footer.pages') }}</h2>
           <ul class="mt-3 space-y-2">
-            <li><router-link to="/sheet" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.sheet }}</router-link></li>
-            <li><router-link to="/graphiques" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.charts }}</router-link></li>
+            <li><router-link to="/googlesheet" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.sheet }}</router-link></li>
+            <li><router-link to="/charts" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.charts }}</router-link></li>
             <li><router-link to="/simulation" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.simulation }}</router-link></li>
-            <li><router-link to="/modeles" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.models }}</router-link></li>
+            <li><router-link to="/models" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.models }}</router-link></li>
           </ul>
         </nav>
       </div>

@@ -1,5 +1,5 @@
 <!--
-  Page « Stratégie CTO » (/strategie) : tes actions regroupées de plusieurs façons :
+  Page « Stratégie CTO » (/charts/strategy) : tes actions regroupées de plusieurs façons :
   une carte du monde des pays en premier (colonne Area, components/charts/WorldMapCard.vue), puis les anneaux
   (secteur, moat, localisation, note S&P, business, place de cotation, instruments).
   Tables lues : portfolio (obligatoire) et stock (facultative : elle fournit les attributs absents de portfolio).
@@ -73,7 +73,7 @@
         <i18n-t :keypath="model.scopeLabel ? 'strategyPage.footerScope' : 'strategyPage.footer'" tag="p" scope="global">
           <template #scope>{{ model.scopeLabel }}</template>
           <template #sheet>
-            <router-link to="/sheet" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">GoogleSheet</router-link>
+            <router-link to="/googlesheet" class="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">GoogleSheet</router-link>
           </template>
         </i18n-t>
         <p v-for="note in model.notes" :key="note" class="mt-2">{{ note }}</p>

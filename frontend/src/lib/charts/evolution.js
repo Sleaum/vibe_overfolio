@@ -1,5 +1,5 @@
 // Courbe du patrimoine net : utilisée par l'aperçu de la page d'accueil (components/landing/HeroPreview.vue).
-// Ce n'est plus un graphique de la page /graphiques ; la fonction garde les deux modes (aperçu et version complète).
+// Ce n'est plus un graphique de la rubrique Charts ; la fonction garde les deux modes (aperçu et version complète).
 
 import { baseOption, legendTop, tooltipBox, tooltipHtml, valueAxis, zoomSlider, axisLabelStyle } from '../chartTheme.js'
 import { axisEuroFormatter, euro, formatDateLong, formatDayMonth, formatMonthYear } from '../format.js'

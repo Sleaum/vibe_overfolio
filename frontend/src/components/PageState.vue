@@ -79,7 +79,7 @@ const frame = computed(() => (props.kind === 'page' ? 'mt-10 rounded-xl' : 'roun
 const padding = computed(() => (props.kind === 'page' ? 'p-6' : 'p-5'))
 
 // La page GoogleSheet s'ouvre directement sur l'onglet de la table, prêt à être actualisé
-const sheetLink = computed(() => ({ path: '/sheet', query: { onglet: props.table } }))
+const sheetLink = computed(() => ({ path: '/googlesheet', query: { onglet: props.table } }))
 
 const texts = computed(() => {
   if (props.errorTitle) return { errorTitle: props.errorTitle, errorText: props.problem || props.error?.message || '' }

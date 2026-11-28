@@ -9,7 +9,7 @@ import flowAssets from './flowAssets.js'
 import { t, tList } from '../../i18n/index.js'
 
 export default {
-  slug: 'dettes-par-actif',
+  slug: 'debts-by-asset',
   amounts: 'debt', // la table arrive avec les dettes seules, en positif (lib/amounts.js)
   hidden: () => amountMode.value === 'net',
   get title() {

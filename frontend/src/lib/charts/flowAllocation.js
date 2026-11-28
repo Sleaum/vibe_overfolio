@@ -58,7 +58,7 @@ export function allocationOption(model) {
 }
 
 export default {
-  slug: 'repartition-mensuelle',
+  slug: 'monthly-allocation',
   amounts: true, // suit le bouton Brut / Net (lib/amounts.js)
   get title() {
     return t('charts.allocation.title')

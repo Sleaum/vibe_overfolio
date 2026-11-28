@@ -140,17 +140,16 @@ import { loadPortfolioDate, portfolioDate } from '../lib/portfolioDate.js'
 const { t } = useI18n()
 
 // Noms des menus : toujours en anglais (i18n/menu.js), non traduits
-// Les chemins existants restent valides : /sheet (alias /source) et /graphiques (alias /echart)
-// `under` : adresses qui font partie de la rubrique (la page d'un graphique est sous /graphiques/…)
+// `under` : adresses qui font partie de la rubrique (anciennes adresses : router/legacyPaths.js, redirigées)
 const LINKS = [
-  { label: MENU_NAMES.sheet, to: '/sheet', under: ['/sheet', '/source'] },
+  { label: MENU_NAMES.sheet, to: '/googlesheet', under: ['/googlesheet'] },
   {
     label: MENU_NAMES.charts,
-    to: '/graphiques',
-    under: ['/graphiques', '/echart', '/portfolio-flow', '/portfolio-snapshot', '/strategie', '/enveloppes', '/volatilite'],
+    to: '/charts',
+    under: ['/charts'],
   },
   { label: MENU_NAMES.simulation, to: '/simulation', under: ['/simulation'] },
-  { label: MENU_NAMES.models, to: '/modeles', under: ['/modeles'] },
+  { label: MENU_NAMES.models, to: '/models', under: ['/models'] },
 ]
 
 const isActive = (link) => link.under.some((base) => route.path === base || route.path.startsWith(`${base}/`))

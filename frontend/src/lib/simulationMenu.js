@@ -6,13 +6,13 @@ import { MENU_NAMES } from '../i18n/menu.js'
 
 export const SIMULATION_MENU = [
   { key: 'monteCarlo', to: '/simulation', ready: true },
-  { key: 'backtest', to: '/simulation/backtest', ready: false },
-  { key: 'stress', to: '/simulation/stress', ready: false },
+  { key: 'backtest', to: '/simulation/backtesting', ready: false },
+  { key: 'stress', to: '/simulation/stress-testing', ready: false },
   { key: 'scenarios', to: '/simulation/scenarios', ready: false },
-  { key: 'parametric', to: '/simulation/parametrique', ready: false },
+  { key: 'parametric', to: '/simulation/parametric', ready: false },
   { key: 'bootstrap', to: '/simulation/bootstrap', ready: false },
   { key: 'regimes', to: '/simulation/regimes', ready: false },
-  { key: 'macro', to: '/simulation/macro', ready: false },
+  { key: 'macro', to: '/simulation/macro-factors', ready: false },
 ].map((item) => ({ ...item, title: MENU_NAMES[item.key] }))
 
 /** Méthodes encore en préparation : une route de présentation chacune. */

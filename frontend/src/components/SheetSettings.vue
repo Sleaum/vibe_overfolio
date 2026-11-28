@@ -206,7 +206,7 @@
         </p>
         <!-- Pas connecté -->
         <div v-else-if="!google.signed_in" class="mt-4">
-          <AppButton variant="secondary" :to="{ path: '/newpage', query: { next: '/sheet?mode=google' } }" data-testid="sheet-google-sign-in">
+          <AppButton variant="secondary" :to="{ path: '/newpage', query: { next: '/googlesheet?mode=google' } }" data-testid="sheet-google-sign-in">
             {{ t('sheetSettings.google.signInFirst') }}
           </AppButton>
         </div>
@@ -504,7 +504,7 @@ function applyGoogleReturn() {
 }
 
 function authorizeGoogle() {
-  window.location.assign(googleDriveStartUrl('/sheet?mode=google'))
+  window.location.assign(googleDriveStartUrl('/googlesheet?mode=google'))
 }
 
 async function chooseSheet() {

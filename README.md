@@ -68,26 +68,28 @@ overfolio/
 │   ├── vitest.config.js            # tests (npm test) : sous Node, sans les plugins du build
 │   ├── tsconfig.json, tsconfig.app.json, tsconfig.node.json, tsconfig.lib.json   # vérification des types par vue-tsc (voir « Types »)
 │   ├── tests/                      # tests Vitest des calculs de src/lib/ ; fixtures/ : tables inventées au format de l'API
+│   ├── scripts/redirects.js        # npm run redirects : redirections 301 des anciennes adresses dans la configuration nginx
 │   └── src/
 │       ├── App.vue                 # en-tête, page affichée, pied de page, bandeau de l'export PDF
 │       ├── router/index.ts         # routes (pages chargées à la demande)
+│       ├── router/legacyPaths.js   # anciennes adresses -> nouvelles (voir « Pages »)
 │       ├── assets/tailwind.css     # base : focus clavier, animations réduites, colonne de contenu (aucune couleur)
 │       ├── views/                  # une page par route
 │       │   ├── HeroSection.vue     #   /                   présentation et vente
-│       │   ├── SourcePage.vue      #   /sheet              onglets de la base, bouton Tout actualiser
-│       │   ├── GraphiquesLayout.vue #  /graphiques         bouton Brut / Net, menu à gauche (6 entrées), couleurs des actifs, page choisie à droite
-│       │   ├── GraphiquePage.vue   #   /graphiques/<nom>   un graphique
-│       │   ├── PortfolioFlowPage.vue #  /portfolio-flow    l'historique mois par mois
-│       │   ├── SnapshotPage.vue    #   /portfolio-snapshot  le patrimoine d'aujourd'hui (montants convertis en euros signalés)
-│       │   ├── StrategyPage.vue    #   /strategie          les actions : carte du monde, puis anneaux à deux niveaux
-│       │   ├── EnvelopesPage.vue   #   /enveloppes         les enveloppes de placement (CTO, PEA, PER, PEE)
-│       │   ├── VolatilityPage.vue  #   /volatilite         variation du prix de chaque placement
+│       │   ├── SourcePage.vue      #   /googlesheet        onglets de la base, bouton Tout actualiser
+│       │   ├── GraphiquesLayout.vue #  /charts             bouton Brut / Net, menu à gauche (6 entrées), couleurs des actifs, page choisie à droite
+│       │   ├── GraphiquePage.vue   #   /charts/<nom>       un graphique
+│       │   ├── PortfolioFlowPage.vue #  /charts/flow       l'historique mois par mois
+│       │   ├── SnapshotPage.vue    #   /charts/snapshot    le patrimoine d'aujourd'hui (montants convertis en euros signalés)
+│       │   ├── StrategyPage.vue    #   /charts/strategy    les actions : carte du monde, puis anneaux à deux niveaux
+│       │   ├── EnvelopesPage.vue   #   /charts/envelopes   les enveloppes de placement (CTO, PEA, PER, PEE)
+│       │   ├── VolatilityPage.vue  #   /charts/volatility  variation du prix de chaque placement
 │       │   ├── SimulationLayout.vue #  /simulation         rubrique Simulation : menu à gauche (Monte Carlo et sept méthodes à venir), page choisie à droite
 │       │   ├── SimulationMonteCarloPage.vue # /simulation  Monte Carlo : simulation du patrimoine net, chance d'atteindre l'objectif
 │       │   ├── SimulationMethodPage.vue # /simulation/<méthode>  présentation d'une méthode à venir (« bientôt »)
-│       │   ├── ModelsLayout.vue    #   /modeles            rubrique Models : bouton Brut / Net, menu à gauche (Target, Classic), page choisie à droite
-│       │   ├── ModelsClassicPage.vue # /modeles          Classic : portefeuilles modèles (lazy portfolios), comparés à ton patrimoine
-│       │   ├── ModelsTargetPage.vue #  /modeles/target   Target : ta répartition cible, l'écart avec aujourd'hui, le plan d'actions année par année
+│       │   ├── ModelsLayout.vue    #   /models             rubrique Models : bouton Brut / Net, menu à gauche (Target, Classic), page choisie à droite
+│       │   ├── ModelsClassicPage.vue # /models           Classic : portefeuilles modèles (lazy portfolios), comparés à ton patrimoine
+│       │   ├── ModelsTargetPage.vue #  /models/target    Target : ta répartition cible, l'écart avec aujourd'hui, le plan d'actions année par année
 │       │   ├── NotFoundPage.vue    #   toute autre adresse
 │       │   └── NewPage.vue         #   /newpage            connexion avec Google
 │       ├── components/
@@ -98,8 +100,8 @@ overfolio/
 │       │   ├── AmountModeToggle.vue # bouton Brut / Net et sa phrase d'aide, en haut du menu de Charts et Models
 │       │   ├── AccountMenu.vue     # en-tête : Connexion, ou photo du compte et menu (e-mail, Se déconnecter)
 │       │   ├── PdfProgress.vue     # bandeau de progression de l'export PDF (absent du PDF)
-│       │   ├── SheetSettings.vue   # formulaire « Connexion à Google Sheets » de la page /sheet
-│       │   ├── SyncTabs.vue        # « Onglets à synchroniser » et onglets du document à cocher (page /sheet)
+│       │   ├── SheetSettings.vue   # formulaire « Connexion à Google Sheets » de la page /googlesheet
+│       │   ├── SyncTabs.vue        # « Onglets à synchroniser » et onglets du document à cocher (page /googlesheet)
 │       │   ├── ui/                 # AppButton, SegmentedControl, ThemeToggle (clair / sombre), LanguageSelect (langue), CurrencySelect (devise d'affichage)
 │       │   ├── landing/            # sections de la page de présentation
 │       │   ├── models/             # page Models : MiniPie (petit camembert SVG de la comparaison), PortfolioIcon (dessin de chaque portefeuille)
@@ -267,10 +269,10 @@ docker compose up --build -d
 | URL | Contenu |
 |---|---|
 | http://localhost | Page de présentation : promesse, aperçu, étapes, questions |
-| http://localhost/sheet | GoogleSheet : les onglets de la base (menu déroulant, recherche, pagination, bouton Tout actualiser). L'ancienne adresse `/source` fonctionne toujours |
-| http://localhost/graphiques | Rubrique Charts. Menu à gauche : Flow, Snapshot, Envelopes, Strategy, Volatility et Budget ; la page choisie s'affiche à droite (Flow par défaut). L'ancienne adresse `/echart` fonctionne toujours |
-| http://localhost/simulation | Rubrique Simulation (lien de l'en-tête). Menu à gauche : Monte Carlo (`/simulation`, simulation du patrimoine net), puis sept méthodes marquées « bientôt » : Backtesting (`/simulation/backtest`), Stress testing (`/simulation/stress`), Scenarios (`/simulation/scenarios`), Parametric (`/simulation/parametrique`), Bootstrap (`/simulation/bootstrap`), Regimes (`/simulation/regimes`) et Macro factors (`/simulation/macro`) |
-| http://localhost/modeles | Rubrique Models (lien de l'en-tête). Menu à gauche : Target (`/modeles/target` : ta répartition cible et le plan pour l'atteindre) et Classic (`/modeles` : portefeuilles modèles, ressemblance avec ton patrimoine, réplication en France) |
+| http://localhost/googlesheet | GoogleSheet : les onglets de la base (menu déroulant, recherche, pagination, bouton Tout actualiser) |
+| http://localhost/charts | Rubrique Charts. Menu à gauche : Flow, Snapshot, Envelopes, Strategy, Volatility et Budget ; la page choisie s'affiche à droite (Flow par défaut) |
+| http://localhost/simulation | Rubrique Simulation (lien de l'en-tête). Menu à gauche : Monte Carlo (`/simulation`, simulation du patrimoine net), puis sept méthodes marquées « bientôt » : Backtesting (`/simulation/backtesting`), Stress testing (`/simulation/stress-testing`), Scenarios (`/simulation/scenarios`), Parametric (`/simulation/parametric`), Bootstrap (`/simulation/bootstrap`), Regimes (`/simulation/regimes`) et Macro factors (`/simulation/macro-factors`) |
+| http://localhost/models | Rubrique Models (lien de l'en-tête). Menu à gauche : Target (`/models/target` : ta répartition cible et le plan pour l'atteindre) et Classic (`/models` : portefeuilles modèles, ressemblance avec ton patrimoine, réplication en France) |
 | http://localhost/newpage | Connexion avec un compte Google (bouton « Connexion » de l'en-tête) |
 | http://localhost/admin/ | Admin Django |
 
@@ -278,7 +280,7 @@ Le port 8000 du backend n'est **pas** exposé sur l'hôte : tout passe par nginx
 
 ### Utilisation
 
-1. **Brancher le Google Sheet** : page GoogleSheet (`/sheet`), bloc « Connexion à Google Sheets » (ou `.env`, voir « Google Sheets »).
+1. **Brancher le Google Sheet** : page GoogleSheet (`/googlesheet`), bloc « Connexion à Google Sheets » (ou `.env`, voir « Google Sheets »).
 2. **Copier les données en base** : bouton **Tout actualiser** de la même page (ou `./init.sh --sync`). Les graphiques lisent la base, pas le Google Sheet : sans cette étape, ils restent vides. Recommencer après chaque mise à jour de la feuille, ou automatiser (« Synchronisation automatique »).
 3. **Lire les graphiques** : rubrique **Charts**, menu à gauche (Flow, Snapshot, Envelopes, Strategy, Volatility, Budget). Chaque graphique a une vue Tableau et une page d'explication (source des chiffres).
 4. **Brut ou net** : le bouton **Brut / Net** en haut du menu de Charts (et du menu de Models) choisit les montants de Flow, Snapshot, Envelopes et Models : tes actifs seuls, ou actifs moins dettes (voir « Brut ou net »).
@@ -326,7 +328,7 @@ compte Google + feuille choisie ──► API Google Sheets (gspread) ───�
 **Compte de service** :
 1. Dans le projet Google Cloud du compte de service, active l'**API Google Sheets**. L'**API Drive** n'est nécessaire que si l'identifiant du document n'est pas renseigné.
 2. Partage le document avec l'adresse du compte de service (`CLIENT_EMAIL`), en **Lecteur**. La feuille peut rester privée.
-3. Renseigne les paramètres sur la page **GoogleSheet** (`/sheet`, bloc « Connexion à Google Sheets », bouton « Importer le fichier JSON »), ou dans `.env`. Le compte de service est complet dès qu'un de ses champs est rempli. Choisir la carte « 1. Lien public » puis Enregistrer repasse en lecture par lien.
+3. Renseigne les paramètres sur la page **GoogleSheet** (`/googlesheet`, bloc « Connexion à Google Sheets », bouton « Importer le fichier JSON »), ou dans `.env`. Le compte de service est complet dès qu'un de ses champs est rempli. Choisir la carte « 1. Lien public » puis Enregistrer repasse en lecture par lien.
 
 **Onglets** : ils se règlent sur la page **GoogleSheet**, juste au-dessus de **Tout actualiser**, à part du formulaire de connexion. Le champ « Onglets à synchroniser » (noms séparés par des virgules, bouton Enregistrer) et, juste en dessous, « Proposer les onglets du document », qui lit les onglets de la feuille enregistrée (dans les deux modes) et les présente en cases à cocher. Cocher ou décocher une case enregistre la liste aussitôt. La liste **suit le document** : dès que ses onglets sont lus, ceux qui n'y existent pas (ceux d'un ancien document) sont retirés de « Onglets à synchroniser », et s'il n'en reste aucun, tous les onglets du document sont pris ; c'est enregistré aussitôt. Quand tu enregistres un autre document dans la connexion, ses onglets sont lus tout de suite. Les tables de l'ancien document disparaissent de la base au prochain Tout actualiser.
 
@@ -529,7 +531,7 @@ La base n'est **jamais mise à jour automatiquement**. Pour une mise à jour ré
 | PUT | `/api/profile/asset-colors/` | **Ancienne route**, gardée le temps qu'un onglet ouvert avec l'ancien site se recharge (le site passe par `PUT /api/profile/ {"asset_colors"}`) : `{"asset_colors": {"crypto": "#f9ab00"}}` : remplace les couleurs choisies (`{}` = couleurs par défaut). Types mis en minuscules ; 400 `invalid_asset_colors` si une couleur n'est pas au format `#rrggbb`, si un type est vide ou dépasse 100 caractères, ou au-delà de 200 types |
 | GET | `/api/auth/google/start/?next=/page` | Navigation (pas d'appel JSON) : part se connecter chez Google, puis revient sur `next` (une page du site seulement). Sans réglages Google : retour sur `/newpage?error=google_not_configured` |
 | GET | `/api/auth/google/callback/` | Retour de Google (adresse déclarée dans Google Cloud) : vérifie `state`, échange le code (PKCE), vérifie le jeton d'identité, ouvre la session. Échec : `/newpage?error=` `google_denied`, `google_state_invalid`, `google_token_failed`, `google_token_invalid`, `google_email_unverified`, `account_disabled` (compte désactivé dans l'admin) |
-| GET | `/api/auth/google/drive/start/?next=/sheet` | Navigation, compte connecté : autorise l'accès aux feuilles choisies (`drive.file`, accès hors ligne, autorisation progressive). Retour sur `next` avec `?google=connected`, ou `?google_error=` `google_drive_not_configured`, `google_account_mismatch` (autre compte choisi chez Google), `google_drive_denied` (case décochée), `google_token_failed`… |
+| GET | `/api/auth/google/drive/start/?next=/googlesheet` | Navigation, compte connecté : autorise l'accès aux feuilles choisies (`drive.file`, accès hors ligne, autorisation progressive). Retour sur `next` avec `?google=connected`, ou `?google_error=` `google_drive_not_configured`, `google_account_mismatch` (autre compte choisi chez Google), `google_drive_denied` (case décochée), `google_token_failed`… |
 | GET | `/api/auth/google/picker-token/` | Compte connecté et accès accordé : `{ access_token, expires_in, api_key, app_id }` pour le sélecteur de Google (jamais le jeton de rafraîchissement ; `Cache-Control: no-store`). 401 `login_required`, 409 `google_not_authorized` ou `google_access_revoked`, 503 `google_drive_not_configured` |
 | POST | `/api/auth/google/drive/revoke/` | Retire l'accès aux feuilles (chez Google et en base) |
 | GET | `/api/auth/me/` | `{ configured, authenticated, user?: { email, name, picture }, first_login? }`. Pose le cookie `csrftoken` |
@@ -787,21 +789,28 @@ Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-cl
 
 ### Pages
 
+**Adresses** : le nom anglais du menu, en minuscules avec des tirets, sous sa rubrique (`/charts/flow`, `/models/target`, `/simulation/stress-testing`). Elles ne se traduisent pas. Une page de graphique seul a un nom anglais aussi (`/charts/monthly-allocation`). `/newpage` (connexion) garde son adresse.
+
+**Anciennes adresses** (`/graphiques/…`, `/portfolio-flow`, `/strategie`, `/modeles`, `/sheet`…) : toujours valables, redirigées vers la nouvelle, avec la requête (`?annee=2026`) et l'ancre.
+- **Liste** : `frontend/src/router/legacyPaths.js`, seule source. On y ajoute une ligne à chaque changement d'adresse, et on n'en retire jamais (favoris, liens partagés).
+- **Navigateur** : le routeur (`router/index.ts`) applique ces redirections, y compris avec le serveur de développement.
+- **nginx** : `nginx/default.conf` et `frontend/nginx.conf` en ont une copie, en redirections permanentes (301, en-tête `Location` relatif). On la réécrit avec `cd frontend && npm run redirects`. `tests/redirects.test.js` fait échouer le build si elle n'est plus à jour, ou si une ancienne adresse ne mène à aucune page.
+
 | Adresse | Fichier | Contenu |
 |---|---|---|
 | `/` | `views/HeroSection.vue` et `components/landing/` | Présentation : promesse, aperçu, avantages, étapes, questions fréquentes |
-| `/sheet` | `views/SourcePage.vue` | Connexion (`SheetSettings.vue`), onglets à synchroniser (`SyncTabs.vue`), menu des onglets, tableau (en-tête fixe, recherche, 50 lignes par page), bouton Tout actualiser. `/sheet?onglet=budget` ouvre un onglet précis |
-| `/graphiques` | `views/GraphiquesLayout.vue` | Mise en page de la rubrique : en haut à gauche le bouton Brut / Net (`lib/amounts.js`), puis le menu en colonne (liste `MENU` de `lib/charts/index.js` : Flow, Snapshot, Envelopes, Strategy, Volatility, Budget), puis « Couleurs des actifs » (`components/charts/AssetColorSettings.vue`, voir « Couleurs des graphiques »), page choisie à droite. `/graphiques` ouvre Flow. Les six pages et `/graphiques/<nom>` s'affichent dans cette mise en page ; sur mobile, le menu devient une rangée d'onglets. Menu, onglets et largeurs : `components/SectionLayout.vue`, commun aux rubriques Charts, Models et Simulation (voir « Rubriques à menu ») |
-| `/graphiques/<nom>` | `views/GraphiquePage.vue` et `components/charts/ChartView.vue` | Un graphique : titre, date des données, explication, source des chiffres, vue tableau. `flux-budget` ou l'un des graphiques de Flow, Envelopes ou Volatility (leur fil d'Ariane passe par leur page) |
-| `/portfolio-flow` | `views/PortfolioFlowPage.vue` et `components/charts/ChartGroup.vue` | L'historique mois par mois : les graphiques de Flow sur une seule page (« Tes dettes » en plus en mode Brut), avec un choix d'année (`?annee=2026`) qui remplace les pages 2024, 2025 et 2026 de l'ancien rapport |
-| `/enveloppes` | `views/EnvelopesPage.vue` et `lib/charts/envelopes.js` | Les enveloppes de placement (celles qui contiennent des actions, des ETF ou des fonds) : anneau enveloppe → instrument, évolution, répartition par sous-type et par zone. Montants bruts ou nets selon le bouton Brut / Net |
-| `/volatilite` | `views/VolatilityPage.vue` et `lib/charts/volatility.js` | Les périodes à afficher (1 mois, 3 mois et 1 an par défaut ; on en ajoute ou on en retire), puis un graphique par période : une bulle par placement, montant détenu et variation du prix unitaire |
+| `/googlesheet` | `views/SourcePage.vue` | Connexion (`SheetSettings.vue`), onglets à synchroniser (`SyncTabs.vue`), menu des onglets, tableau (en-tête fixe, recherche, 50 lignes par page), bouton Tout actualiser. `/googlesheet?onglet=budget` ouvre un onglet précis |
+| `/charts` | `views/GraphiquesLayout.vue` | Mise en page de la rubrique : en haut à gauche le bouton Brut / Net (`lib/amounts.js`), puis le menu en colonne (liste `MENU` de `lib/charts/index.js` : Flow, Snapshot, Envelopes, Strategy, Volatility, Budget), puis « Couleurs des actifs » (`components/charts/AssetColorSettings.vue`, voir « Couleurs des graphiques »), page choisie à droite. `/charts` ouvre Flow. Les six pages et `/charts/<nom>` s'affichent dans cette mise en page ; sur mobile, le menu devient une rangée d'onglets. Menu, onglets et largeurs : `components/SectionLayout.vue`, commun aux rubriques Charts, Models et Simulation (voir « Rubriques à menu ») |
+| `/charts/<nom>` | `views/GraphiquePage.vue` et `components/charts/ChartView.vue` | Un graphique : titre, date des données, explication, source des chiffres, vue tableau. `budget` ou l'un des graphiques de Flow, Envelopes ou Volatility (leur fil d'Ariane passe par leur page) |
+| `/charts/flow` | `views/PortfolioFlowPage.vue` et `components/charts/ChartGroup.vue` | L'historique mois par mois : les graphiques de Flow sur une seule page (« Tes dettes » en plus en mode Brut), avec un choix d'année (`?annee=2026`) qui remplace les pages 2024, 2025 et 2026 de l'ancien rapport |
+| `/charts/envelopes` | `views/EnvelopesPage.vue` et `lib/charts/envelopes.js` | Les enveloppes de placement (celles qui contiennent des actions, des ETF ou des fonds) : anneau enveloppe → instrument, évolution, répartition par sous-type et par zone. Montants bruts ou nets selon le bouton Brut / Net |
+| `/charts/volatility` | `views/VolatilityPage.vue` et `lib/charts/volatility.js` | Les périodes à afficher (1 mois, 3 mois et 1 an par défaut ; on en ajoute ou on en retire), puis un graphique par période : une bulle par placement, montant détenu et variation du prix unitaire |
 | `/simulation` | `views/SimulationLayout.vue` et `views/SimulationMonteCarloPage.vue`, `lib/simulationMenu.js`, `lib/simulation.js`, `lib/simulation.worker.js` et `lib/charts/simulationFan.js` | Rubrique Simulation (lien de l'en-tête) : menu à gauche des méthodes. Monte Carlo : simulation du patrimoine net (5 000 trajectoires mensuelles) et probabilité d'atteindre l'objectif. Voir « La simulation » |
 | `/simulation/<méthode>` | `views/SimulationMethodPage.vue`, `lib/simulationMenu.js` | Méthode à venir (backtest, stress, scenarios, parametrique, bootstrap, regimes, macro) : ce que la page montrera, et un lien vers Monte Carlo. Chaque méthode remplacera cette présentation par sa propre page |
-| `/modeles` | `views/ModelsLayout.vue` et `views/ModelsClassicPage.vue`, `lib/models.js`, `lib/charts/modelPie.js`, `components/models/` | Rubrique Models (lien de l'en-tête) : bouton Brut / Net et menu à gauche (Target, Classic). Classic : les portefeuilles modèles, ta ressemblance avec chacun et comment les répliquer en France. Voir « Les portefeuilles modèles » |
-| `/modeles/target` | `views/ModelsTargetPage.vue`, `lib/target.js`, `lib/modelTarget.js`, `lib/charts/targetPie.js` | Target : ta répartition cible pour une année, l'écart avec aujourd'hui et le plan d'actions. Voir « Ta cible (Models > Target) » |
-| `/portfolio-snapshot` | `views/SnapshotPage.vue` et `lib/snapshot.js` | Le patrimoine d'aujourd'hui : variation de l'année, du mois et sur 24 h, anneau des types d'actifs, détail par type ; en mode Brut, la liste « Tes dettes ». Voir « Snapshot » |
-| `/strategie` | `views/StrategyPage.vue`, `components/charts/StrategyCard.vue`, `components/charts/WorldMapCard.vue`, `lib/strategy.js`, `lib/charts/sunburst.js` et `lib/charts/worldMap.js` | Strategy : une carte du monde des pays de tes actions (colonne `Area`), puis tes actions en anneaux à deux niveaux (secteur, moat, localisation, note S&P, business, place de cotation, instruments), avec un choix d'enveloppe |
+| `/models` | `views/ModelsLayout.vue` et `views/ModelsClassicPage.vue`, `lib/models.js`, `lib/charts/modelPie.js`, `components/models/` | Rubrique Models (lien de l'en-tête) : bouton Brut / Net et menu à gauche (Target, Classic). Classic : les portefeuilles modèles, ta ressemblance avec chacun et comment les répliquer en France. Voir « Les portefeuilles modèles » |
+| `/models/target` | `views/ModelsTargetPage.vue`, `lib/target.js`, `lib/modelTarget.js`, `lib/charts/targetPie.js` | Target : ta répartition cible pour une année, l'écart avec aujourd'hui et le plan d'actions. Voir « Ta cible (Models > Target) » |
+| `/charts/snapshot` | `views/SnapshotPage.vue` et `lib/snapshot.js` | Le patrimoine d'aujourd'hui : variation de l'année, du mois et sur 24 h, anneau des types d'actifs, détail par type ; en mode Brut, la liste « Tes dettes ». Voir « Snapshot » |
+| `/charts/strategy` | `views/StrategyPage.vue`, `components/charts/StrategyCard.vue`, `components/charts/WorldMapCard.vue`, `lib/strategy.js`, `lib/charts/sunburst.js` et `lib/charts/worldMap.js` | Strategy : une carte du monde des pays de tes actions (colonne `Area`), puis tes actions en anneaux à deux niveaux (secteur, moat, localisation, note S&P, business, place de cotation, instruments), avec un choix d'enveloppe |
 | autre adresse | `views/NotFoundPage.vue` | Page introuvable |
 | `/newpage` | `views/NewPage.vue`, `lib/auth.js` | Connexion avec un compte Google (seule méthode). Connecté : e-mail du compte, Ouvrir Charts, Se déconnecter. Affiche le message traduit d'un échec (`?error=`), et un bouton grisé si Google n'est pas réglé sur le serveur. `?next=/page` : page où revenir après la connexion |
 
@@ -870,29 +879,29 @@ La classe `dark` sur `<html>` décide de tout : les composants n'utilisent que d
 
 ### Les graphiques
 
-Chaque graphique a sa propre page `/graphiques/<nom>` : Budget et ceux de Flow, Envelopes et Volatility (un par période choisie ; l'adresse d'une autre période, `volatilite-6-mois`, s'ouvre aussi). Chacun est un fichier de `frontend/src/lib/charts/`. Les noms de colonnes doivent être ceux de la table ; la casse, les accents et les espaces sont ignorés.
+Chaque graphique a sa propre page `/charts/<nom>` : Budget et ceux de Flow, Envelopes et Volatility (un par période choisie ; l'adresse d'une autre période, `volatility-6-months`, s'ouvre aussi). Chacun est un fichier de `frontend/src/lib/charts/`. Les noms de colonnes doivent être ceux de la table ; la casse, les accents et les espaces sont ignorés.
 
 | `<nom>` dans l'adresse | Table | Colonnes lues |
 |---|---|---|
-| `flux-budget` | `budget` | `Source`, `Destination`, `Valeur`. Lignes supérieures à 0, doublons additionnés |
-| `patrimoine-devises` | `history` | `Date` et une colonne de montants par devise : celles que le site calcule avec les taux BCE (voir « Devises et taux de change »), ou une colonne de la feuille dont le nom contient le code (par exemple `EUR` ou `Assets CHF`). Les colonnes de prix, de quantité et de dettes sont ignorées. Les devises affichées se cochent au-dessus du graphique (au moins une), « Ajouter une devise » en propose d'autres ; le choix est gardé sur le profil (`chart_currencies`, voir `lib/currencies.js`). Brut ou net selon le bouton Brut / Net |
-| `repartition-mensuelle` | `history` | `Date`, `Asset`, `Assets Master Currency`. Barres à 100 % par mois |
-| `evolution-par-actif` | `history` | `Date`, `Asset`, `Assets Master Currency`. Une courbe par type d'actif |
-| `dettes-par-actif` | `history` | `Date`, `Asset`, `Liabilities Master Currency` (ou `EUR` négatif). Tes dettes en positif, une courbe par type d'actif. Sur la page Flow, seulement en mode Brut |
-| `variation-mensuelle` | `history` | `Date`, `Assets Master Currency`. Variation en % du total d'un mois à l'autre |
-| `entrees-sorties` | `inout` | `date`, `in`, `out`, `tax` (facultative). Barres par mois ; sorties et impôts saisis en négatif comptés en valeur absolue |
-| `patrimoine-tendance` | `history` | `Date` et la colonne en euros (`EUR`, sinon `Assets Master Currency`). Barres par relevé, droite de tendance prolongée jusqu'au dernier objectif, et objectifs (lignes sans `Asset` ni `Instrument`) |
-| `enveloppes-instruments` | `portfolio` | `Envelope` (ou `Account`), `Instrument`, `Assets Master Currency`, `Asset` |
-| `enveloppes-evolution` | `history` | `Date`, `Envelope`, `Asset`, `Assets Master Currency` |
-| `enveloppes-types`, `enveloppes-zones` | `portfolio` | `Envelope`, `Sub Asset` (ou `Area`), `Assets Master Currency` |
-| `performance-sous-types` | `history` et positions actuelles (`portfolio`) | `Date`, `Sub Asset`, `Instrument`, `Quantity`, `Assets Master Currency` (et `Account`, `Broker`). Sur la page Snapshot, voir « Snapshot : variation des prix par sous-type » |
-| `volatilite-<n>-mois` (`volatilite-1-an` pour 12 mois) : un par période choisie, `volatilite-1-mois`, `volatilite-3-mois` et `volatilite-1-an` par défaut | `history` et positions actuelles (`portfolio`) | `Date`, `Instrument`, `Quantity`, `Assets Master Currency` (et `Asset`, `Envelope`, `Broker`). Prix unitaire = montant ÷ quantité. Prix actuels (date des positions) comparés à ceux du même jour 1 mois, 3 mois ou 1 an plus tôt : du 23 octobre au 23 novembre, du 23 août au 23 novembre, du 23 novembre 2025 au 23 novembre 2026 (voir « Volatility : prix actuels et prix estimés ») ; liquidités, immobilier, biens qui se déprécient et objets écartés. Chaque bulle porte son nom (avec l'enveloppe quand le même instrument est dans plusieurs enveloppes) ; les noms de bulles presque superposées sont écartés. Une ligne pas encore détenue à la date de référence est nommée dans la note |
+| `budget` | `budget` | `Source`, `Destination`, `Valeur`. Lignes supérieures à 0, doublons additionnés |
+| `wealth-by-currency` | `history` | `Date` et une colonne de montants par devise : celles que le site calcule avec les taux BCE (voir « Devises et taux de change »), ou une colonne de la feuille dont le nom contient le code (par exemple `EUR` ou `Assets CHF`). Les colonnes de prix, de quantité et de dettes sont ignorées. Les devises affichées se cochent au-dessus du graphique (au moins une), « Ajouter une devise » en propose d'autres ; le choix est gardé sur le profil (`chart_currencies`, voir `lib/currencies.js`). Brut ou net selon le bouton Brut / Net |
+| `monthly-allocation` | `history` | `Date`, `Asset`, `Assets Master Currency`. Barres à 100 % par mois |
+| `assets-over-time` | `history` | `Date`, `Asset`, `Assets Master Currency`. Une courbe par type d'actif |
+| `debts-by-asset` | `history` | `Date`, `Asset`, `Liabilities Master Currency` (ou `EUR` négatif). Tes dettes en positif, une courbe par type d'actif. Sur la page Flow, seulement en mode Brut |
+| `monthly-change` | `history` | `Date`, `Assets Master Currency`. Variation en % du total d'un mois à l'autre |
+| `inflows-outflows` | `inout` | `date`, `in`, `out`, `tax` (facultative). Barres par mois ; sorties et impôts saisis en négatif comptés en valeur absolue |
+| `wealth-trend` | `history` | `Date` et la colonne en euros (`EUR`, sinon `Assets Master Currency`). Barres par relevé, droite de tendance prolongée jusqu'au dernier objectif, et objectifs (lignes sans `Asset` ni `Instrument`) |
+| `envelope-instruments` | `portfolio` | `Envelope` (ou `Account`), `Instrument`, `Assets Master Currency`, `Asset` |
+| `envelope-history` | `history` | `Date`, `Envelope`, `Asset`, `Assets Master Currency` |
+| `envelope-asset-types`, `envelope-areas` | `portfolio` | `Envelope`, `Sub Asset` (ou `Area`), `Assets Master Currency` |
+| `sub-asset-performance` | `history` et positions actuelles (`portfolio`) | `Date`, `Sub Asset`, `Instrument`, `Quantity`, `Assets Master Currency` (et `Account`, `Broker`). Sur la page Snapshot, voir « Snapshot : variation des prix par sous-type » |
+| `volatility-<n>-months` (`volatility-1-year` pour 12 mois) : un par période choisie, `volatility-1-month`, `volatility-3-months` et `volatility-1-year` par défaut | `history` et positions actuelles (`portfolio`) | `Date`, `Instrument`, `Quantity`, `Assets Master Currency` (et `Asset`, `Envelope`, `Broker`). Prix unitaire = montant ÷ quantité. Prix actuels (date des positions) comparés à ceux du même jour 1 mois, 3 mois ou 1 an plus tôt : du 23 octobre au 23 novembre, du 23 août au 23 novembre, du 23 novembre 2025 au 23 novembre 2026 (voir « Volatility : prix actuels et prix estimés ») ; liquidités, immobilier, biens qui se déprécient et objets écartés. Chaque bulle porte son nom (avec l'enveloppe quand le même instrument est dans plusieurs enveloppes) ; les noms de bulles presque superposées sont écartés. Une ligne pas encore détenue à la date de référence est nommée dans la note |
 
-Les graphiques de `patrimoine-devises` à `patrimoine-tendance` forment la page `/portfolio-flow`. Ils prennent, pour chaque mois, le **dernier relevé** du mois (plusieurs relevés par mois ne s'additionnent pas). Une date isolée, à plus de 6 mois des autres (un objectif en 2039, un vieux relevé), est écartée des graphiques mensuels, et la page le signale ; le graphique `patrimoine-tendance` garde toutes les dates et affiche les objectifs à part.
+Les graphiques de `wealth-by-currency` à `wealth-trend` forment la page `/charts/flow`. Ils prennent, pour chaque mois, le **dernier relevé** du mois (plusieurs relevés par mois ne s'additionnent pas). Une date isolée, à plus de 6 mois des autres (un objectif en 2039, un vieux relevé), est écartée des graphiques mensuels, et la page le signale ; le graphique `wealth-trend` garde toutes les dates et affiche les objectifs à part.
 
 #### Le mois prochain dans Flow et Envelopes
 
-Les graphiques de `history` de la page Flow et « Évolution de chaque enveloppe » (page Envelopes), ainsi que leur page `/graphiques/<nom>`, montrent aussi le **mois prochain** : tes positions actuelles. Le serveur recopie chaque ligne de `portfolio` dans les colonnes de `history`, datée du **1er du mois qui suit la date des positions** (la plus récente de `portfolio`) : positions du 23 novembre → relevé du 1er décembre (`backend/wealth/projection.py`, `GET /api/data/history/?projection=1`). Rien n'est écrit en base ; la page GoogleSheet montre `history` telle quelle.
+Les graphiques de `history` de la page Flow et « Évolution de chaque enveloppe » (page Envelopes), ainsi que leur page `/charts/<nom>`, montrent aussi le **mois prochain** : tes positions actuelles. Le serveur recopie chaque ligne de `portfolio` dans les colonnes de `history`, datée du **1er du mois qui suit la date des positions** (la plus récente de `portfolio`) : positions du 23 novembre → relevé du 1er décembre (`backend/wealth/projection.py`, `GET /api/data/history/?projection=1`). Rien n'est écrit en base ; la page GoogleSheet montre `history` telle quelle.
 
 - Colonnes reprises par leur nom (sans tenir compte de la casse ni des accents) ; une colonne de `history` absente de `portfolio` reste vide. Une ligne de `portfolio` sans `Asset` ni `Instrument` n'est pas reprise (dans `history`, ce serait un objectif).
 - Montants en euros, comme le reste de `history` : un `portfolio` dans une autre devise (case M1) est converti au taux du jour des positions. Les colonnes de devise (« Patrimoine par devise », colonnes `EUR`, `USD`… encore présentes dans la feuille) sont calculées comme pour les autres relevés.
@@ -931,7 +940,7 @@ En haut du menu de Charts, le bouton **Brut / Net** choisit les montants des pag
 
 | Mode | Montants |
 |---|---|
-| Brut | Tes actifs (`Assets Master Currency`), sans les dettes. La page Flow ajoute le graphique « Tes dettes » (`dettes-par-actif`), la page Snapshot la liste « Tes dettes » par instrument |
+| Brut | Tes actifs (`Assets Master Currency`), sans les dettes. La page Flow ajoute le graphique « Tes dettes » (`debts-by-asset`), la page Snapshot la liste « Tes dettes » par instrument |
 | Net | Actifs moins dettes. Chaque dette reste sur sa ligne, donc dans son type d'actif, son enveloppe… : le prêt de la maison est retiré de `real estate`. Les découpages additionnent chaque groupe, puis écartent un groupe négatif (ses dettes dépassent ses actifs), avec une note sous le graphique |
 
 - Dans la feuille, une ligne est soit un actif, soit une dette. Les colonnes de devise (`EUR`, `USD`, `CHF`, `THB`…, de la feuille ou calculées par le site) portent les deux : positives pour un actif, négatives pour une dette. Elles suivent le mode, comme `Assets Master Currency`.
@@ -942,7 +951,7 @@ Si une colonne manque, la page du graphique le dit en clair et renvoie vers la p
 
 ### Snapshot
 
-La page `/portfolio-snapshot` lit la table `portfolio` (et `history` pour le point de départ de deux chiffres). Tous les calculs sont dans `frontend/src/lib/snapshot.js`. Les montants sont toujours en euros : si `portfolio` est dans une autre devise (case M1), le serveur les a convertis et la page l'indique sous le titre (voir « Devises et taux de change »).
+La page `/charts/snapshot` lit la table `portfolio` (et `history` pour le point de départ de deux chiffres). Tous les calculs sont dans `frontend/src/lib/snapshot.js`. Les montants sont toujours en euros : si `portfolio` est dans une autre devise (case M1), le serveur les a convertis et la page l'indique sous le titre (voir « Devises et taux de change »).
 
 | Élément | Calcul |
 |---|---|
@@ -960,7 +969,7 @@ Seules `Asset` et `Assets Master Currency` sont obligatoires. La page écrit en 
 
 #### Snapshot : variation des prix par sous-type
 
-Sous le bloc « Ton patrimoine », le graphique `performance-sous-types` (`lib/charts/subAssetPerformance.js`) montre de combien le prix de chaque sous-type de placement a bougé, une barre par période :
+Sous le bloc « Ton patrimoine », le graphique `sub-asset-performance` (`lib/charts/subAssetPerformance.js`) montre de combien le prix de chaque sous-type de placement a bougé, une barre par période :
 
 | Point | Règle |
 |---|---|
@@ -974,7 +983,7 @@ Ce graphique ne dépend pas du bouton Brut / Net. Comme pour Volatility, une cou
 
 ### Strategy
 
-La page `/strategie` reprend la page « Strategy » de Looker Studio : une carte du monde, puis sept anneaux à deux niveaux (graphiques « sunburst » d'ECharts, sans bibliothèque en plus). L'anneau intérieur donne les catégories, l'anneau extérieur leur détail, en nuances de la même couleur. Tous les calculs sont dans `frontend/src/lib/strategy.js`.
+La page `/charts/strategy` reprend la page « Strategy » de Looker Studio : une carte du monde, puis sept anneaux à deux niveaux (graphiques « sunburst » d'ECharts, sans bibliothèque en plus). L'anneau intérieur donne les catégories, l'anneau extérieur leur détail, en nuances de la même couleur. Tous les calculs sont dans `frontend/src/lib/strategy.js`.
 
 | Anneau | Intérieur | Extérieur | Colonnes cherchées (la première trouvée est lue) |
 |---|---|---|---|
@@ -998,7 +1007,7 @@ La page `/strategie` reprend la page « Strategy » de Looker Studio : une carte
 
 Le bouton **PDF** de l'en-tête (entre la devise et Connexion) fabrique un PDF de **tout le site** : une page web = une page PDF, à sa taille réelle, sans découpage en A4. Tout est dans `frontend/src/lib/pdfExport.js` :
 
-- le site parcourt lui-même chaque page (`sitePages()`) : accueil, GoogleSheet, Flow, Snapshot, Envelopes, Strategy, Volatility, la page de chaque graphique (`/graphiques/<nom>`, Budget compris, Volatility pour les périodes choisies), Simulation (Monte Carlo ; les méthodes encore « bientôt » n'y sont pas), Models (Target, puis Classic) et la page de connexion. Une nouvelle page du site y est à ajouter ;
+- le site parcourt lui-même chaque page (`sitePages()`) : accueil, GoogleSheet, Flow, Snapshot, Envelopes, Strategy, Volatility, la page de chaque graphique (`/charts/<nom>`, Budget compris, Volatility pour les périodes choisies), Simulation (Monte Carlo ; les méthodes encore « bientôt » n'y sont pas), Models (Target, puis Classic) et la page de connexion. Une nouvelle page du site y est à ajouter ;
 - pour chaque page, il attend la fin du chargement (plus aucun élément `role="status"` dans le contenu pendant près d'une seconde, 25 s au plus), puis la photographie en entier telle qu'elle s'affiche (`html2canvas`) : mise en page, largeur de la fenêtre, mode clair ou sombre, brut ou net, langue, en-tête et pied de page compris ;
 - les images sont assemblées en un PDF (`jsPDF`), téléchargé sous le nom `Overfolio AAAA-MM-JJ.pdf` ; la page de départ revient ensuite. Rien n'est envoyé au serveur ;
 - pendant l'export, un bandeau (`components/PdfProgress.vue`) montre la progression et permet d'annuler ; il n'apparaît pas dans le PDF (`data-pdf-ignore`), et les graphiques ne sont pas animés (`BaseChart.vue`) ;
@@ -1033,7 +1042,7 @@ Une méthode « bientôt » ouvre `views/SimulationMethodPage.vue` : ce que la p
 
 ### Les portefeuilles modèles
 
-La rubrique Models (lien de l'en-tête, `views/ModelsLayout.vue`) a, comme Charts, un menu à gauche : le bouton **Brut / Net** (le même choix que celui de Charts), le titre Models, puis **Target** (`/modeles/target`, voir « Ta cible ») et **Classic** (`/modeles`). Son contenu est plus large que les autres pages (jusqu'à 88 rem), pour laisser la place au tableau de Classic à côté du menu. La page Classic présente onze portefeuilles modèles (lazy portfolios). Données et calculs dans `frontend/src/lib/models.js`, textes dans la rubrique `modelsPage` des fichiers de langue.
+La rubrique Models (lien de l'en-tête, `views/ModelsLayout.vue`) a, comme Charts, un menu à gauche : le bouton **Brut / Net** (le même choix que celui de Charts), le titre Models, puis **Target** (`/models/target`, voir « Ta cible ») et **Classic** (`/models`). Son contenu est plus large que les autres pages (jusqu'à 88 rem), pour laisser la place au tableau de Classic à côté du menu. La page Classic présente onze portefeuilles modèles (lazy portfolios). Données et calculs dans `frontend/src/lib/models.js`, textes dans la rubrique `modelsPage` des fichiers de langue.
 
 | Bloc | Contenu |
 |---|---|
@@ -1047,7 +1056,7 @@ La rubrique Models (lien de l'en-tête, `views/ModelsLayout.vue`) a, comme Chart
 
 ### Ta cible (Models > Target)
 
-La page `/modeles/target` sert à viser une répartition pour une année donnée (2040 par défaut) et à voir comment y arriver. Calculs dans `frontend/src/lib/target.js`, cible dans `lib/modelTarget.js`, textes dans la rubrique `targetPage`.
+La page `/models/target` sert à viser une répartition pour une année donnée (2040 par défaut) et à voir comment y arriver. Calculs dans `frontend/src/lib/target.js`, cible dans `lib/modelTarget.js`, textes dans la rubrique `targetPage`.
 
 | Bloc | Contenu |
 |---|---|
@@ -1104,7 +1113,7 @@ Le bouton Brut / Net est `components/AmountModeToggle.vue`. Pour une nouvelle ru
 1. Copier `frontend/src/lib/charts/budgetFlow.js` sous un nouveau nom (c'est le plus simple à lire).
 2. Renseigner `slug` (l'adresse), `title`, `summary` (une phrase), `table` (l'onglet lu), `explain` (un ou deux paragraphes) et `source` (les colonnes utilisées). Ajouter `thumb` (miniature de la carte : `line`, `donut`, `sunburst` ou `sankey`) si le graphique a sa propre carte.
 3. Écrire `build(table)` : `requireColumns(table, …)` retrouve les colonnes et lève un message clair si l'une manque, puis la fonction renvoie `{ subtitle, summary, option, height, table: { columns, numeric, rows } }`, ou `{ empty: 'message' }` quand il n'y a rien à afficher.
-4. L'ajouter à `frontend/src/lib/charts/index.js` : `import` et tableau `CHARTS` (la page `/graphiques/<slug>` apparaît seule). Pour une entrée dans le menu de la rubrique Graphiques, ajouter aussi une entrée à `MENU` ; pour l'intégrer à une page qui en réunit plusieurs, l'ajouter à `FLOW_CHARTS`, `ENVELOPE_CHARTS` ou `VOLATILITY_CHARTS` (liste `GROUPS`).
+4. L'ajouter à `frontend/src/lib/charts/index.js` : `import` et tableau `CHARTS` (la page `/charts/<slug>` apparaît seule). Pour une entrée dans le menu de la rubrique Graphiques, ajouter aussi une entrée à `MENU` ; pour l'intégrer à une page qui en réunit plusieurs, l'ajouter à `FLOW_CHARTS`, `ENVELOPE_CHARTS` ou `VOLATILITY_CHARTS` (liste `GROUPS`).
 
 Couleurs : n'en écrire aucune en dur. Celles des séries viennent de `lib/palette.js` (`BLUE`, `blues(n)`, `NEGATIVE`, `assignAssetColors`…) et sont les mêmes dans les deux modes. Encres, filets, axes et infobulles viennent du thème ECharts du mode actif (`lib/echartsThemes.js`, choisi par `BaseChart.vue`) : l'option n'en écrit pas. Pour s'écarter du thème (un texte en encre plutôt qu'en gris, un filet de la couleur du fond autour d'un point de courbe), appeler `chartInk()` de `palette.js`, qui donne les couleurs du mode actif ; l'option est reconstruite au changement de mode tant qu'elle est calculée dans un `computed` (c'est le cas avec `usePageModel`). Le HTML des infobulles (`tooltipHtml`) prend les variables CSS du mode. Le build signale une couleur écrite en dur ; une couleur voulue fixe (texte blanc sur une couleur de série) porte le commentaire « couleur fixe ».
 
@@ -1222,6 +1231,7 @@ cd frontend && npm run test:watch # relance à chaque modification
 | `target.test.js` | `lib/target.js` | Plan « versements puis ventes » de Models > Target : cible déjà atteinte, versements suffisants, ventes la dernière année ; bases types et classes |
 | `simulation.test.js` | `lib/simulation.js` | Monte Carlo : mêmes résultats avec la même graine, centiles ordonnés, rendement moyen égal à `mu`, cas sans hasard (versements, dette, frais, objectif, ruine) |
 | `echartsThemes.test.js` | `lib/echartsThemes.js`, `chartInk` | Thèmes clair et sombre faits des couleurs de `theme.js` ; aucune couleur claire dans le thème sombre |
+| `redirects.test.js` | `router/legacyPaths.js`, `scripts/redirects.js` | Chaque ancienne adresse mène à une page ou un graphique qui existe ; périodes de Volatility gardées ; redirections nginx à jour |
 
 - **Données** : `tests/fixtures/` contient de petites tables inventées au format de `GET /api/data/<onglet>/` (`portfolio`, `history`, `inout`). `tests/fixtures/index.js` en donne une copie à chaque appel : un test peut la modifier sans gêner les autres.
 - **Hors de `src/`** : le contrôle des traductions du build lit tout `src/` ; des tests rangés là y seraient lus comme du code du site.

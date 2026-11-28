@@ -4,30 +4,31 @@ import { onLocaleChange, t } from '../i18n/index.js'
 // et ECharts n'est téléchargé que lorsqu'on ouvre une page de graphiques).
 import HeroSection from '../views/HeroSection.vue'
 import { UPCOMING_METHODS } from '../lib/simulationMenu.js'
+import { LEGACY_PAGES, legacyChartSlug } from './legacyPaths.js'
+
+// Adresses : le nom anglais du menu, en minuscules, sous sa rubrique (convention et anciennes adresses : legacyPaths.js)
 
 const routes: RouteRecordRaw[] = [
   { path: '/', name: 'Home', component: HeroSection, meta: { titleKey: 'pages.home' } },
   { path: '/newpage', name: 'NewPage', component: () => import('../views/NewPage.vue'), meta: { titleKey: 'pages.login' } },
   {
-    // /source reste valable (ancienne adresse de la page des onglets)
-    path: '/sheet',
-    alias: '/source',
+    path: '/googlesheet',
     name: 'SheetPage',
     component: () => import('../views/SourcePage.vue'),
     meta: { titleKey: 'pages.sheet' },
   },
   {
-    // Rubrique Graphiques : menu à gauche, page choisie à droite (GraphiquesLayout.vue).
-    // Les enfants gardent leurs adresses d'origine (chemins absolus) ; /graphiques ouvre Portfolio Flow.
-    path: '/graphiques',
+    // Rubrique Charts : menu à gauche, page choisie à droite (GraphiquesLayout.vue) ; /charts ouvre Flow.
+    // Pages qui réunissent plusieurs graphiques, puis la page d'un graphique seul (/charts/<slug>).
+    path: '/charts',
     component: () => import('../views/GraphiquesLayout.vue'),
     children: [
-      { path: '', name: 'EchartPage', redirect: '/portfolio-flow' },
-      { path: '/portfolio-flow', name: 'PortfolioFlow', component: () => import('../views/PortfolioFlowPage.vue'), meta: { titleKey: 'pages.flow' } },
-      { path: '/portfolio-snapshot', name: 'PortfolioSnapshot', component: () => import('../views/SnapshotPage.vue'), meta: { titleKey: 'pages.snapshot' } },
-      { path: '/strategie', name: 'Strategy', component: () => import('../views/StrategyPage.vue'), meta: { titleKey: 'pages.strategy' } },
-      { path: '/enveloppes', name: 'Envelopes', component: () => import('../views/EnvelopesPage.vue'), meta: { titleKey: 'pages.envelopes' } },
-      { path: '/volatilite', name: 'Volatility', component: () => import('../views/VolatilityPage.vue'), meta: { titleKey: 'pages.volatility' } },
+      { path: '', name: 'EchartPage', redirect: '/charts/flow' },
+      { path: 'flow', name: 'PortfolioFlow', component: () => import('../views/PortfolioFlowPage.vue'), meta: { titleKey: 'pages.flow' } },
+      { path: 'snapshot', name: 'PortfolioSnapshot', component: () => import('../views/SnapshotPage.vue'), meta: { titleKey: 'pages.snapshot' } },
+      { path: 'strategy', name: 'Strategy', component: () => import('../views/StrategyPage.vue'), meta: { titleKey: 'pages.strategy' } },
+      { path: 'envelopes', name: 'Envelopes', component: () => import('../views/EnvelopesPage.vue'), meta: { titleKey: 'pages.envelopes' } },
+      { path: 'volatility', name: 'Volatility', component: () => import('../views/VolatilityPage.vue'), meta: { titleKey: 'pages.volatility' } },
       // Pas de meta.titleKey : la page du graphique donne elle-même son titre
       { path: ':slug', name: 'ChartPage', component: () => import('../views/GraphiquePage.vue') },
     ],
@@ -48,17 +49,24 @@ const routes: RouteRecordRaw[] = [
     ],
   },
   {
-    // Rubrique Models : menu à gauche (ModelsLayout.vue), Classic (/modeles, les portefeuilles modèles) et
-    // Target (/modeles/target, ta répartition cible et le plan pour l'atteindre)
-    path: '/modeles',
+    // Rubrique Models : menu à gauche (ModelsLayout.vue), Classic (/models, les portefeuilles modèles) et
+    // Target (/models/target, ta répartition cible et le plan pour l'atteindre)
+    path: '/models',
     component: () => import('../views/ModelsLayout.vue'),
     children: [
       { path: '', name: 'Models', component: () => import('../views/ModelsClassicPage.vue'), meta: { titleKey: 'pages.models' } },
       { path: 'target', name: 'ModelsTarget', component: () => import('../views/ModelsTargetPage.vue'), meta: { titleKey: 'pages.modelsTarget' } },
     ],
   },
-  // Ancienne adresse de la page des graphiques
-  { path: '/echart', redirect: '/graphiques' },
+  // Anciennes adresses : la même page à sa nouvelle adresse, avec sa requête et son ancre
+  ...Object.entries(LEGACY_PAGES).map(([from, to]): RouteRecordRaw => ({
+    path: from,
+    redirect: (route) => ({ path: to, query: route.query, hash: route.hash }),
+  })),
+  {
+    path: '/graphiques/:slug',
+    redirect: (route) => ({ path: `/charts/${legacyChartSlug(String(route.params.slug))}`, query: route.query, hash: route.hash }),
+  },
   {
     path: '/:pathMatch(.*)*',
     name: 'NotFound',
@@ -77,7 +85,7 @@ const router = createRouter({
     // Ancre (#section) : on s'arrête sous l'en-tête fixe de 64 px
     if (to.hash) return { el: to.hash, top: 88, behavior: reduceMotion ? 'auto' : 'smooth' }
 
-    // Même page, seule la requête change (/sheet?onglet=…) : on ne remonte pas
+    // Même page, seule la requête change (/googlesheet?onglet=…) : on ne remonte pas
     if (to.path === from.path) return false
 
     return { top: 0 }

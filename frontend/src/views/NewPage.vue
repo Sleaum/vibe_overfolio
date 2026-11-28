@@ -21,7 +21,7 @@
         <!-- Connecté -->
         <div v-if="session.authenticated" class="mt-8 space-y-4 text-center">
           <p class="text-ink" data-testid="login-connected">{{ t('login.connected', { email: session.user?.email ?? '' }) }}</p>
-          <AppButton block to="/graphiques">{{ t('login.openCharts') }}</AppButton>
+          <AppButton block to="/charts">{{ t('login.openCharts') }}</AppButton>
           <AppButton variant="secondary" block :disabled="busy" :aria-busy="busy" @click="signOutNow">
             {{ t('account.signOut') }}
           </AppButton>

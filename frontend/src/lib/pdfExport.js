@@ -14,16 +14,16 @@ import { allCharts } from './charts/index.js'
 export function sitePages() {
   return [
     '/',
-    '/sheet',
-    '/portfolio-flow',
-    '/portfolio-snapshot',
-    '/enveloppes',
-    '/strategie',
-    '/volatilite',
-    ...allCharts().map((chart) => `/graphiques/${chart.slug}`), // Volatility : les périodes choisies
+    '/googlesheet',
+    '/charts/flow',
+    '/charts/snapshot',
+    '/charts/envelopes',
+    '/charts/strategy',
+    '/charts/volatility',
+    ...allCharts().map((chart) => `/charts/${chart.slug}`), // Volatility : les périodes choisies
     '/simulation',
-    '/modeles/target',
-    '/modeles',
+    '/models/target',
+    '/models',
     '/newpage',
   ]
 }
