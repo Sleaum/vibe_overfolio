@@ -513,6 +513,7 @@
     "buildFailed": "The chart couldn’t be built ({message}).",
     "unknownError": "unknown error",
     "tableSynced": "{table} table synced on {date}.",
+    "invalidCells": "{count} filled cell couldn’t be read (amount or date) and isn’t counted: fix it in the {table} tab. | {count} filled cells couldn’t be read (amounts or dates) and aren’t counted: fix them in the {table} tab.",
     "explainLink": "Explanation and source of the numbers",
     "horizontalScroll": "{label} (scrolls horizontally)",
     "chartDefault": "Chart",

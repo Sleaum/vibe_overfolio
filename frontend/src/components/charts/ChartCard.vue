@@ -61,7 +61,7 @@
     </div>
 
     <footer class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line px-4 py-3 text-sm sm:px-6">
-      <span class="text-ink-3">{{ syncLabel }}</span>
+      <span class="flex flex-col gap-y-1"><TableSyncLabel :table="spec.table" :data="data" /></span>
       <router-link
         :to="{ name: 'ChartPage', params: { slug: spec.slug } }"
         class="font-medium text-accent underline underline-offset-2 hover:text-accent-hover"
@@ -79,11 +79,11 @@ import { useI18n } from 'vue-i18n'
 import { computed, ref, toRef } from 'vue'
 import { usePageModel } from '../../composables/usePageModel.js'
 import { buildChart } from '../../lib/amounts.js'
-import { formatDateTime } from '../../lib/format.js'
 import PageState from '../PageState.vue'
 import SegmentedControl from '../ui/SegmentedControl.vue'
 import BaseChart from './BaseChart.vue'
 import DataTableView from './DataTableView.vue'
+import TableSyncLabel from './TableSyncLabel.vue'
 
 const { t } = useI18n()
 
@@ -110,7 +110,4 @@ const { status, model, error, missingTable } = usePageModel({
   build: ({ chart }) => buildChart(props.spec, chart),
 })
 const subtitle = computed(() => model.value?.subtitle || props.spec.summary)
-const syncLabel = computed(() =>
-  props.data?.synced_at ? t('chartUi.tableSynced', { table: props.spec.table, date: formatDateTime(props.data.synced_at) }) : '',
-)
 </script>
