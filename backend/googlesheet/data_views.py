@@ -151,6 +151,20 @@ def sync_all(request, owner):
     )
 
 
+def _save_form(request, save):
+    """
+    PUT d'un formulaire de configuration : (SheetSettings, None) une fois `save(données)` fait, ou (None, réponse 400)
+    si le corps n'est pas un objet JSON (invalid_json) ou si la saisie est incomplète (form_incomplete, avec
+    `fields` et `field_codes` par champ).
+    """
+    if not isinstance(request.data, dict):
+        return None, error_response("Corps JSON attendu", "invalid_json", 400)
+    try:
+        return save(request.data), None
+    except config.ConfigInvalid as exc:
+        return None, error_response("Formulaire incomplet", "form_incomplete", 400, fields=exc.errors, field_codes=exc.codes)
+
+
 @api_view(["GET", "PUT", "DELETE"])
 @with_owner
 def sheet_config(request, owner):
@@ -165,12 +179,9 @@ def sheet_config(request, owner):
     Compte connecté : sa propre configuration, sans repli sur le .env du site.
     """
     if request.method == "PUT":
-        if not isinstance(request.data, dict):
-            return error_response("Corps JSON attendu", "invalid_json", 400)
-        try:
-            settings = config.save(request.data, owner)
-        except config.ConfigInvalid as exc:
-            return error_response("Formulaire incomplet", "form_incomplete", 400, fields=exc.errors, field_codes=exc.codes)
+        settings, error = _save_form(request, lambda data: config.save(data, owner))
+        if error:
+            return error
     elif request.method == "DELETE":
         settings = config.reset(owner)
     else:
@@ -186,16 +197,12 @@ def sheet_tabs(request, owner):
 
     GET -> onglets lus dans le document, pour les proposer. Fonctionne dans les deux modes (compte de service ou lien public).
     PUT -> {"sync_tabs": "portfolio, budget"} : enregistre seulement la liste des onglets à synchroniser,
-           renvoie les paramètres comme GET /api/sheet-config/. 400 sync_tabs_required si la liste est vide.
+           renvoie les paramètres comme GET /api/sheet-config/. Liste vide : 400 form_incomplete,
+           avec field_codes {"sync_tabs": "sync_tabs_required"}.
     """
     if request.method == "PUT":
-        if not isinstance(request.data, dict):
-            return error_response("Corps JSON attendu", "invalid_json", 400)
-        try:
-            settings = config.save_tabs(request.data.get("sync_tabs"), owner)
-        except config.ConfigInvalid as exc:
-            return error_response("Formulaire incomplet", "form_incomplete", 400, fields=exc.errors, field_codes=exc.codes)
-        return JsonResponse(config.public_view(settings))
+        settings, error = _save_form(request, lambda data: config.save_tabs(data.get("sync_tabs"), owner))
+        return error or JsonResponse(config.public_view(settings))
     settings = config.load_settings(owner)
     try:
         tabs = worksheet_titles(open_spreadsheet(settings))
