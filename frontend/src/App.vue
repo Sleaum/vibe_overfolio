@@ -23,6 +23,8 @@
 
   <!-- Export PDF : progression (hors du PDF) -->
   <PdfProgress />
+  <!-- Mode clair / sombre ou devise refusé par le serveur -->
+  <SettingErrors />
 </template>
 
 <script setup>
@@ -31,6 +33,7 @@ import { useI18n } from 'vue-i18n'
 import Header from './components/Header.vue'
 import Footer from './components/Footer.vue'
 import PdfProgress from './components/PdfProgress.vue'
+import SettingErrors from './components/SettingErrors.vue'
 import { displayCurrency } from './lib/displayCurrency.js'
 
 const { t, locale } = useI18n()

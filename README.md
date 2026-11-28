@@ -100,6 +100,7 @@ overfolio/
 │       │   ├── AmountModeToggle.vue # bouton Brut / Net et sa phrase d'aide, en haut du menu de Charts et Models
 │       │   ├── AccountMenu.vue     # en-tête : Connexion, ou photo du compte et menu (e-mail, Se déconnecter)
 │       │   ├── PdfProgress.vue     # bandeau de progression de l'export PDF (absent du PDF)
+│       │   ├── SettingErrors.vue   # mode clair / sombre ou devise de l'en-tête refusé par le serveur : message en bas à gauche
 │       │   ├── SheetSettings.vue   # formulaire « Connexion à Google Sheets » de la page /googlesheet
 │       │   ├── SyncTabs.vue        # « Onglets à synchroniser » et onglets du document à cocher (page /googlesheet)
 │       │   ├── ui/                 # AppButton, SegmentedControl, ThemeToggle (clair / sombre), LanguageSelect (langue), CurrencySelect (devise d'affichage)
@@ -1072,7 +1073,7 @@ Sept réglages sont gardés sur le profil en base. Tous passent par `createProfi
 
 - **Affichage :** le choix s'affiche tout de suite.
 - **Enregistrement :** les envois à `PUT /api/profile/` partent un par un, dans l'ordre ; un choix remplacé avant son envoi n'est pas envoyé.
-- **Refus du serveur :** retour à la dernière valeur acceptée par le serveur, et message d'erreur (`error`).
+- **Refus du serveur :** retour à la dernière valeur acceptée par le serveur, et message d'erreur (`error`). Les réglages des pages affichent ce message à côté de leur bouton ; ceux de l'en-tête (mode clair / sombre, devise d'affichage), en bas à gauche de l'écran (`components/SettingErrors.vue`), jusqu'au prochain choix réussi ou au bouton Fermer.
 - **Réponses périmées :** la réponse d'un choix dépassé ne change plus rien, et un profil appliqué entre-temps (connexion, déconnexion) n'est pas défait.
 
 `lib/profile.js` les applique tous, dans l'ordre de `SETTINGS`, au démarrage et après une connexion ou une déconnexion. Un réglage en erreur n'empêche pas les autres.

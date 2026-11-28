@@ -22,6 +22,11 @@
     "dark": "Mode sombre",
     "light": "Mode clair"
   },
+  "settingErrors": {
+    "theme": "Ton choix de mode clair ou sombre n’a pas été enregistré : {error}",
+    "currency": "La devise d’affichage n’a pas été enregistrée : {error}",
+    "close": "Fermer"
+  },
   "language": {
     "label": "Langue"
   },

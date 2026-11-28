@@ -22,6 +22,11 @@
     "dark": "Dark mode",
     "light": "Light mode"
   },
+  "settingErrors": {
+    "theme": "Your light or dark mode choice wasn’t saved: {error}",
+    "currency": "The display currency wasn’t saved: {error}",
+    "close": "Close"
+  },
   "language": {
     "label": "Language"
   },
