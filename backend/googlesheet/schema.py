@@ -180,11 +180,35 @@ def to_number(value) -> Optional[float]:
         return float(value) if math.isfinite(value) else None
     if not isinstance(value, str) or not value.strip():
         return None
-    text = _IGNORED.sub("", value)
+    return _to_float(_IGNORED.sub("", value))
+
+
+def _to_float(text: str) -> Optional[float]:
+    """
+    Séparateurs, comme toNumber du site : avec une virgule et un point, le dernier des deux est la décimale
+    (1.234,56 ou 1,234.56) ; un séparateur répété sépare les milliers (1.234.567, 1,234,567) ; seul, il est la
+    décimale (12,5 ou 12.5 ; 1,234 se lit donc 1,234, à la française). Les milliers vont par groupes de 3 chiffres.
+    """
     if "," in text and "." in text:
-        text = text.replace(".", "")  # 1.234,50 : le point sépare les milliers
-    text = text.replace(",", ".", 1)
+        decimal = "," if text.rfind(",") > text.rfind(".") else "."
+        thousands = "." if decimal == "," else ","
+        whole, _, fraction = text.rpartition(decimal)
+        if not _grouped(whole, thousands):
+            return None
+        text = whole.replace(thousands, "") + "." + fraction
+    elif text.count(",") > 1 or text.count(".") > 1:
+        separator = "," if text.count(",") > 1 else "."
+        if not _grouped(text, separator):
+            return None
+        text = text.replace(separator, "")
+    else:
+        text = text.replace(",", ".")
     return float(text) if _DECIMAL.match(text) else None
+
+
+def _grouped(text: str, separator: str) -> bool:
+    """1.234.567 : des groupes de 3 chiffres après le premier."""
+    return re.fullmatch(rf"[+-]?\d{{1,3}}(\{separator}\d{{3}})*", text) is not None
 
 
 _SERIAL_ORIGIN = datetime.date(1899, 12, 30)

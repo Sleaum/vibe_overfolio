@@ -27,8 +27,24 @@ export function toNumber(value) {
   if (typeof value === 'number') return Number.isFinite(value) ? value : 0
   if (typeof value !== 'string') return 0
   let text = value.replace(/[\s  €$£]/g, '')
-  if (text.includes(',') && text.includes('.')) text = text.replace(/\./g, '')
-  const n = Number(text.replace(',', '.'))
+  // Avec une virgule et un point, le dernier des deux est la décimale (1.234,56 ou 1,234.56) ; un séparateur répété
+  // sépare les milliers (1.234.567), par groupes de 3 chiffres ; seul, il est la décimale (12,5). Même règle que
+  // googlesheet/schema.py.
+  const grouped = (part, sep) => new RegExp(`^[+-]?\\d{1,3}(\\${sep}\\d{3})*$`).test(part)
+  const count = (char) => text.split(char).length - 1
+  if (text.includes(',') && text.includes('.')) {
+    const decimal = text.lastIndexOf(',') > text.lastIndexOf('.') ? ',' : '.'
+    const thousands = decimal === ',' ? '.' : ','
+    const at = text.lastIndexOf(decimal)
+    const whole = text.slice(0, at)
+    if (!grouped(whole, thousands)) return 0
+    text = `${whole.split(thousands).join('')}.${text.slice(at + 1)}`
+  } else if (count(',') > 1 || count('.') > 1) {
+    const separator = count(',') > 1 ? ',' : '.'
+    if (!grouped(text, separator)) return 0
+    text = text.split(separator).join('')
+  } else text = text.replace(',', '.')
+  const n = Number(text)
   return Number.isFinite(n) ? n : 0
 }
 

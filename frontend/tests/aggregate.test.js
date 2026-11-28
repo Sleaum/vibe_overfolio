@@ -23,10 +23,21 @@ describe('toNumber', () => {
     },
   )
 
-  // À confirmer : une valeur écrite à l'anglaise (virgule des milliers) est lue comme une décimale.
-  // Le serveur lit pareil (to_number de googlesheet/schema.py) ; l'API Google renvoie d'habitude des nombres.
-  it.skip('lit "1,234.56" comme 1234.56 (format anglais)', () => {
-    expect(toNumber('1,234.56')).toBe(1234.56)
+  // Mêmes cas que to_number de googlesheet/schema.py (tests_schema.py)
+  it.each([
+    ['1,234.56', 1234.56],
+    ['1.234,56', 1234.56],
+    ['$1,234,567.8', 1234567.8],
+    ['1.234.567', 1234567],
+    ['1,234,567', 1234567],
+    ['1,234', 1.234], // une seule virgule : la décimale, à la française
+    ['-1,234.5', -1234.5],
+  ])('séparateurs : %j -> %d', (value, expected) => {
+    expect(toNumber(value)).toBe(expected)
+  })
+
+  it.each(['1,2.3,4', '1..2', '12.345.6', '1,2.3'])('milliers mal groupés : %j -> 0', (value) => {
+    expect(toNumber(value)).toBe(0)
   })
 })
 
