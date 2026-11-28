@@ -47,6 +47,7 @@ export function createProfileSetting({
 
   let confirmed = value.value // dernière valeur que le serveur a acceptée (ou lue sur le profil)
   let version = 0 // numéro du dernier choix
+  /** @type {Promise<unknown>} */
   let queue = Promise.resolve()
 
   function show(next) {

@@ -32,7 +32,8 @@ export function swatch(color) {
 /**
  * Contenu d'une infobulle : un titre puis des lignes « étiquette ... valeur ».
  * Les textes viennent de la feuille : ils sont échappés.
- * rows : [{ color?, label, value, strong? }]
+ * @param {string} title
+ * @param {import('./types.js').TooltipRow[]} rows
  */
 export function tooltipHtml(title, rows) {
   const head = title

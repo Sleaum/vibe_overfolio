@@ -31,6 +31,7 @@ export function inoutOption(months, { hasTax }) {
         const first = [].concat(params)[0]
         const month = months[first?.dataIndex]
         if (!month) return ''
+        /** @type {import('../types.js').TooltipRow[]} */
         const rows = [
           { color: BLUE, label: t('charts.inout.in'), value: formatAmount(month.inflow) },
           { color: NEGATIVE, label: t('charts.inout.out'), value: formatAmount(month.outflow) },

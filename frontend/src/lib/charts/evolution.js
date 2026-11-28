@@ -79,6 +79,7 @@ export function evolutionOption(points, { preview = false } = {}) {
         const ts = lines[0].value[0]
         const point = byTimestamp.get(ts)
         if (!point) return ''
+        /** @type {import('../types.js').TooltipRow[]} */
         const rows = [{ color: BLUE, label: t('chart.netWorth'), value: euro(point.net), strong: true }]
         if (!preview) {
           rows.push(

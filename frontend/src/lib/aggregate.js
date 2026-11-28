@@ -4,6 +4,7 @@
 
 import { t } from '../i18n/index.js'
 import { isoToTimestamp, toIsoDate } from './dates.js'
+/** @import { Row, Table } from './types.js' */
 
 /** Erreur dont le message est destiné à être lu tel quel dans la page. */
 export class DataError extends Error {
@@ -38,7 +39,12 @@ export function toLabel(value, fallback = t('data.unknown')) {
   return text || fallback
 }
 
-/** Retrouve une colonne sans tenir compte de la casse, des accents et des espaces. */
+/**
+ * Retrouve une colonne sans tenir compte de la casse, des accents et des espaces.
+ * @param {string[] | null | undefined} columns
+ * @param {string[]} candidates noms acceptés, le premier étant le nom attendu
+ * @returns {string | null}
+ */
 export function findColumn(columns, candidates) {
   const wanted = candidates.map(normalize)
   return (columns ?? []).find((column) => wanted.includes(normalize(column))) ?? null
@@ -47,10 +53,14 @@ export function findColumn(columns, candidates) {
 /**
  * Colonnes obligatoires : { cle: ['Nom attendu', 'autre nom accepté'] } -> { cle: 'nom réel' }.
  * Lève une DataError lisible si l'une manque.
+ * @template {string} K
+ * @param {Table | null | undefined} table
+ * @param {Record<K, string[]>} wanted
+ * @returns {Record<K, string>}
  */
 export function requireColumns(table, wanted) {
   const columns = table?.columns ?? []
-  const found = {}
+  const found = /** @type {Record<K, string>} */ ({})
   const missing = []
   for (const [key, candidates] of Object.entries(wanted)) {
     const column = findColumn(columns, candidates)
@@ -69,6 +79,10 @@ export function requireColumns(table, wanted) {
   return found
 }
 
+/**
+ * @param {Table | null | undefined} table
+ * @returns {Row[]}
+ */
 export const rowsOf = (table) => (Array.isArray(table?.rows) ? table.rows : [])
 
 /*

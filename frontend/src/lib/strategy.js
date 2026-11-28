@@ -372,7 +372,19 @@ export function buildStrategy(portfolio, stock = null, scope = undefined) {
   // « cto » -> « CTO » : les noms d'enveloppe courts sont des sigles
   const envelopeName = (text) => (String(text).trim().length <= 4 ? String(text).trim().toUpperCase() : capitalize(text))
 
+  /**
+   * @typedef {object} RingDef un anneau : la catégorie au centre (inner), son détail autour (outer)
+   * @property {string} key
+   * @property {string} title
+   * @property {string} [innerTitle] nom de l'anneau intérieur, s'il diffère du titre
+   * @property {(row: object) => string} inner
+   * @property {((row: object) => string) | null} outer
+   * @property {string} detailTitle
+   * @property {(text: string) => string} labelOf
+   * @property {((name: string) => number) | null} [rankOf]
+   */
   // Anneaux : les attributs d'abord, puis les instruments (détail = enveloppe)
+  /** @type {RingDef[]} */
   const defs = ATTRIBUTES.filter((attr) => getters[attr.key]).map((attr) => ({
     key: attr.key,
     title: attr.title,

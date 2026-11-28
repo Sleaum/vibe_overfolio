@@ -55,8 +55,12 @@ export const i18n = createI18n({
 /** Langue active (ref réactive : un calcul qui la lit est refait quand elle change). */
 export const locale = i18n.global.locale
 
-/** Traduction hors composant. */
-export const t = (...args) => i18n.global.t(...args)
+/**
+ * Traduction hors composant.
+ * @param {...any} args mêmes arguments que t de vue-i18n (clé, paramètres…)
+ * @returns {string}
+ */
+export const t = (...args) => /** @type {(...args: any[]) => string} */ (i18n.global.t)(...args)
 
 /** Liste de textes (paragraphes d'une explication…) : tableau JSON → tableau de chaînes traduites. */
 export function tList(key, params = {}) {
