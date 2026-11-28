@@ -4,7 +4,7 @@
 import { requireColumns, rowsOf } from '../aggregate.js'
 import { axisLabelStyle, baseOption, categoryAxis, tooltipBox, tooltipHtml, valueAxis, zoomSlider } from '../chartTheme.js'
 import { axisPercent, formatAmount, formatMonthKey, formatMonthKeyTiny, percent } from '../format.js'
-import { AXIS, BLUE, HOVER_SHADE, NEGATIVE } from '../palette.js'
+import { BLUE, NEGATIVE, chartInk } from '../palette.js'
 import { monthEnds, monthsSubtitle, signedPercent, skippedNote, totalsByDate } from './flowData.js'
 import { t, tList } from '../../i18n/index.js'
 
@@ -18,7 +18,7 @@ export function variationOption(changes) {
     grid: { left: 4, right: 8, top: 16, bottom: zoom ? 44 : 8, containLabel: true },
     tooltip: tooltipBox({
       trigger: 'axis',
-      axisPointer: { type: 'shadow', shadowStyle: { color: HOVER_SHADE } },
+      axisPointer: { type: 'shadow' },
       formatter: (params) => {
         const change = changes[[].concat(params)[0]?.dataIndex]
         if (!change) return ''
@@ -31,7 +31,7 @@ export function variationOption(changes) {
     }),
     // Étiquettes de mois en bas du graphique (pas sur le zéro, où elles toucheraient les barres négatives)
     xAxis: categoryAxis(changes.map((change) => formatMonthKeyTiny(change.key)), {
-      axisLine: { onZero: false, lineStyle: { color: AXIS } },
+      axisLine: { onZero: false },
       axisLabel: { ...axisLabelStyle, hideOverlap: true },
     }),
     yAxis: valueAxis(axisPercent),
@@ -45,7 +45,7 @@ export function variationOption(changes) {
           silent: true,
           symbol: 'none',
           label: { show: false },
-          lineStyle: { color: AXIS, width: 1.5, type: 'solid' },
+          lineStyle: { color: chartInk().axis, width: 1.5, type: 'solid' }, // ligne du zéro, du gris des axes
           data: [{ yAxis: 0 }],
         },
         barMaxWidth: 18,

@@ -1,4 +1,5 @@
-// Enregistre uniquement les morceaux d'ECharts utilisés par les graphiques (le reste n'est pas embarqué).
+// Enregistre uniquement les morceaux d'ECharts utilisés par les graphiques (le reste n'est pas embarqué), et les
+// thèmes clair et sombre du site (lib/echartsThemes.js).
 // main.ts en enregistre déjà une partie pour l'ancienne page Board ; enregistrer deux fois est sans effet.
 
 import { use } from 'echarts/core'
@@ -14,6 +15,7 @@ import {
   TooltipComponent,
   VisualMapComponent,
 } from 'echarts/components'
+import { registerThemes } from './echartsThemes.js'
 
 use([
   CanvasRenderer,
@@ -33,3 +35,5 @@ use([
   TooltipComponent,
   VisualMapComponent,
 ])
+
+registerThemes()

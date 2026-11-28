@@ -6,7 +6,6 @@
 
 import { baseOption, tooltipBox, tooltipHtml } from '../chartTheme.js'
 import { formatAmount, percent } from '../format.js'
-import { SURFACE } from '../palette.js'
 import { t } from '../../i18n/index.js'
 
 // Texte lisible sur une couleur de part : foncé sur une couleur claire (gris « Non renseigné », nuances), blanc sinon
@@ -49,7 +48,7 @@ export function withLabels(option, total) {
 const ring = (r0, r) => ({
   r0,
   r,
-  itemStyle: { borderColor: SURFACE, borderWidth: 2 },
+  itemStyle: { borderWidth: 2 },
   label: { show: false },
 })
 
@@ -103,7 +102,7 @@ export function sunburstOption(categories, total) {
         nodeClick: false, // pas de zoom au clic : l'anneau reste lisible d'un coup d'œil
         // Premier niveau `{}` : le centre ; la taille des anneaux est un pourcentage du rayon disponible
         levels: twoRings ? [{}, ring('22%', '58%'), ring('60%', '96%')] : [{}, ring('30%', '96%')],
-        itemStyle: { borderColor: SURFACE, borderWidth: 2 },
+        itemStyle: { borderWidth: 2 },
         label: { show: false },
         emphasis: { focus: 'ancestor' },
       },

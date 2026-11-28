@@ -1,12 +1,12 @@
 // Camembert d'un portefeuille modèle (page Models, colonne Répartition et cartes) : ECharts, comme les autres graphiques.
 // Chaque part porte le nom court de sa classe d'actifs (modelsPage.short) ; au survol, l'infobulle du site donne tout :
 // nom complet, part, famille et enveloppe où la loger en France (rubrique modelsPage.france.bricks).
-// Couleurs : celles des types d'actifs (lib/models.js, modelColors) ; passage en sombre par BaseChart.vue.
+// Couleurs : celles des types d'actifs (lib/models.js, modelColors) ; encres et filets : thème ECharts du mode.
 
 import { baseOption, tooltipBox, tooltipHtml } from '../chartTheme.js'
 import { formatDecimal } from '../format.js'
 import { CLASSES, brickOf } from '../models.js'
-import { FONT, INK, INK_2, SURFACE } from '../palette.js'
+import { FONT } from '../palette.js'
 import { t } from '../../i18n/index.js'
 
 /**
@@ -47,17 +47,16 @@ export function modelPieOption(model, classColors) {
           show: true,
           position: 'outside',
           formatter: (p) => p.data.short,
-          color: INK,
           fontFamily: FONT,
           fontSize: 11,
           lineHeight: 13,
           width: 56,
           overflow: 'break',
         },
-        labelLine: { show: true, length: 5, length2: 6, lineStyle: { color: INK_2 } },
+        labelLine: { show: true, length: 5, length2: 6 },
         labelLayout: { hideOverlap: true },
         // L'écart entre les parts est un filet de la couleur du fond
-        itemStyle: { borderColor: SURFACE, borderWidth: 1.5 },
+        itemStyle: { borderWidth: 1.5 },
         emphasis: { scale: true, scaleSize: 4 },
         data,
       },

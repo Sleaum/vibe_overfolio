@@ -3,7 +3,7 @@
 import { buildInOut, findColumn, requireColumns, rowsOf } from '../aggregate.js'
 import { baseOption, categoryAxis, legendTop, tooltipBox, tooltipHtml, valueAxis, zoomSlider } from '../chartTheme.js'
 import { axisAmountFormatter, formatAmount, formatMonthKey } from '../format.js'
-import { BLUE, HOVER_SHADE, NEGATIVE, NEGATIVE_2 } from '../palette.js'
+import { BLUE, NEGATIVE, NEGATIVE_2 } from '../palette.js'
 import { dataSubtitle } from './common.js'
 import { t, tList } from '../../i18n/index.js'
 
@@ -26,7 +26,7 @@ export function inoutOption(months, { hasTax }) {
     legend: legendTop(hasTax ? [t('charts.inout.in'), t('charts.inout.out'), t('charts.inout.tax')] : [t('charts.inout.in'), t('charts.inout.out')]),
     tooltip: tooltipBox({
       trigger: 'axis',
-      axisPointer: { type: 'shadow', shadowStyle: { color: HOVER_SHADE } },
+      axisPointer: { type: 'shadow' },
       formatter: (params) => {
         const first = [].concat(params)[0]
         const month = months[first?.dataIndex]

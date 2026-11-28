@@ -63,6 +63,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { buildEvolution } from '../../lib/aggregate.js'
 import { evolutionOption } from '../../lib/charts/evolution.js'
@@ -81,7 +82,8 @@ const points = buildEvolution(
 const first = points[0]
 const last = points[points.length - 1]
 
-const option = evolutionOption(points, { preview: true })
+// Recalculée au changement de mode : l'option prend des encres du mode actif (palette.chartInk)
+const option = computed(() => evolutionOption(points, { preview: true }))
 const headline = euro(last.net)
 const evolution = t('home.preview.since', { amount: euro(last.net - first.net), date: formatDateShort(first.date) })
 const chartLabel = t('home.preview.a11y', { from: euro(first.net), to: euro(last.net) })

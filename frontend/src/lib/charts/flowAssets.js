@@ -4,7 +4,7 @@
 import { requireColumns, rowsOf } from '../aggregate.js'
 import { baseOption, categoryAxis, legendTop, tooltipBox, tooltipHtml, valueAxis, zoomSlider } from '../chartTheme.js'
 import { axisAmountFormatter, formatAmount, formatMonthKey, formatMonthKeyTiny } from '../format.js'
-import { AXIS, SURFACE } from '../palette.js'
+import { chartInk } from '../palette.js'
 import { assetMonthly, monthsSubtitle, skippedNote } from './flowData.js'
 import { t, tList } from '../../i18n/index.js'
 
@@ -19,7 +19,7 @@ export function assetsLinesOption(model) {
     legend: legendTop(series.map((serie) => serie.label), { line: true }),
     tooltip: tooltipBox({
       trigger: 'axis',
-      axisPointer: { type: 'line', lineStyle: { color: AXIS, width: 1, type: 'solid' } },
+      axisPointer: { type: 'line', lineStyle: { width: 1, type: 'solid' } },
       formatter: (params) => {
         const m = [].concat(params)[0]?.dataIndex
         if (months[m] === undefined) return ''
@@ -44,7 +44,7 @@ export function assetsLinesOption(model) {
       symbol: 'circle',
       symbolSize: 8,
       lineStyle: { width: 2, color: serie.color },
-      itemStyle: { color: serie.color, borderColor: SURFACE, borderWidth: 2 },
+      itemStyle: { color: serie.color, borderColor: chartInk().surface, borderWidth: 2 }, // point cerclé du fond
       emphasis: { focus: 'series', lineStyle: { width: 3 } },
     })),
   }
