@@ -1,0 +1,278 @@
+// Page « Performance » (/charts/performance) : ce que ton patrimoine a vraiment rapporté, versements mis à part.
+// Fonctions pures, testables sans navigateur (tests/returns.test.js).
+//
+// Données :
+// - patrimoine : table `history`, toujours en **net** (actifs moins dettes) quel que soit le bouton Brut / Net : un
+//   remboursement de prêt fait baisser la dette autant que le compte, ce n'est ni un gain ni une perte. Le dernier
+//   relevé de chaque mois ; les objectifs (lignes sans Asset ni Instrument) ne sont pas des relevés. Avec le mois
+//   prochain du serveur (positions actuelles de portfolio), le dernier point est le patrimoine d'aujourd'hui, à la date
+//   des positions ;
+// - versements : table `inout`, une ligne = in - out - tax (sorties et impôts saisis en négatif comptés en valeur
+//   absolue), à sa date. Un versement positif fait monter le patrimoine sans être un gain.
+//
+// Entre deux relevés (une « sous-période ») :
+//   gain = patrimoine d'arrivée - patrimoine de départ - versements de la sous-période
+//   rendement = gain / (patrimoine de départ + versements pondérés par le temps passé placés) (méthode de Dietz modifiée)
+// Sur la période choisie :
+// - Investi = patrimoine de départ + versements nets ; Gain = patrimoine d'arrivée - Investi ;
+// - Performance (TWR, rendement pondéré par le temps) : produit des (1 + rendement) des sous-périodes, moins 1. Elle ne
+//   dépend pas du moment ni du montant de tes versements : c'est la performance de tes placements ;
+// - Rendement annuel (IRR / XIRR, pondéré par les montants) : le taux annuel qui, appliqué à ton patrimoine de départ et
+//   à chacun de tes versements, donne ton patrimoine d'arrivée. Il tient compte du moment de tes versements ;
+// - perte maximale (drawdown) : la plus forte baisse de la performance cumulée depuis un sommet ;
+// - volatilité : écart-type des rendements des sous-périodes, ramené à un an ; ratio de Sharpe : (performance annuelle
+//   - taux sans risque) / volatilité ;
+// - meilleur et pire mois, part des mois en hausse, performance de chaque année civile et de chaque mois.
+
+import { findColumn, requireColumns, rowsOf, toNumber } from './aggregate.js'
+import { amountTable } from './amounts.js'
+import { splitGoals } from './charts/flowTrend.js'
+import { isoToTimestamp } from './dates.js'
+
+const DAY = 86_400_000
+const YEAR_DAYS = 365.25
+/** En dessous de ce nombre de sous-périodes, volatilité et ratio de Sharpe ne disent rien : ils ne sont pas calculés. */
+export const MIN_RETURNS = 6
+
+const daysBetween = (a, b) => (isoToTimestamp(b) - isoToTimestamp(a)) / DAY
+
+/**
+ * Patrimoine net de `history` au dernier relevé de chaque mois : { points: [{ iso, key, value }], current, positionsDate }.
+ * Les lignes du mois prochain (positions actuelles, `projection` du serveur) comptent à la date des positions ;
+ * les relevés datés de ce jour-là ou après sont alors écartés (comme sur Snapshot).
+ */
+export function readWealth(history) {
+  const cols = requireColumns(history, { date: ['Date'], value: ['Assets Master Currency'] })
+  const net = amountTable(history, 'net')
+  const labels = [findColumn(net.columns, ['Asset']), findColumn(net.columns, ['Instrument'])].filter(Boolean)
+  const projection = history?.projection?.rows && history.projection.source_date ? history.projection : null
+  const current = Boolean(projection) && rowsOf(net).some((row) => row[cols.date] === projection.date)
+
+  const rows = rowsOf(net).flatMap((row) => {
+    const iso = row[cols.date]
+    if (!iso) return []
+    if (!current) return [row]
+    if (iso === projection.date) return [{ ...row, [cols.date]: projection.source_date }]
+    return iso >= projection.source_date ? [] : [row]
+  })
+  const { totals } = splitGoals(rows, cols.date, cols.value, labels)
+
+  // Dernier relevé de chaque mois
+  const byMonth = new Map()
+  for (const iso of [...totals.keys()].sort()) byMonth.set(iso.slice(0, 7), iso)
+  const points = [...byMonth.entries()].map(([key, iso]) => ({ iso, key, value: totals.get(iso) }))
+  return { points, current, positionsDate: current ? projection.source_date : '' }
+}
+
+/** Versements nets de `inout`, un par ligne datée et non nulle : [{ iso, amount }] du plus ancien au plus récent. */
+export function readFlows(inout) {
+  if (!inout) return []
+  const cols = requireColumns(inout, { date: ['Date'], inflow: ['In'], outflow: ['Out'] })
+  const tax = findColumn(inout.columns, ['Tax'])
+  return rowsOf(inout)
+    .map((row) => ({
+      iso: row[cols.date],
+      amount: toNumber(row[cols.inflow]) - Math.abs(toNumber(row[cols.outflow])) - (tax ? Math.abs(toNumber(row[tax])) : 0),
+    }))
+    .filter((flow) => flow.iso && flow.amount !== 0)
+    .sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0))
+}
+
+/**
+ * Points de la période des mois `from` à `to` ("2026-03", vides : sans limite) : le point de départ est le dernier relevé
+ * **avant** le mois `from` (la période commence là où le mois précédent s'arrête), sinon le premier relevé de la période.
+ */
+export function periodPoints(points, from = '', to = '') {
+  const inside = points.filter((point) => (!from || point.key >= from) && (!to || point.key <= to))
+  if (!inside.length) return []
+  const before = from ? points.filter((point) => point.key < from) : []
+  return before.length ? [before[before.length - 1], ...inside] : inside
+}
+
+/**
+ * Taux annuel r tel que la somme des flux actualisés soit nulle : sum(amount * (1 + r)^(-années depuis le premier flux)).
+ * Flux vus de ta poche : ce que tu places est négatif, ce que tu récupères (le patrimoine d'arrivée) positif.
+ * Newton, puis dichotomie si Newton ne converge pas. null s'il n'y a pas de solution (tous les flux du même signe).
+ */
+export function xirr(cashflows) {
+  if (cashflows.length < 2) return null
+  const t0 = isoToTimestamp(cashflows[0].iso)
+  const flows = cashflows.map((flow) => ({ years: (isoToTimestamp(flow.iso) - t0) / DAY / YEAR_DAYS, amount: flow.amount }))
+  if (!flows.some((flow) => flow.amount > 0) || !flows.some((flow) => flow.amount < 0)) return null
+  if (!(flows[flows.length - 1].years > 0)) return null
+  const npv = (rate) => flows.reduce((sum, flow) => sum + flow.amount * (1 + rate) ** -flow.years, 0)
+  const slope = (rate) => flows.reduce((sum, flow) => sum - flow.years * flow.amount * (1 + rate) ** (-flow.years - 1), 0)
+
+  let rate = 0.05
+  for (let i = 0; i < 50; i++) {
+    const value = npv(rate)
+    const derivative = slope(rate)
+    if (!Number.isFinite(value) || !Number.isFinite(derivative) || derivative === 0) break
+    const next = rate - value / derivative
+    if (!(next > -1) || !Number.isFinite(next)) break
+    if (Math.abs(next - rate) < 1e-10) return next
+    rate = next
+  }
+
+  // Dichotomie entre -99,99 % et +10 000 % par an
+  let low = -0.9999
+  let high = 100
+  let fLow = npv(low)
+  if (!Number.isFinite(fLow) || Math.sign(fLow) === Math.sign(npv(high))) return null
+  for (let i = 0; i < 200; i++) {
+    const mid = (low + high) / 2
+    const fMid = npv(mid)
+    if (Math.abs(fMid) < 1e-7 || high - low < 1e-12) return mid
+    if (Math.sign(fMid) === Math.sign(fLow)) {
+      low = mid
+      fLow = fMid
+    } else high = mid
+  }
+  return (low + high) / 2
+}
+
+const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length
+function stdev(values) {
+  const m = mean(values)
+  return Math.sqrt(values.reduce((sum, value) => sum + (value - m) ** 2, 0) / (values.length - 1))
+}
+
+/** Taux annuel équivalent d'une performance `total` obtenue en `days` jours (null sur moins d'un jour). */
+export const annualize = (total, days) => (days >= 1 && total > -1 ? (1 + total) ** (YEAR_DAYS / days) - 1 : null)
+
+/**
+ * Tous les chiffres de la page pour des points de patrimoine (déjà réduits à la période) et des versements.
+ * `riskFree` : taux sans risque annuel (0.02 = 2 %), pour le ratio de Sharpe.
+ * Retourne null s'il y a moins de deux relevés.
+ */
+export function computeReturns(points, flows, { riskFree = 0 } = {}) {
+  if (points.length < 2) return null
+  const start = points[0]
+  const end = points[points.length - 1]
+  const days = daysBetween(start.iso, end.iso)
+  const inPeriod = flows.filter((flow) => flow.iso > start.iso && flow.iso <= end.iso)
+
+  // Sous-périodes : versements, gain et rendement entre deux relevés
+  const steps = []
+  let index = 1
+  let invested = start.value
+  const series = [{ iso: start.iso, key: start.key, value: start.value, invested, growth: 0, drawdown: 0 }]
+  let growth = 1 // performance cumulée (1 = départ)
+  let peak = { growth: 1, iso: start.iso }
+  let maxDrawdown = { depth: 0, peakIso: start.iso, troughIso: start.iso, recoveredIso: null, peakGrowth: 1 }
+  let skipped = 0
+
+  for (; index < points.length; index++) {
+    const a = points[index - 1]
+    const b = points[index]
+    const length = daysBetween(a.iso, b.iso)
+    const inside = inPeriod.filter((flow) => flow.iso > a.iso && flow.iso <= b.iso)
+    const net = inside.reduce((sum, flow) => sum + flow.amount, 0)
+    const weighted = inside.reduce((sum, flow) => sum + (flow.amount * daysBetween(flow.iso, b.iso)) / length, 0)
+    const gain = b.value - a.value - net
+    const base = a.value + weighted
+    // Patrimoine de départ nul ou négatif : pas de rendement mesurable sur cette sous-période (elle est sautée)
+    const rate = base > 0 ? gain / base : null
+    if (rate === null) skipped += 1
+    else growth *= 1 + rate
+    invested += net
+    steps.push({ from: a.iso, to: b.iso, key: b.key, flows: net, gain, rate })
+
+    if (growth > peak.growth) peak = { growth, iso: b.iso }
+    const drawdown = growth / peak.growth - 1
+    if (drawdown < maxDrawdown.depth) {
+      maxDrawdown = { depth: drawdown, peakIso: peak.iso, troughIso: b.iso, recoveredIso: null, peakGrowth: peak.growth }
+    }
+    series.push({ iso: b.iso, key: b.key, value: b.value, invested, growth: growth - 1, drawdown })
+  }
+
+  // Perte maximale effacée : premier relevé après le creux où la performance retrouve son sommet d'avant
+  const { peakGrowth, ...drawdownInfo } = maxDrawdown
+  drawdownInfo.recoveredIso =
+    series.find((point) => point.iso > maxDrawdown.troughIso && point.growth + 1 >= peakGrowth - 1e-12)?.iso ?? null
+
+  const netFlows = inPeriod.reduce((sum, flow) => sum + flow.amount, 0)
+  const inflows = inPeriod.filter((flow) => flow.amount > 0).reduce((sum, flow) => sum + flow.amount, 0)
+  const outflows = inPeriod.filter((flow) => flow.amount < 0).reduce((sum, flow) => sum - flow.amount, 0)
+  const totalInvested = start.value + netFlows
+  const gain = end.value - totalInvested
+  const twr = growth - 1
+  const twrAnnual = annualize(twr, days)
+
+  // IRR : tu places le patrimoine de départ et chaque versement, tu récupères le patrimoine d'arrivée
+  const irr = xirr([
+    { iso: start.iso, amount: -start.value },
+    ...inPeriod.map((flow) => ({ iso: flow.iso, amount: -flow.amount })),
+    { iso: end.iso, amount: end.value },
+  ])
+
+  const rates = steps.filter((step) => step.rate !== null)
+  const meanDays = days / steps.length
+  const volatility = rates.length >= MIN_RETURNS ? stdev(rates.map((step) => step.rate)) * Math.sqrt(YEAR_DAYS / meanDays) : null
+  const sharpe = volatility && twrAnnual !== null ? (twrAnnual - riskFree) / volatility : null
+  const ranked = [...rates].sort((x, y) => x.rate - y.rate)
+
+  return {
+    start,
+    end,
+    days,
+    flowsCount: inPeriod.length,
+    netFlows,
+    inflows,
+    outflows,
+    invested: totalInvested,
+    gain,
+    gainPct: totalInvested > 0 ? gain / totalInvested : null,
+    twr,
+    twrAnnual: days >= YEAR_DAYS - 1 ? twrAnnual : null, // sur moins d'un an, un taux annuel exagère : non affiché
+    irr,
+    maxDrawdown: drawdownInfo,
+    volatility,
+    sharpe,
+    riskFree,
+    best: ranked.length ? ranked[ranked.length - 1] : null,
+    worst: ranked.length ? ranked[0] : null,
+    positiveShare: rates.length ? rates.filter((step) => step.rate > 0).length / rates.length : null,
+    returnsCount: rates.length,
+    skipped,
+    steps,
+    series,
+    years: yearlyReturns(steps),
+  }
+}
+
+/**
+ * Performance de chaque année civile : produit des rendements des sous-périodes qui finissent dans l'année, gain et
+ * versements de l'année. `partial` : l'année n'est pas couverte en entier (première ou dernière année de la période).
+ */
+export function yearlyReturns(steps) {
+  const years = new Map()
+  for (const step of steps) {
+    const year = step.to.slice(0, 4)
+    const entry = years.get(year) ?? { year, growth: 1, gain: 0, flows: 0, measured: 0, from: step.from, to: step.to }
+    if (step.rate !== null) {
+      entry.growth *= 1 + step.rate
+      entry.measured += 1
+    }
+    entry.gain += step.gain
+    entry.flows += step.flows
+    entry.to = step.to
+    years.set(year, entry)
+  }
+  return [...years.values()].map(({ growth, measured, ...entry }) => ({
+    ...entry,
+    rate: measured ? growth - 1 : null,
+    partial: entry.from.slice(0, 4) === entry.year || entry.to.slice(5, 7) !== '12',
+  }))
+}
+
+/** Mois ("2026-03") du premier au dernier point, sans trou : les crans du curseur de la période. */
+export function monthKeys(points) {
+  if (!points.length) return []
+  const index = (key) => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1
+  const keys = []
+  for (let i = index(points[0].key); i <= index(points[points.length - 1].key); i++) {
+    keys.push(`${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`)
+  }
+  return keys
+}

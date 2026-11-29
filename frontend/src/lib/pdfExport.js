@@ -17,6 +17,7 @@ export function sitePages() {
     '/googlesheet',
     '/charts/flow',
     '/charts/snapshot',
+    '/charts/performance',
     '/charts/envelopes',
     '/charts/strategy',
     '/charts/volatility',
