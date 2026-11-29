@@ -129,6 +129,7 @@ overfolio/
 │           ├── preferences.js      # préférences gardées par le navigateur : thème, langue, devise, périodes de Volatility et de Snapshot, réglages de la simulation, brut / net, taux sans risque de Performance, Privacy
 │           ├── amounts.js          # bouton Brut / Net de Charts : montants bruts, nets ou dettes seules
 │           ├── pdfExport.js        # bouton PDF : tout le site en un PDF, une page web = une page PDF
+│           ├── language.js         # langue choisie : navigateur, et profil d'un compte connecté (vue-i18n la suit)
 │           ├── privacy.js          # bouton Privacy : montants masqués (réglage du profil et du navigateur ; le masquage est dans format.js)
 │           ├── portfolioDate.js    # date des positions (table portfolio) affichée dans l'en-tête, à droite du titre
 │           ├── palette.js, chartTheme.js, echartsSetup.js   # couleurs et briques communes des graphiques
@@ -292,9 +293,9 @@ Le port 8000 du backend n'est **pas** exposé sur l'hôte : tout passe par nginx
 5. **Projeter** : rubrique **Simulation**, page Monte Carlo, réglages dans la page (d'autres méthodes arrivent dans le même menu : Backtesting, Stress testing…). **Comparer** : rubrique **Models**, page Classic, les grands portefeuilles modèles et ceux qui ressemblent le plus au tien. **Viser** : page Target, ta répartition cible pour une année et le plan pour l'atteindre.
 6. **Exporter en PDF** : « Tout le site en PDF », dans le menu du compte (bouton tout à droite de l'en-tête). Tout le site, une page web par page PDF, avec tes réglages du moment (voir « Le PDF »).
 7. **Mode clair / sombre** : le site suit le réglage du système ; l'interrupteur « Mode sombre » du menu du compte force l'un ou l'autre, et le choix est gardé par le navigateur (et sur ton compte si tu es connecté).
-8. **Se connecter** (facultatif) : bouton **Connexion** tout à droite de l'en-tête, puis « Se connecter avec Google ». Tes couleurs, ton mode clair / sombre, ta devise et Privacy sont alors enregistrés sur ton compte et retrouvés sur tous tes appareils (voir « Connexion avec Google »).
+8. **Se connecter** (facultatif) : bouton **Connexion** tout à droite de l'en-tête, puis « Se connecter avec Google ». Tes couleurs, ton mode clair / sombre, ta devise, ta langue et Privacy sont alors enregistrés sur ton compte et retrouvés sur tous tes appareils (voir « Connexion avec Google »).
 9. **Devise** : la ligne « Devise » du menu du compte choisit la devise des pages Charts et Simulation : l'euro par défaut, ou une des devises de la BCE. Les montants sont convertis au taux du jour de chaque relevé ; la page GoogleSheet reste en euros. Le choix est gardé par le navigateur, et sur ton compte si tu es connecté (voir « Devise d'affichage »).
-10. **Langue** : français, anglais ou thaï, avec la ligne « Langue » du menu du compte. Au premier passage, le site prend la langue du navigateur si elle est proposée, sinon le français ; le choix est gardé par le navigateur. Tout le site suit la langue : textes, graphiques, messages d'erreur, nombres et dates (voir « Langues »).
+10. **Langue** : français, anglais ou thaï, avec la ligne « Langue » du menu du compte. Au premier passage, le site prend la langue du navigateur si elle est proposée, sinon le français ; le choix est gardé par le navigateur, et sur ton compte si tu es connecté. Tout le site suit la langue : textes, graphiques, messages d'erreur, nombres et dates (voir « Langues »).
 
 ### Créer un compte administrateur
 
@@ -533,7 +534,7 @@ La base n'est **jamais mise à jour automatiquement**. Pour une mise à jour ré
 | POST | `/api/data/sync/` | Relit tous les onglets de la liste et met la base à jour. Un onglet en erreur garde ses anciennes données s'il vient du même document. Les tables d'un **autre document** (feuille changée sur la page GoogleSheet), ou d'origine inconnue et non relues, sont retirées et listées dans `removed`. 502 si aucun onglet n'a pu être enregistré. Rien n'est retiré si le document ne s'ouvre pas. `fx` : taux BCE mis à jour et devises recalculées (`rates_latest`, `error` : `fx_unreachable` ou `fx_invalid`, `tables`) |
 | POST | `/api/data/<onglet>/sync/` | Relit l'onglet dans Google Sheets et met la base à jour |
 | GET, PUT, DELETE | `/api/sheet-config/` | Paramètres d'accès au Google Sheet, avec le mode en vigueur (`mode` : `public_link`, `service_account` ou `none`) et le compte de service à proposer en mode 2 (`account` : `source` `page`/`env`, `values` sans la clé, `private_key_set`). `PUT` avec `clear_credentials: true` retire le compte de service (voir « Paramètres saisis sur la page GoogleSheet ») |
-| GET, PUT | `/api/profile/` | Profil gardé en base : celui du compte connecté, sinon celui du site. `GET` : `{ asset_colors: { type: "#rrggbb" }, theme, chart_currencies, display_currency, volatility_months, performance_days, model_target, privacy, updated_at }`. `PUT {"asset_colors": {"crypto": "#f9ab00"}}` : remplace les couleurs choisies (`{}` = couleurs par défaut ; mêmes règles que la route ci-dessous, 400 `invalid_asset_colors`). `PUT {"theme": "dark"}` : mode clair / sombre (`light`, `dark`, ou `""` pour suivre le système ; 400 `invalid_theme` sinon). `PUT {"chart_currencies": ["EUR", "THB"]}` : devises de « Patrimoine par devise » (codes ISO, `[]` = toutes ; 400 `invalid_currencies`). `PUT {"display_currency": "THB"}` : devise d'affichage de Charts et Simulation (`""` = euro ; 400 `invalid_currency`). `PUT {"volatility_months": [1, 3, 6]}` : périodes de Volatility en mois (1 à 240, 12 au plus, `[]` = 1, 3 et 12 ; 400 `invalid_volatility_months`). `PUT {"performance_days": [30, 90]}` : périodes de « Variation des prix par sous-type » de Snapshot, en jours (1 à 3650, 8 au plus, `[]` = 30, 90 et 365 ; 400 `invalid_performance_days`). `PUT {"model_target": {"year": 2040, "basis": "types", "types": {"public equity": 60}, "classes": {}, "monthly": null}}` : cible de Models > Target (année 2000 à 2200, `basis` `types` ou `classes`, pourcentages de 0 à 100, 60 lignes au plus, versement mensuel positif ou `null` ; `{}` l'efface ; 400 `invalid_model_target`). `PUT {"privacy": true}` : montants masqués (booléen ; 400 `invalid_privacy`). Seul ce qui est envoyé change |
+| GET, PUT | `/api/profile/` | Profil gardé en base : celui du compte connecté, sinon celui du site. `GET` : `{ asset_colors: { type: "#rrggbb" }, theme, chart_currencies, display_currency, volatility_months, performance_days, model_target, privacy, language, updated_at }`. `PUT {"asset_colors": {"crypto": "#f9ab00"}}` : remplace les couleurs choisies (`{}` = couleurs par défaut ; mêmes règles que la route ci-dessous, 400 `invalid_asset_colors`). `PUT {"theme": "dark"}` : mode clair / sombre (`light`, `dark`, ou `""` pour suivre le système ; 400 `invalid_theme` sinon). `PUT {"chart_currencies": ["EUR", "THB"]}` : devises de « Patrimoine par devise » (codes ISO, `[]` = toutes ; 400 `invalid_currencies`). `PUT {"display_currency": "THB"}` : devise d'affichage de Charts et Simulation (`""` = euro ; 400 `invalid_currency`). `PUT {"volatility_months": [1, 3, 6]}` : périodes de Volatility en mois (1 à 240, 12 au plus, `[]` = 1, 3 et 12 ; 400 `invalid_volatility_months`). `PUT {"performance_days": [30, 90]}` : périodes de « Variation des prix par sous-type » de Snapshot, en jours (1 à 3650, 8 au plus, `[]` = 30, 90 et 365 ; 400 `invalid_performance_days`). `PUT {"model_target": {"year": 2040, "basis": "types", "types": {"public equity": 60}, "classes": {}, "monthly": null}}` : cible de Models > Target (année 2000 à 2200, `basis` `types` ou `classes`, pourcentages de 0 à 100, 60 lignes au plus, versement mensuel positif ou `null` ; `{}` l'efface ; 400 `invalid_model_target`). `PUT {"privacy": true}` : montants masqués (booléen ; 400 `invalid_privacy`). `PUT {"language": "en"}` : langue du site (`fr`, `en`, `th`, ou `""` pour celle du navigateur ; 400 `invalid_language`). Seul ce qui est envoyé change |
 | GET | `/api/auth/google/start/?next=/page` | Navigation (pas d'appel JSON) : part se connecter chez Google, puis revient sur `next` (une page du site seulement). Sans réglages Google : retour sur `/newpage?error=google_not_configured` |
 | GET | `/api/auth/google/callback/` | Retour de Google (adresse déclarée dans Google Cloud) : vérifie `state`, échange le code (PKCE), vérifie le jeton d'identité, ouvre la session. Échec : `/newpage?error=` `google_denied`, `google_state_invalid`, `google_token_failed`, `google_token_invalid`, `google_email_unverified`, `account_disabled` (compte désactivé dans l'admin) |
 | GET | `/api/auth/google/drive/start/?next=/googlesheet` | Navigation, compte connecté : autorise l'accès aux feuilles choisies (`drive.file`, accès hors ligne, autorisation progressive). Retour sur `next` avec `?google=connected`, ou `?google_error=` `google_drive_not_configured`, `google_account_mismatch` (autre compte choisi chez Google), `google_drive_denied` (case décochée), `google_token_failed`… |
@@ -1111,7 +1112,7 @@ La page `/models/target` sert à viser une répartition pour une année donnée 
 
 ### Réglages du profil
 
-Huit réglages sont gardés sur le profil en base. Tous passent par `createProfileSetting` (`lib/profileSetting.js`), avec un seul comportement :
+Neuf réglages sont gardés sur le profil en base. Tous passent par `createProfileSetting` (`lib/profileSetting.js`), avec un seul comportement :
 
 - **Affichage :** le choix s'affiche tout de suite.
 - **Enregistrement :** les envois à `PUT /api/profile/` partent un par un, dans l'ordre ; un choix remplacé avant son envoi n'est pas envoyé.
@@ -1128,10 +1129,11 @@ Huit réglages sont gardés sur le profil en base. Tous passent par `createProfi
 | Mode clair / sombre | `composables/useTheme.js` | navigateur ; profil aussi pour un compte connecté | suivre le système |
 | Devise d'affichage | `lib/displayCurrency.js` | navigateur ; profil aussi pour un compte connecté | EUR |
 | Privacy (montants masqués) | `lib/privacy.js` | navigateur ; profil aussi pour un compte connecté | montants visibles |
+| Langue | `lib/language.js` | navigateur ; profil aussi pour un compte connecté | celle du navigateur, sinon le français |
 | Périodes de Volatility | `lib/volatilityWindows.js` (`lib/windows.js`) | navigateur ; profil aussi pour un compte connecté | 1, 3 et 12 mois |
 | Périodes de Snapshot | `lib/performanceWindows.js` (`lib/windows.js`) | navigateur ; profil aussi pour un compte connecté | 30, 90 et 365 jours |
 
-**Première connexion.** À la création d'un compte, le serveur recopie le profil du site : couleurs, mode et devises du graphique (`Profile.copy_site_profile`). Ensuite, chaque réglage gardé aussi par le navigateur, encore vide sur le nouveau profil, y reprend le choix de ce navigateur. Cela vaut pour le mode, la devise d'affichage, Privacy et les périodes.
+**Première connexion.** À la création d'un compte, le serveur recopie le profil du site : couleurs, mode et devises du graphique (`Profile.copy_site_profile`). Ensuite, chaque réglage gardé aussi par le navigateur, encore vide sur le nouveau profil, y reprend le choix de ce navigateur. Cela vaut pour le mode, la devise d'affichage, la langue, Privacy et les périodes.
 
 **Anciennes couleurs.** Les couleurs gardées autrefois par le navigateur sont recopiées une fois sur un profil qui n'en a pas, puis effacées du navigateur.
 
@@ -1197,7 +1199,7 @@ Le site est proposé en **français** (langue par défaut et de secours), **angl
    (liste des langues, langue de départ)              (mêmes clés, un texte chacune)
                      └─────────────────┬───────────────────┘
                                        ▼
-                     vue-i18n : langue active (mémorisée, lib/preferences.js)
+          vue-i18n : langue active (lib/language.js : navigateur, profil du compte)
       ┌──────────────────┬─────────────┴──────┬──────────────────────┐
       ▼                  ▼                    ▼                      ▼
 composants Vue      routeur              lib/format.js          LanguageSelect.vue
@@ -1207,7 +1209,8 @@ t('nav.charts')     titre de l'onglet    nombres et dates       (menu de l'en-t�
 
 | Où | Quoi |
 |---|---|
-| `frontend/src/i18n/index.js` | `LANGUAGES` : code, nom dans la langue elle-même, réglage des nombres et dates (`intl`). Le thaï impose le calendrier grégorien (sinon 2026 s'écrirait 2569). Langue de départ : choix enregistré, sinon celle du navigateur, sinon le français |
+| `frontend/src/i18n/index.js` | `LANGUAGES` : code, nom dans la langue elle-même, réglage des nombres et dates (`intl`). Le thaï impose le calendrier grégorien (sinon 2026 s'écrirait 2569). Langue de départ : choix enregistré par le navigateur, sinon celle du navigateur, sinon le français |
+| `frontend/src/lib/language.js` | Langue choisie dans le menu du compte (`languageSetting`) : gardée par le navigateur (préférence `locale`) et, pour un compte connecté, sur son profil (`language`) ; `''` = langue du navigateur. La langue active de vue-i18n la suit |
 | `frontend/src/i18n/fr.json`, `en.json`, `th.json` | Les textes, rangés par rubrique (`nav`, `footer`, `chartsMenu`, `pages`…). Un texte avec une valeur : `"legal": "© {year} Overfolio…"`, appelé par `t('footer.legal', { year })` |
 | `frontend/src/lib/format.js` | Montants, pourcentages et dates dans la langue active. Le « 1er » du mois et l'écriture « 12,5 k€ » ne s'appliquent qu'en français |
 | `frontend/src/App.vue` | Au changement de langue, la page est réaffichée (`<router-view :key="locale">`) pour que tout soit refait dans la nouvelle langue |
@@ -1275,6 +1278,7 @@ cd frontend && npm run test:watch # relance à chaque modification
 | `aggregate.test.js` | `lib/aggregate.js` | Montant vide ou illisible compté pour 0, colonnes cherchées sous leur nom canonique, message des colonnes manquantes, groupes négatifs écartés |
 | `dates.test.js` | `lib/dates.js` | Dates ISO, numéros de série Google Sheets (page GoogleSheet), dates impossibles |
 | `returns.test.js` | `lib/returns.js` | Page Performance : patrimoine net de `history` (objectifs écartés, dernier relevé du mois, positions actuelles à leur date), versements de `inout`, mensualité de prêt (intérêts = coût), début de période, XIRR, TWR indépendant des versements, Dietz modifiée, perte maximale et retour au sommet, volatilité et Sharpe à partir de 6 rendements, années incomplètes |
+| `language.test.js` | `lib/language.js` | Langue du profil d'un compte connecté appliquée, vide = langue du navigateur, profil du site ignoré pour un visiteur, langue inconnue refusée |
 | `privacy.test.js` | `lib/privacy.js`, `lib/format.js` | Bouton Privacy : montants et axes masqués (symbole gardé, signe retiré, zéro visible), pourcentages et données fictives intacts, retour aux montants ; profil d'un compte connecté suivi, pas celui du site pour un visiteur |
 | `snapshot.test.js` | `lib/snapshot.js` | Page Snapshot en brut et en net : totaux, parts, dettes, détail par type, variations sur l'année, le mois et 24 h, `history` absente |
 | `target.test.js` | `lib/target.js` | Plan « versements puis ventes » de Models > Target : cible déjà atteinte, versements suffisants, ventes la dernière année ; bases types et classes |

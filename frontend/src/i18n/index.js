@@ -5,6 +5,7 @@
 // - Composants : `const { t } = useI18n()` puis `{{ t('nav.charts') }}`. Hors composant (lib/, routeur) : `t()` ci-dessous.
 // - Nombres et dates : lib/format.js, qui suit la langue active (intlLocale).
 // - Pour ajouter une langue : une entrée dans LANGUAGES et un fichier <code>.json avec toutes les clés.
+// - Choix de la langue : lib/language.js (navigateur pour un visiteur, profil pour un compte connecté).
 
 import { watch } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -28,10 +29,8 @@ export const DEFAULT_LOCALE = 'fr'
 
 const known = (code) => LANGUAGES.some((language) => language.code === code)
 
-/** Choix enregistré, sinon première langue du navigateur proposée par le site, sinon le français. */
-function startingLocale() {
-  const saved = readPreference('locale')
-  if (known(saved)) return saved
+/** Première langue du navigateur proposée par le site, sinon le français. */
+export function browserLocale() {
   const browser = typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language]
   for (const tag of browser) {
     const code = String(tag).toLowerCase().split('-')[0]
@@ -39,6 +38,15 @@ function startingLocale() {
   }
   return DEFAULT_LOCALE
 }
+
+/** Choix enregistré par ce navigateur, sinon la langue du navigateur (au démarrage, avant le profil). */
+function startingLocale() {
+  const saved = readPreference('locale')
+  return known(saved) ? saved : browserLocale()
+}
+
+/** Code de langue proposé par le site ? */
+export const isLanguage = (code) => known(code)
 
 // Pluriel « un | plusieurs » : t('cle', { count }, count). En français 0 et 1 sont au singulier ;
 // en anglais seul 1 l'est ; le thaï n'a qu'une forme (même texte des deux côtés du « | »).
@@ -78,7 +86,10 @@ export function onLocaleChange(callback) {
   return watch(locale, callback)
 }
 
-/** Change de langue et s'en souvient. */
+/**
+ * Change de langue et s'en souvient dans le navigateur (tests, démarrage). Le menu du compte passe par setLanguage de
+ * lib/language.js, qui enregistre aussi le choix sur le profil d'un compte connecté.
+ */
 export function setLocale(code) {
   if (!known(code)) return
   locale.value = code

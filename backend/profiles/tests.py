@@ -181,3 +181,24 @@ class PrivacyTests(TestCase):
         for value in ("on", 1, None):
             response = self.put({"privacy": value})
             self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_privacy"), value)
+
+
+class LanguageTests(TestCase):
+    """Langue du menu du compte : PUT /api/profile/ {"language": "en"}."""
+
+    url = "/api/profile/"
+
+    def put(self, body):
+        return self.client.put(self.url, json.dumps(body), content_type="application/json")
+
+    def test_language_is_saved_without_touching_theme(self):
+        self.assertEqual(self.client.get(self.url).json()["language"], "")
+        self.put({"theme": "dark"})
+        body = self.put({"language": "th"}).json()
+        self.assertEqual((body["language"], body["theme"]), ("th", "dark"))
+        self.assertEqual(self.put({"language": ""}).json()["language"], "")
+
+    def test_invalid_language(self):
+        for value in ("de", "FR", None, 1):
+            response = self.put({"language": value})
+            self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_language"), value)
