@@ -19,8 +19,13 @@ if not SECRET_KEY:
 SECRET_KEY_FALLBACKS = [key.strip() for key in os.getenv('SECRET_KEY_FALLBACKS', '').split(',') if key.strip()]
 
 # SECURITY WARNING: don't run with debug turned on in production!
-# Lu dans le .env (DEBUG=False en production : une page d'erreur de debug montre des valeurs internes)
-DEBUG = os.getenv('DEBUG', 'True').strip().lower() in ('1', 'true', 'yes', 'on')
+# Lu dans le .env, désactivé si absent : une page d'erreur de debug montre des valeurs internes.
+# DEBUG=True seulement sur ton PC ; docker-compose.prod.yml le force à False.
+DEBUG = os.getenv('DEBUG', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
+
+# Admin Django (/admin/) : coupé sauf ADMIN_ENABLED=True. En ligne, le laisser coupé : il a sa propre connexion
+# par mot de passe, en dehors de la connexion Google et de ALLOWED_EMAILS.
+ADMIN_ENABLED = os.getenv('ADMIN_ENABLED', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
 
 USE_X_FORWARDED_HOST = True
 # nginx transmet X-Forwarded-Proto : derrière HTTPS, Django sait que la requête est sécurisée

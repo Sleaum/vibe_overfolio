@@ -152,7 +152,8 @@ overfolio/
 │   └── default.conf
 ├── .env                            # secrets, NE PAS COMMITER
 ├── .gitignore                      # exclut .env, clés SSH et fichiers de compte de service
-├── docker-compose.yml
+├── docker-compose.yml              # les services (développement et base de la production)
+├── docker-compose.prod.yml         # production : code de l'image, DEBUG et admin coupés, redémarrage automatique
 ├── init.sh
 ├── CLAUDE.md                       # consignes pour Claude : façon de travailler, couleurs, fonctions à venir
 └── README.md
@@ -204,6 +205,9 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 
 | Variable | Défaut | Rôle |
 |---|---|---|
+| `DEBUG` | `False` | `True` seulement sur ton PC : pages d'erreur détaillées. Absente : désactivé. `docker-compose.prod.yml` la force à `False` |
+| `ADMIN_ENABLED` | `False` | `True` : ouvre l'admin Django (`/admin/`). Coupé par défaut, et toujours en production : sa connexion par mot de passe ne passe pas par Google ni par `ALLOWED_EMAILS` |
+| `COMPOSE_FILE` | vide | Lu par Docker Compose. `docker-compose.yml:docker-compose.prod.yml` sur le serveur : chaque `docker compose …` et `./init.sh` prennent alors les réglages de production (voir « Production ») |
 | `GOOGLE_SHEET_ID` | vide | Feuille du site, lue par son lien : identifiant du document (partie de l'URL entre `/d/` et `/edit`) ou adresse complète. La feuille doit être partagée « Tous les utilisateurs disposant du lien » |
 | `SHEET_SYNC_TABS` | `portfolio,inout,stock,budget,history` | Onglets recopiés en base (modifiables sur la page GoogleSheet, au-dessus de Tout actualiser) |
 | `SYNC_COOLDOWN_SECONDS` | `10` | Délai minimal entre deux synchronisations d'une même table |
@@ -264,6 +268,28 @@ Après une reconstruction, si `/api/...` répond `502`, redémarre nginx : `dock
 docker compose up --build -d
 ```
 
+### Production
+
+`docker-compose.prod.yml` complète `docker-compose.yml` pour un serveur :
+
+- le backend tourne sur le code de son **image**, sans le dossier `backend/` du PC monté dedans ; une mise à jour du code demande donc `docker compose up -d --build` ;
+- `DEBUG=False` et `ADMIN_ENABLED=False` sont **forcés**, quel que soit le `.env` ;
+- chaque service redémarre seul après un plantage ou un redémarrage de la machine (`restart: unless-stopped`).
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+Plus simple : `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` dans le `.env` du serveur, puis `docker compose up -d --build` ou `./init.sh` comme d'habitude. Il faut Docker Compose 2.24 ou plus (`docker compose version`), pour `!override`.
+
+nginx ajoute à chaque réponse les en-têtes de sécurité :
+- `X-Content-Type-Options: nosniff` ;
+- `X-Frame-Options: DENY` : le site ne peut pas être affiché dans le cadre d'un autre site ;
+- `Referrer-Policy: strict-origin-when-cross-origin` : un autre site ne reçoit que l'origine, ce qui suffit à la clé du Picker ;
+- `Permissions-Policy` : caméra, micro, position et paiement coupés.
+
+HSTS (HTTPS obligatoire) est posé par le serveur HTTPS.
+
 ### Accès
 
 | URL | Contenu |
@@ -274,7 +300,7 @@ docker compose up --build -d
 | http://localhost/simulation | Rubrique Simulation (lien de l'en-tête). Menu à gauche : Monte Carlo (`/simulation`, simulation du patrimoine net), puis sept méthodes marquées « bientôt » : Backtesting (`/simulation/backtesting`), Stress testing (`/simulation/stress-testing`), Scenarios (`/simulation/scenarios`), Parametric (`/simulation/parametric`), Bootstrap (`/simulation/bootstrap`), Regimes (`/simulation/regimes`) et Macro factors (`/simulation/macro-factors`) |
 | http://localhost/models | Rubrique Models (lien de l'en-tête). Menu à gauche : Target (`/models/target` : ta répartition cible et le plan pour l'atteindre) et Classic (`/models` : portefeuilles modèles, ressemblance avec ton patrimoine, réplication en France) |
 | http://localhost/newpage | Connexion avec un compte Google (bouton « Connexion » tout à droite de l'en-tête, puis « Se connecter avec Google ») |
-| http://localhost/admin/ | Admin Django |
+| http://localhost/admin/ | Admin Django, avec `ADMIN_ENABLED=True` dans `.env` seulement (sinon 404) |
 
 Le port 8000 du backend n'est **pas** exposé sur l'hôte : tout passe par nginx.
 
@@ -293,9 +319,13 @@ Le port 8000 du backend n'est **pas** exposé sur l'hôte : tout passe par nginx
 
 ### Créer un compte administrateur
 
+L'admin Django (`/admin/`) est coupé par défaut. Pour t'en servir sur ton PC : `ADMIN_ENABLED=True` dans `.env`, `docker compose up -d --force-recreate backend`, puis :
+
 ```bash
 docker compose exec backend python manage.py createsuperuser
 ```
+
+En production, il reste coupé (`docker-compose.prod.yml`). Désactiver un compte ou retirer une adresse se fait par `ALLOWED_EMAILS`.
 
 ## Google Sheets
 
@@ -1383,7 +1413,7 @@ cd frontend && npm audit && npm outdated
 - Les images Docker n'emportent aucun secret : `backend/.dockerignore` et `frontend/.dockerignore` excluent `.env`, les clés et les fichiers de compte de service du contexte de build (les variables arrivent par `env_file` de `docker-compose.yml`). Le frontend exclut aussi `node_modules` et `dist` : `npm ci` installe les dépendances dans l'image.
 - Les jetons du mode compte Google gardés en base sont chiffrés : voir « Chiffrement des secrets » ci-dessous.
 - Le mode « lien public » exige une feuille lisible par quiconque a son lien : elle contient l'intégralité du patrimoine. Pour une feuille privée, utilise le mode compte Google.
-- Passer à `DEBUG=False` (lu dans `.env`) et restreindre `ALLOWED_HOSTS` en production : en mode debug, une page d'erreur montre des valeurs internes.
+- `DEBUG` est désactivé sans `DEBUG=True` dans `.env`, et forcé à `False` par `docker-compose.prod.yml` : en mode debug, une page d'erreur montre des valeurs internes. Restreindre aussi `ALLOWED_HOSTS` au nom du site. L'admin Django est coupé sauf `ADMIN_ENABLED=True`, et toujours en production.
 - Paquets du backend : toutes les versions sont fixées dans `backend/requirements.txt` (Django 5.2, version à support long jusqu'en avril 2028). Vérifier régulièrement les failles connues avec `pip-audit` (voir « Commandes utiles »), puis monter les versions et reconstruire l'image (`./init.sh`).
 - Paquets du frontend : les versions installées sont celles de `frontend/package-lock.json` (l'image les installe avec `npm ci`). Vérifier avec `npm audit` ; `npm audit fix` corrige ce qui ne demande pas de changer de version majeure. Après une mise à jour, refaire `npm run build` et tester le bouton PDF et quelques graphiques.
 - L'API est réservée aux comptes connectés dont l'adresse figure dans `ALLOWED_EMAILS` (`core/access.py`) ; vide, personne n'entre. Les tests coupent cette règle (`API_LOGIN_REQUIRED`, jamais lu dans le `.env`) seulement dans `core/test_runner.py`.
