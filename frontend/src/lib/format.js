@@ -36,6 +36,7 @@ const numericDate = () => date('numeric', { day: '2-digit', month: '2-digit', ye
 const dayMonth = () => date('dayMonth', { day: 'numeric', month: 'short' })
 const monthYear = () => date('monthYear', { month: 'short', year: 'numeric' })
 const monthYearTiny = () => date('monthYearTiny', { month: 'short', year: '2-digit' })
+const monthShort = () => date('monthShort', { month: 'short' })
 // Heure du navigateur (pas UTC) : c'est l'heure de la synchronisation
 const dateAndTime = () => intl(Intl.DateTimeFormat, 'dateAndTime', { dateStyle: 'long', timeStyle: 'short' })
 
@@ -168,6 +169,7 @@ export const formatDateNumeric = withDate(numericDate) // 14/11/2026
 export const formatDayMonth = withDate(dayMonth)      // 14 nov.
 export const formatMonthYear = withDate(monthYear)    // nov. 2026
 export const formatMonthYearTiny = withDate(monthYearTiny) // nov. 26
+export const formatMonthShort = withDate(monthShort) // nov.
 
 /** "AAAA-MM" -> "nov. 2026". */
 export function formatMonthKey(key) {

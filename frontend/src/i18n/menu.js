@@ -23,6 +23,7 @@ export const MENU_NAMES = {
   // Menu de la rubrique Charts (GraphiquesLayout.vue, lib/charts/index.js)
   flow: 'Flow',
   snapshot: 'Snapshot',
+  performance: 'Performance',
   envelopes: 'Envelopes',
   strategy: 'Strategy',
   volatility: 'Volatility',

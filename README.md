@@ -77,10 +77,11 @@ overfolio/
 │       ├── views/                  # une page par route
 │       │   ├── HeroSection.vue     #   /                   présentation et vente
 │       │   ├── SourcePage.vue      #   /googlesheet        onglets de la base, bouton Tout actualiser
-│       │   ├── GraphiquesLayout.vue #  /charts             bouton Brut / Net, menu à gauche (6 entrées), couleurs des actifs, page choisie à droite
+│       │   ├── GraphiquesLayout.vue #  /charts             bouton Brut / Net, menu à gauche (7 entrées), couleurs des actifs, page choisie à droite
 │       │   ├── GraphiquePage.vue   #   /charts/<nom>       un graphique
 │       │   ├── PortfolioFlowPage.vue #  /charts/flow       l'historique mois par mois
 │       │   ├── SnapshotPage.vue    #   /charts/snapshot    le patrimoine d'aujourd'hui (montants convertis en euros signalés)
+│       │   ├── PerformancePage.vue #   /charts/performance ce que tes placements ont rapporté, versements mis à part (TWR, IRR, risque)
 │       │   ├── StrategyPage.vue    #   /charts/strategy    les actions : carte du monde, puis anneaux à deux niveaux
 │       │   ├── EnvelopesPage.vue   #   /charts/envelopes   les enveloppes de placement (CTO, PEA, PER, PEE)
 │       │   ├── VolatilityPage.vue  #   /charts/volatility  variation du prix de chaque placement
@@ -106,7 +107,7 @@ overfolio/
 │       │   ├── ui/                 # AppButton, SegmentedControl, ThemeToggle (clair / sombre), LanguageSelect (langue), CurrencySelect (devise d'affichage), MonthRangeSlider (mois de début et de fin)
 │       │   ├── landing/            # sections de la page de présentation
 │       │   ├── models/             # page Models : MiniPie (petit camembert SVG de la comparaison), PortfolioIcon (dessin de chaque portefeuille)
-│       │   └── charts/             # AssetColorSettings, CurrencyPicker (devises de « Patrimoine par devise » : en haut de Flow, au-dessus du graphique sur sa page), WindowsPicker (pastilles de périodes : Volatility, Snapshot), BaseChart, ChartView, ChartCard, ChartGroup, DataTableView, TableSyncLabel (pied d'un graphique : date de synchronisation, cellules illisibles), ShareBars, StrategyCard, WorldMapCard
+│       │   └── charts/             # AssetColorSettings, CurrencyPicker (devises de « Patrimoine par devise » : en haut de Flow, au-dessus du graphique sur sa page), WindowsPicker (pastilles de périodes : Volatility, Snapshot), BaseChart, ChartView, ChartCard, ChartGroup, ChartPanel (carte d'un graphique déjà calculé par sa page : Performance), DataTableView, TableSyncLabel (pied d'un graphique : date de synchronisation, cellules illisibles), ShareBars, StrategyCard, WorldMapCard
 │       ├── i18n/                   # langues : index.js (liste, langue de départ), fr.json, en.json, th.json (textes),
 │       │                           #   menu.js (noms des menus, toujours en anglais)
 │       ├── composables/            # useTable (charge une table), usePageModel (tables d'une page, modèle et état), useTheme (clair / sombre), useLocale (langue), useReducedMotion
@@ -124,7 +125,7 @@ overfolio/
 │           ├── types.js            # types partagés en JSDoc (Table, Row, TooltipRow), vérifiés au build, sans code
 │           ├── theme.js            # SOURCE UNIQUE des couleurs (clair et sombre)
 │           ├── countries.js        # pays de la carte du monde (Strategy) : écritures de la colonne Area, centres
-│           ├── preferences.js      # préférences gardées par le navigateur : thème, langue, devise, périodes de Volatility et de Snapshot, réglages de la simulation, brut / net
+│           ├── preferences.js      # préférences gardées par le navigateur : thème, langue, devise, périodes de Volatility et de Snapshot, réglages de la simulation, brut / net, taux sans risque de Performance
 │           ├── amounts.js          # bouton Brut / Net de Charts : montants bruts, nets ou dettes seules
 │           ├── pdfExport.js        # bouton PDF : tout le site en un PDF, une page web = une page PDF
 │           ├── portfolioDate.js    # date des positions (table portfolio) affichée dans l'en-tête, à droite du titre
@@ -133,12 +134,13 @@ overfolio/
 │           ├── simulation.js, simulation.worker.js         # calculs de Simulation > Monte Carlo
 │           ├── simulationMenu.js   # menu de la rubrique Simulation : méthodes, adresses, prêtes ou « bientôt »
 │           ├── snapshot.js         # calculs de la page Snapshot
+│           ├── returns.js          # calculs de la page Performance : patrimoine net, versements, TWR, IRR, perte maximale, volatilité, Sharpe
 │           ├── strategy.js         # calculs de la page Strategy
 │           ├── models.js           # Models > Classic : portefeuilles, répartitions, couleurs, comparaison avec ton patrimoine
 │           ├── target.js           # Models > Target : catégories, répartition actuelle, plan « versements puis ventes »
 │           ├── modelTarget.js      # Models > Target : ta cible, chargée et enregistrée sur le profil
 │           ├── sample.js           # données FICTIVES de la page de présentation
-│           └── charts/             # une spécification par graphique, index.js (liste et cartes) ; aides : sunburst, worldMap, assetDonut, evolution
+│           └── charts/             # une spécification par graphique, index.js (liste et cartes) ; aides : sunburst, worldMap, assetDonut, evolution ; returns.js : graphiques de Performance
 ├── nginx/
 │   └── default.conf
 ├── .env                            # secrets, NE PAS COMMITER
@@ -283,7 +285,7 @@ Le port 8000 du backend n'est **pas** exposé sur l'hôte : tout passe par nginx
 
 1. **Brancher le Google Sheet** : page GoogleSheet (`/googlesheet`), bloc « Connexion à Google Sheets » (ou `.env`, voir « Google Sheets »).
 2. **Copier les données en base** : bouton **Tout actualiser** de la même page (ou `./init.sh --sync`). Les graphiques lisent la base, pas le Google Sheet : sans cette étape, ils restent vides. Recommencer après chaque mise à jour de la feuille, ou automatiser (« Synchronisation automatique »).
-3. **Lire les graphiques** : rubrique **Charts**, menu à gauche (Flow, Snapshot, Envelopes, Strategy, Volatility, Budget). Chaque graphique a une vue Tableau et une page d'explication (source des chiffres).
+3. **Lire les graphiques** : rubrique **Charts**, menu à gauche (Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget). Chaque graphique a une vue Tableau et une page d'explication (source des chiffres).
 4. **Brut ou net** : le bouton **Brut / Net** en haut du menu de Charts (et du menu de Models) choisit les montants de Flow, Snapshot, Envelopes et Models : tes actifs seuls, ou actifs moins dettes (voir « Brut ou net »).
 5. **Projeter** : rubrique **Simulation**, page Monte Carlo, réglages dans la page (d'autres méthodes arrivent dans le même menu : Backtesting, Stress testing…). **Comparer** : rubrique **Models**, page Classic, les grands portefeuilles modèles et ceux qui ressemblent le plus au tien. **Viser** : page Target, ta répartition cible pour une année et le plan pour l'atteindre.
 6. **Exporter en PDF** : bouton **PDF** de l'en-tête. Tout le site, une page web par page PDF, avec tes réglages du moment (voir « Le PDF »).
@@ -800,9 +802,10 @@ Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-cl
 |---|---|---|
 | `/` | `views/HeroSection.vue` et `components/landing/` | Présentation : promesse, aperçu, avantages, étapes, questions fréquentes |
 | `/googlesheet` | `views/SourcePage.vue` | Connexion (`SheetSettings.vue`), onglets à synchroniser (`SyncTabs.vue`), menu des onglets, tableau (en-tête fixe, recherche, 50 lignes par page), bouton Tout actualiser. `/googlesheet?onglet=budget` ouvre un onglet précis |
-| `/charts` | `views/GraphiquesLayout.vue` | Mise en page de la rubrique : en haut à gauche le bouton Brut / Net (`lib/amounts.js`), puis le menu en colonne (liste `MENU` de `lib/charts/index.js` : Flow, Snapshot, Envelopes, Strategy, Volatility, Budget), puis « Couleurs des actifs » (`components/charts/AssetColorSettings.vue`, voir « Couleurs des graphiques »), page choisie à droite. `/charts` ouvre Flow. Les six pages et `/charts/<nom>` s'affichent dans cette mise en page ; sur mobile, le menu devient une rangée d'onglets. Menu, onglets et largeurs : `components/SectionLayout.vue`, commun aux rubriques Charts, Models et Simulation (voir « Rubriques à menu ») |
+| `/charts` | `views/GraphiquesLayout.vue` | Mise en page de la rubrique : en haut à gauche le bouton Brut / Net (`lib/amounts.js`), puis le menu en colonne (liste `MENU` de `lib/charts/index.js` : Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget), puis « Couleurs des actifs » (`components/charts/AssetColorSettings.vue`, voir « Couleurs des graphiques »), page choisie à droite. `/charts` ouvre Flow. Les sept pages et `/charts/<nom>` s'affichent dans cette mise en page ; sur mobile, le menu devient une rangée d'onglets. Menu, onglets et largeurs : `components/SectionLayout.vue`, commun aux rubriques Charts, Models et Simulation (voir « Rubriques à menu ») |
 | `/charts/<nom>` | `views/GraphiquePage.vue` et `components/charts/ChartView.vue` | Un graphique : titre, date des données, explication, source des chiffres, vue tableau. `budget` ou l'un des graphiques de Flow, Envelopes ou Volatility (leur fil d'Ariane passe par leur page) |
 | `/charts/flow` | `views/PortfolioFlowPage.vue` et `components/charts/ChartGroup.vue` | L'historique mois par mois : les graphiques de Flow sur une seule page (« Tes dettes » en plus en mode Brut), avec, sous le titre, les réglages de toute la page : les devises de « Patrimoine par devise », puis la période. Choix d'année (`?annee=2026`), qui remplace les pages 2024, 2025 et 2026 de l'ancien rapport, et curseur des mois de début et de fin (`?de=2026-03&a=2026-09`, `components/ui/MonthRangeSlider.vue`), dans l'année choisie ou sur toute la période. Le curseur s'applique à tous les graphiques sauf « Patrimoine et tendance » (`allMonths` dans sa spécification), qui garde toute l'année ou toute la période. Changer d'année remet les mois à toute l'année ; la variation du premier mois affiché n'est pas calculée, faute de mois précédent dans la période |
+| `/charts/performance` | `views/PerformancePage.vue`, `lib/returns.js`, `lib/charts/returns.js` et `components/charts/ChartPanel.vue` | Ce que tes placements ont vraiment rapporté, versements de `inout` mis à part : Investi, Gain, Rendement annuel (IRR), Performance (TWR), du patrimoine de départ à celui d'arrivée, puis risque et régularité et cinq graphiques. Même choix de période que Flow (`?annee=2026&de=2026-03&a=2026-09`). Voir « Performance » |
 | `/charts/envelopes` | `views/EnvelopesPage.vue` et `lib/charts/envelopes.js` | Les enveloppes de placement (celles qui contiennent des actions, des ETF ou des fonds) : anneau enveloppe → instrument, évolution, répartition par sous-type et par zone. Montants bruts ou nets selon le bouton Brut / Net |
 | `/charts/volatility` | `views/VolatilityPage.vue` et `lib/charts/volatility.js` | Les périodes à afficher (1 mois, 3 mois et 1 an par défaut ; on en ajoute ou on en retire), puis un graphique par période : une bulle par placement, montant détenu et variation du prix unitaire |
 | `/simulation` | `views/SimulationLayout.vue` et `views/SimulationMonteCarloPage.vue`, `lib/simulationMenu.js`, `lib/simulation.js`, `lib/simulation.worker.js` et `lib/charts/simulationFan.js` | Rubrique Simulation (lien de l'en-tête) : menu à gauche des méthodes. Monte Carlo : simulation du patrimoine net (5 000 trajectoires mensuelles) et probabilité d'atteindre l'objectif. Voir « La simulation » |
@@ -855,7 +858,7 @@ composants Vue       script d'avant-      echartsThemes.js,                     
  text-ink…)          « dark » sur <html>  (thème du mode)                       l'en-tête)
 ```
 
-**États d'une page ou d'un graphique.** Snapshot, Strategy et Simulation, ainsi que chaque graphique (`ChartView.vue` pour la page d'un graphique, `ChartCard.vue` pour les cartes des pages groupées), passent par `usePageModel`. Celui-ci charge les tables obligatoires et facultatives, construit le modèle de la page, et en tire `status` :
+**États d'une page ou d'un graphique.** Snapshot, Performance, Strategy et Simulation, ainsi que chaque graphique (`ChartView.vue` pour la page d'un graphique, `ChartCard.vue` pour les cartes des pages groupées), passent par `usePageModel`. Celui-ci charge les tables obligatoires et facultatives, construit le modèle de la page, et en tire `status` :
 
 - `loading` ;
 - `error` : une table obligatoire n'a pas pu être lue (`missingTable` si elle n'est pas encore en base) ;
@@ -863,7 +866,7 @@ composants Vue       script d'avant-      echartsThemes.js,                     
 - `empty` ;
 - `ready`.
 
-Une table facultative absente n'empêche pas la page de s'afficher. Avec `waitOptional`, la page attend sa réponse avant de se construire (Strategy attend `stock`, Simulation attend `inout` et `history`).
+Une table facultative absente n'empêche pas la page de s'afficher. Avec `waitOptional`, la page attend sa réponse avant de se construire (Strategy attend `stock`, Simulation et Performance attendent `inout`).
 
 `PageState.vue` affiche ces états, et la page ou le graphique dans son emplacement par défaut. Ce qui change d'un endroit à l'autre :
 
@@ -936,7 +939,7 @@ Les totaux utilisent uniquement `Assets Master Currency` (et `Liabilities Master
 
 ### Brut ou net
 
-En haut du menu de Charts, le bouton **Brut / Net** choisit les montants des pages Flow, Snapshot et Envelopes, ainsi que des pages Classic (comparaison avec les modèles) et Target de la rubrique Models, qui a le même bouton en haut de son menu (le même choix : changer l'un change l'autre). Le choix est gardé par le navigateur (préférence `amounts` de `lib/preferences.js`). Volatility (prix), Budget et « Entrées, sorties et impôts » (flux) et Strategy (actions seulement) ne changent pas. Tout est dans `frontend/src/lib/amounts.js`.
+En haut du menu de Charts, le bouton **Brut / Net** choisit les montants des pages Flow, Snapshot et Envelopes, ainsi que des pages Classic (comparaison avec les modèles) et Target de la rubrique Models, qui a le même bouton en haut de son menu (le même choix : changer l'un change l'autre). Le choix est gardé par le navigateur (préférence `amounts` de `lib/preferences.js`). Volatility (prix), Budget et « Entrées, sorties et impôts » (flux), Strategy (actions seulement) et Performance (toujours en net) ne changent pas. Tout est dans `frontend/src/lib/amounts.js`.
 
 | Mode | Montants |
 |---|---|
@@ -981,6 +984,32 @@ Sous le bloc « Ton patrimoine », le graphique `sub-asset-performance` (`lib/ch
 
 Ce graphique ne dépend pas du bouton Brut / Net. Comme pour Volatility, une courte période (7 jours) entre deux relevés mensuels est une estimation : elle répartit l'écart entre les deux relevés au prorata des jours.
 
+### Performance
+
+La page `/charts/performance` répond à « qu'ont vraiment rapporté mes placements ? ». Elle lit `history` (avec les positions actuelles, comme Flow) et `inout`. Calculs dans `frontend/src/lib/returns.js`, graphiques dans `frontend/src/lib/charts/returns.js`, cartes dans `components/charts/ChartPanel.vue` (les graphiques n'ont pas de page `/charts/<nom>` : ils ont besoin de deux tables).
+
+**Les données**
+
+- **Patrimoine** : toujours **net** (actifs moins dettes), quel que soit le bouton Brut / Net : rembourser un prêt fait baisser la dette autant que le compte, ce n'est ni un gain ni une perte. Le dernier relevé de chaque mois ; les objectifs (lignes sans `Asset` ni `Instrument`) ne sont pas des relevés. Le mois prochain recopié par le serveur (positions de `portfolio`) compte **à la date des positions** : c'est le dernier point, et un relevé daté de ce jour-là ou après est écarté.
+- **Versements** : chaque ligne datée de `inout` donne `in − |out| − |tax|`, à sa date. Positif : un versement ; négatif : un retrait. Une mensualité de prêt notée dans `in` est un versement : la part de capital remboursé fait monter le patrimoine net d'autant, les intérêts sont un coût (gain négatif). Sans onglet `inout` (ou illisible), la page s'affiche quand même, avec un encadré : les versements sont alors comptés comme des gains.
+- **Période** : année et curseur des mois, comme Flow (`?annee=`, `?de=`, `?a=`). Elle commence au **dernier relevé avant** le premier mois choisi (2026 part du relevé de fin décembre 2025), sinon au premier relevé. Les versements comptés sont ceux d'après ce relevé de départ, jusqu'au relevé d'arrivée compris.
+
+**Les chiffres**
+
+| Chiffre | Calcul |
+|---|---|
+| Entre deux relevés | gain = patrimoine d'arrivée − patrimoine de départ − versements ; rendement = gain ÷ (patrimoine de départ + versements pondérés par le temps passé placés), méthode de Dietz modifiée. Patrimoine de départ (pondéré) nul ou négatif : la sous-période n'est pas comptée, une note le dit |
+| Investi, Gain | Investi = patrimoine de départ + versements nets ; Gain = patrimoine d'arrivée − investi, et sa part de l'investi |
+| Performance (TWR) | Produit des (1 + rendement) des sous-périodes, moins 1 : ne dépend ni du montant ni du moment des versements. Ramenée à un an seulement sur un an ou plus |
+| Rendement annuel (IRR) | Taux annuel (XIRR, jours exacts) qui annule : − patrimoine de départ, − chaque versement à sa date, + patrimoine d'arrivée. Newton, puis dichotomie |
+| Du départ à l'arrivée | Patrimoine de départ + versements − retraits + gain = patrimoine d'arrivée |
+| Perte maximale | Plus forte baisse de la performance cumulée depuis un sommet, avec les dates du sommet, du creux et du retour au sommet (« pas encore effacée » sinon) |
+| Volatilité | Écart-type des rendements des sous-périodes × √(nombre de sous-périodes par an). À partir de 6 rendements (`MIN_RETURNS`), sinon « – » |
+| Ratio de Sharpe | (performance annuelle − taux sans risque) ÷ volatilité. Taux sans risque saisi sur la page, 0 % par défaut, gardé par le navigateur (préférence `riskFree`) |
+| Meilleur, pire mois, mois en hausse | Sur les rendements des sous-périodes ; une sous-période de plus de 45 jours est désignée par ses dates plutôt que par un mois |
+
+**Les graphiques** : patrimoine net et investi (l'écart est le gain), performance cumulée, baisse depuis le sommet, performance par année civile (barre pâle et astérisque : année incomplète) et par mois (carte de chaleur, enregistrée dans `lib/echartsSetup.js` ; bleu en hausse, rouge en baisse). Chacun a sa vue Tableau.
+
 ### Strategy
 
 La page `/charts/strategy` reprend la page « Strategy » de Looker Studio : une carte du monde, puis sept anneaux à deux niveaux (graphiques « sunburst » d'ECharts, sans bibliothèque en plus). L'anneau intérieur donne les catégories, l'anneau extérieur leur détail, en nuances de la même couleur. Tous les calculs sont dans `frontend/src/lib/strategy.js`.
@@ -1007,7 +1036,7 @@ La page `/charts/strategy` reprend la page « Strategy » de Looker Studio : une
 
 Le bouton **PDF** de l'en-tête (entre la devise et Connexion) fabrique un PDF de **tout le site** : une page web = une page PDF, à sa taille réelle, sans découpage en A4. Tout est dans `frontend/src/lib/pdfExport.js` :
 
-- le site parcourt lui-même chaque page (`sitePages()`) : accueil, GoogleSheet, Flow, Snapshot, Envelopes, Strategy, Volatility, la page de chaque graphique (`/charts/<nom>`, Budget compris, Volatility pour les périodes choisies), Simulation (Monte Carlo ; les méthodes encore « bientôt » n'y sont pas), Models (Target, puis Classic) et la page de connexion. Une nouvelle page du site y est à ajouter ;
+- le site parcourt lui-même chaque page (`sitePages()`) : accueil, GoogleSheet, Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, la page de chaque graphique (`/charts/<nom>`, Budget compris, Volatility pour les périodes choisies), Simulation (Monte Carlo ; les méthodes encore « bientôt » n'y sont pas), Models (Target, puis Classic) et la page de connexion. Une nouvelle page du site y est à ajouter ;
 - pour chaque page, il attend la fin du chargement (plus aucun élément `role="status"` dans le contenu pendant près d'une seconde, 25 s au plus), puis la photographie en entier telle qu'elle s'affiche (`html2canvas`) : mise en page, largeur de la fenêtre, mode clair ou sombre, brut ou net, langue, en-tête et pied de page compris ;
 - les images sont assemblées en un PDF (`jsPDF`), téléchargé sous le nom `Overfolio AAAA-MM-JJ.pdf` ; la page de départ revient ensuite. Rien n'est envoyé au serveur ;
 - pendant l'export, un bandeau (`components/PdfProgress.vue`) montre la progression et permet d'annuler ; il n'apparaît pas dans le PDF (`data-pdf-ignore`), et les graphiques ne sont pas animés (`BaseChart.vue`) ;
@@ -1117,7 +1146,7 @@ Le bouton Brut / Net est `components/AmountModeToggle.vue`. Pour une nouvelle ru
 
 Couleurs : n'en écrire aucune en dur. Celles des séries viennent de `lib/palette.js` (`BLUE`, `blues(n)`, `NEGATIVE`, `assignAssetColors`…) et sont les mêmes dans les deux modes. Encres, filets, axes et infobulles viennent du thème ECharts du mode actif (`lib/echartsThemes.js`, choisi par `BaseChart.vue`) : l'option n'en écrit pas. Pour s'écarter du thème (un texte en encre plutôt qu'en gris, un filet de la couleur du fond autour d'un point de courbe), appeler `chartInk()` de `palette.js`, qui donne les couleurs du mode actif ; l'option est reconstruite au changement de mode tant qu'elle est calculée dans un `computed` (c'est le cas avec `usePageModel`). Le HTML des infobulles (`tooltipHtml`) prend les variables CSS du mode. Le build signale une couleur écrite en dur ; une couleur voulue fixe (texte blanc sur une couleur de série) porte le commentaire « couleur fixe ».
 
-Deux cas particuliers : un type ECharts encore inutilisé (par exemple `radar`) doit être enregistré dans `lib/echartsSetup.js` (actuellement : barres, courbes, secteurs, Sankey, nuage de points, anneaux à deux niveaux, carte, ligne de repère).
+Deux cas particuliers : un type ECharts encore inutilisé (par exemple `radar`) doit être enregistré dans `lib/echartsSetup.js` (actuellement : barres, courbes, secteurs, Sankey, nuage de points, anneaux à deux niveaux, carte, carte de chaleur, ligne de repère).
 
 ### Couleurs des graphiques
 
@@ -1175,7 +1204,7 @@ t('nav.charts')     titre de l'onglet    nombres et dates       (menu de l'en-t�
 
 **Couverture** : tout le site est traduit, pages, graphiques (titres, explications, légendes, infobulles, vues tableau, textes pour les lecteurs d'écran), messages d'erreur du serveur, nombres, dates et pourcentages. Restent tels quels : les données de ta feuille, les noms de colonnes et d'onglets, les noms des menus et les messages destinés aux développeurs (console, ligne de commande). Les traductions thaïes sont à faire relire par une personne qui parle thaï.
 
-**Menus** : leurs noms sont toujours en anglais, dans toutes les langues : en-tête et pied de page (GoogleSheet, Charts, Simulation, Models), menu de la rubrique Charts (Flow, Snapshot, Envelopes, Strategy, Volatility, Budget) menu de la rubrique Simulation (Monte Carlo, Backtesting, Stress testing, Scenarios, Parametric, Bootstrap, Regimes, Macro factors) et menu de la rubrique Models (Target, Classic). Ils sont dans `frontend/src/i18n/menu.js` (`MENU_NAMES`), pas dans les fichiers de langue. Tout le reste est traduit, titres des pages compris (« Historique du patrimoine » sous le menu Flow, « Patrimoine aujourd’hui » sous Snapshot…). Une phrase qui renvoie à un menu reprend son nom anglais (« la page Charts »).
+**Menus** : leurs noms sont toujours en anglais, dans toutes les langues : en-tête et pied de page (GoogleSheet, Charts, Simulation, Models), menu de la rubrique Charts (Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget) menu de la rubrique Simulation (Monte Carlo, Backtesting, Stress testing, Scenarios, Parametric, Bootstrap, Regimes, Macro factors) et menu de la rubrique Models (Target, Classic). Ils sont dans `frontend/src/i18n/menu.js` (`MENU_NAMES`), pas dans les fichiers de langue. Tout le reste est traduit, titres des pages compris (« Historique du patrimoine » sous le menu Flow, « Patrimoine aujourd’hui » sous Snapshot…). Une phrase qui renvoie à un menu reprend son nom anglais (« la page Charts »).
 
 **Dans le code** : un graphique déclare son titre, son résumé, son explication et sa source par des getters (`get title() { return t('charts.<nom>.title') }`), lus au moment de l'affichage ; les paragraphes sont des listes (`tList()`). Un texte au pluriel s'écrit « un | plusieurs » et s'appelle `t('cle', { count }, count)`. Un paragraphe qui contient un lien utilise `<i18n-t keypath="…">` avec un emplacement par lien, pour que le lien tombe au bon endroit dans chaque langue.
 
@@ -1207,6 +1236,9 @@ t('nav.charts')     titre de l'onglet    nombres et dates       (menu de l'en-t�
 | simulation de Monte-Carlo / backtesting historique / tests de résistance | Monte Carlo simulation / historical backtesting / stress testing | การจำลองแบบมอนติคาร์โล / การทดสอบย้อนหลัง / การทดสอบภาวะวิกฤต |
 | analyse de scénarios / modèles à régimes / facteurs macroéconomiques | scenario analysis / regime-switching models / macroeconomic factors | การวิเคราะห์สถานการณ์ / แบบจำลองสลับสภาวะ / ปัจจัยเศรษฐกิจมหภาค |
 | perte maximale (drawdown) / volatilité / bientôt | maximum loss (drawdown) / volatility / soon | การขาดทุนสูงสุด (drawdown) / ความผันผวน / เร็ว ๆ นี้ |
+| investi / gain / retraits | invested / gain / withdrawals | เงินที่ลงทุน / กำไร / เงินที่ถอนออก |
+| performance (TWR) / rendement annuel (IRR) / performance cumulée | performance (TWR) / annual return (IRR) / cumulative performance | ผลตอบแทน (TWR) / ผลตอบแทนต่อปี (IRR) / ผลตอบแทนสะสม |
+| ratio de Sharpe / taux sans risque | Sharpe ratio / risk-free rate | อัตราส่วนชาร์ป / อัตราผลตอบแทนที่ไม่มีความเสี่ยง |
 
 ## Tests
 
@@ -1227,6 +1259,7 @@ cd frontend && npm run test:watch # relance à chaque modification
 |---|---|---|
 | `aggregate.test.js` | `lib/aggregate.js` | Montant vide ou illisible compté pour 0, colonnes cherchées sous leur nom canonique, message des colonnes manquantes, groupes négatifs écartés |
 | `dates.test.js` | `lib/dates.js` | Dates ISO, numéros de série Google Sheets (page GoogleSheet), dates impossibles |
+| `returns.test.js` | `lib/returns.js` | Page Performance : patrimoine net de `history` (objectifs écartés, dernier relevé du mois, positions actuelles à leur date), versements de `inout`, mensualité de prêt (intérêts = coût), début de période, XIRR, TWR indépendant des versements, Dietz modifiée, perte maximale et retour au sommet, volatilité et Sharpe à partir de 6 rendements, années incomplètes |
 | `snapshot.test.js` | `lib/snapshot.js` | Page Snapshot en brut et en net : totaux, parts, dettes, détail par type, variations sur l'année, le mois et 24 h, `history` absente |
 | `target.test.js` | `lib/target.js` | Plan « versements puis ventes » de Models > Target : cible déjà atteinte, versements suffisants, ventes la dernière année ; bases types et classes |
 | `simulation.test.js` | `lib/simulation.js` | Monte Carlo : mêmes résultats avec la même graine, centiles ordonnés, rendement moyen égal à `mu`, cas sans hasard (versements, dette, frais, objectif, ruine) |

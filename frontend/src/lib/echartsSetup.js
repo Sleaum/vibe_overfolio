@@ -4,7 +4,7 @@
 
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
-import { BarChart, LineChart, MapChart, PieChart, SankeyChart, ScatterChart, SunburstChart } from 'echarts/charts'
+import { BarChart, HeatmapChart, LineChart, MapChart, PieChart, SankeyChart, ScatterChart, SunburstChart } from 'echarts/charts'
 import {
   DataZoomComponent,
   GeoComponent,
@@ -20,6 +20,7 @@ import { registerThemes } from './echartsThemes.js'
 use([
   CanvasRenderer,
   BarChart,
+  HeatmapChart, // page Performance : performance de chaque mois
   LineChart,
   MapChart,
   PieChart,

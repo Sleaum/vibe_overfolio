@@ -69,6 +69,12 @@ export const MENU = [
     title: MENU_NAMES.snapshot,
   },
   {
+    // Ce que tes placements ont rapporté, versements mis à part (views/PerformancePage.vue, lib/returns.js)
+    key: 'performance',
+    to: '/charts/performance',
+    title: MENU_NAMES.performance,
+  },
+  {
     key: ENVELOPES.key,
     to: ENVELOPES.to,
     title: MENU_NAMES.envelopes,
