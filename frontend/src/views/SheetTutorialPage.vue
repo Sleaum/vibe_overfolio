@@ -1,6 +1,7 @@
 <!--
   Page « Tutorial » de la rubrique GoogleSheet (/googlesheet/tutorial) : comment créer et remplir la feuille, puis la
-  brancher. Cinq étapes : créer la feuille, remplir les onglets (un bloc par onglet : à quoi il sert, colonnes
+  brancher. Cinq étapes : copier la feuille modèle (bouton « Copier le modèle », lien SHEET_TEMPLATE_URL du serveur
+  reçu par /api/auth/me/ ; sans modèle, créer une feuille vierge), remplir les onglets (un bloc par onglet : à quoi il sert, colonnes
   indispensables et facultatives, exemple de lignes, explication des colonnes), règles d'écriture, brancher la feuille
   (lien vers Connection), chaque mois. Onglets, colonnes et exemples : lib/sheetTutorial.js. Aucun appel à l'API.
 -->
@@ -16,17 +17,31 @@
       <p class="font-semibold text-ink">{{ t('sheetTutorial.summary') }}</p>
       <ol class="mt-2 list-decimal space-y-1 pl-5 text-ink-2">
         <li v-for="step in STEPS" :key="step">
-          <a :href="`#${step}`" class="hover:text-ink hover:underline">{{ t(`sheetTutorial.steps.${step}.title`) }}</a>
+          <a :href="`#${step}`" class="hover:text-ink hover:underline">{{ stepTitle(step) }}</a>
         </li>
       </ol>
     </nav>
 
-    <!-- 1. Créer la feuille -->
+    <!-- 1. Copier la feuille modèle (SHEET_TEMPLATE_URL du serveur) ; sans modèle, créer une feuille vierge -->
     <section :id="STEPS[0]" class="mt-12 max-w-3xl scroll-mt-24">
-      <h2 class="text-h3 text-ink">1. {{ t('sheetTutorial.steps.create.title') }}</h2>
-      <ol class="mt-4 list-decimal space-y-2 pl-5 text-ink-2">
-        <li v-for="(line, index) in tList('sheetTutorial.steps.create.items')" :key="index">{{ line }}</li>
-      </ol>
+      <h2 class="text-h3 text-ink">1. {{ stepTitle('create') }}</h2>
+      <template v-if="copyUrl">
+        <ol class="mt-4 list-decimal space-y-2 pl-5 text-ink-2">
+          <li v-for="(line, index) in tList('sheetTutorial.steps.create.copyItems')" :key="index">{{ line }}</li>
+        </ol>
+        <AppButton class="mt-6" :href="copyUrl" target="_blank" rel="noopener noreferrer" data-testid="tutorial-copy-template">
+          {{ t('sheetTutorial.steps.create.copyButton') }}
+        </AppButton>
+        <p class="mt-2 text-sm text-ink-3">{{ t('sheetTutorial.steps.create.copyNote') }}</p>
+      </template>
+      <template v-else>
+        <p class="mt-4 rounded-lg border border-line bg-wash p-4 text-sm text-ink-2" data-testid="tutorial-no-template">
+          {{ t('sheetTutorial.steps.create.blankNote') }}
+        </p>
+        <ol class="mt-4 list-decimal space-y-2 pl-5 text-ink-2">
+          <li v-for="(line, index) in tList('sheetTutorial.steps.create.items')" :key="index">{{ line }}</li>
+        </ol>
+      </template>
       <ul class="mt-4 flex flex-wrap gap-2">
         <li v-for="tab in TUTORIAL_TABS" :key="tab.name">
           <a :href="`#tab-${tab.name}`" class="inline-flex items-center gap-2 rounded-md border border-line bg-paper px-2.5 py-1 font-mono text-sm text-ink hover:bg-wash">
@@ -40,7 +55,7 @@
     <!-- 2. Remplir les onglets -->
     <section :id="STEPS[1]" class="mt-12 scroll-mt-24">
       <h2 class="max-w-3xl text-h3 text-ink">2. {{ t('sheetTutorial.steps.tabs.title') }}</h2>
-      <p class="mt-3 max-w-3xl text-ink-2">{{ t('sheetTutorial.steps.tabs.intro') }}</p>
+      <p class="mt-3 max-w-3xl text-ink-2">{{ copyUrl ? t('sheetTutorial.steps.tabs.introTemplate') : t('sheetTutorial.steps.tabs.intro') }}</p>
 
       <article
         v-for="tab in TUTORIAL_TABS"
@@ -141,17 +156,26 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../components/ui/AppButton.vue'
 import { tList } from '../i18n/index.js'
 import { MENU_NAMES } from '../i18n/menu.js'
 import { formatDateNumeric, formatNumber } from '../lib/format.js'
-import { COLUMNS, TUTORIAL_TABS, explainedColumns } from '../lib/sheetTutorial.js'
+import { session } from '../lib/auth.js'
+import { COLUMNS, TUTORIAL_TABS, explainedColumns, templateCopyUrl } from '../lib/sheetTutorial.js'
 
 const { t } = useI18n()
 
 const SHEET_PATH = '/googlesheet'
 const STEPS = ['create', 'tabs', 'rules', 'connect', 'monthly']
+
+// Feuille modèle à copier (onglets, colonnes, exemples et listes déroulantes déjà en place), si le serveur en propose une
+const copyUrl = computed(() => templateCopyUrl(session.sheetTemplate))
+
+/** Titre d'une étape ; la première dépend du modèle : le copier, ou créer une feuille vierge. */
+const stepTitle = (step) =>
+  step === 'create' && copyUrl.value ? t('sheetTutorial.steps.create.copyTitle') : t(`sheetTutorial.steps.${step}.title`)
 
 /** Cellule d'exemple, écrite comme dans la feuille (date et nombres dans la langue active ; données fictives). */
 function cell(key, value) {

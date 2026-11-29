@@ -3,7 +3,7 @@ import fr from '../src/i18n/fr.json'
 import en from '../src/i18n/en.json'
 import th from '../src/i18n/th.json'
 import { MENU_NAMES } from '../src/i18n/menu.js'
-import { COLUMNS, TUTORIAL_TABS, explainedColumns } from '../src/lib/sheetTutorial.js'
+import { COLUMNS, TUTORIAL_TABS, explainedColumns, templateCopyUrl } from '../src/lib/sheetTutorial.js'
 
 const LANGUAGES = { fr, en, th }
 
@@ -38,5 +38,14 @@ describe('Tutorial de la rubrique GoogleSheet', () => {
     const history = TUTORIAL_TABS.find((tab) => tab.name === 'history')
     expect(explainedColumns(history)).toEqual([])
     expect(TUTORIAL_TABS.find((tab) => tab.name === history.sameAs)).toBeTruthy()
+  })
+
+  it('ouvre seulement un lien de copie de Google Sheets', () => {
+    const copy = 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz_0123456789-xy/copy'
+    expect(templateCopyUrl(copy)).toBe(copy)
+    for (const value of ['', null, 'http://docs.google.com/spreadsheets/d/abc/copy', 'https://docs.google.com.evil.org/spreadsheets/d/abc/copy',
+      'https://docs.google.com/spreadsheets/d/abc/edit', 'javascript:alert(1)']) {
+      expect(templateCopyUrl(value), String(value)).toBe('')
+    }
   })
 })

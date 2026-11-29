@@ -1544,11 +1544,22 @@
           "Add one tab per kind of data, named exactly like this, in lower case: portfolio, history, inout, budget, stock.",
           "Only portfolio is required. Each other tab opens more pages: start simple, add more later.",
           "In each tab, row 1 holds the column names, then one row per item."
-        ]
+        ],
+        "copyTitle": "Copy the template sheet",
+        "copyItems": [
+          "Click “Copy the template”: Google Sheets opens and offers “Make a copy”. Sign in to your Google account if needed.",
+          "The copy is yours, in your Google Drive, and stays private. You can rename it.",
+          "It already has the five tabs (portfolio, history, inout, budget, stock), their columns, example rows and drop-down lists.",
+          "Replace the example rows with your own, without renaming the tabs or the columns."
+        ],
+        "copyButton": "Copy the template",
+        "copyNote": "Opens in Google Sheets, in a new tab.",
+        "blankNote": "The template sheet is not offered on this site yet: create a blank sheet by following these steps."
       },
       "tabs": {
         "title": "Fill in the tabs",
-        "intro": "Write the column names as shown below. Case, accents and spaces don’t matter, and several French names are accepted too (Enveloppe, Quantité, Secteur…). Column order is free, and you can add other columns: they are kept without getting in the way."
+        "intro": "Write the column names as shown below. Case, accents and spaces don’t matter, and several French names are accepted too (Enveloppe, Quantité, Secteur…). Column order is free, and you can add other columns: they are kept without getting in the way.",
+        "introTemplate": "The template sheet already has these tabs and columns: here is what each one expects. Column names must not change (case, accents and spaces don’t matter). You can add other columns: they are kept without getting in the way."
       },
       "rules": {
         "title": "Writing rules",
@@ -1558,6 +1569,7 @@
           "Debts: negative, in Liabilities Master Currency.",
           "Currency: euros by default. If your sheet uses another currency, write its code (USD, CHF…) in the cell just above the Assets Master Currency column name; the column names then move to row 2.",
           "Formulas: allowed, Overfolio reads the calculated values.",
+          "Drop-down lists: when a column has one, pick from the list rather than typing. No typos, and the same words from one month to the next.",
           "Always write the same investment the same way (Apple, not Apple then Apple Inc.): that is what links the months together."
         ]
       },

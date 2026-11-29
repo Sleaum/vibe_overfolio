@@ -34,6 +34,7 @@ from billing import config as billing_config
 from billing.models import Subscription
 from core.access import NONE, SignedIn, claim_pending_access, level_of, sign_in_refusal
 from core.errors import error_response
+from googlesheet import config as sheet_config
 
 from . import drive, google
 from .models import GoogleAccount
@@ -245,6 +246,7 @@ def me(request):
         body["trial_days"] = 0 if subscription and subscription.trial_used else billing_config.trial_days()
         body["first_login"] = bool(request.session.pop("first_login", False))
     body["billing"] = billing_config.is_configured()  # paiement proposé sur la page /abonnement
+    body["sheet_template"] = sheet_config.template_copy_url()  # « Copier le modèle » de la page Tutorial, ou None
     return JsonResponse(body)
 
 
