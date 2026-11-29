@@ -1,6 +1,7 @@
 <!--
   Page d'accueil « / » : présentation et vente.
-  Ordre : promesse + aperçu → trois avantages → aperçu du produit → comment ça marche → questions.
+  Ordre : promesse + aperçu → trois avantages → la procédure, page par page → la vitrine des graphiques → questions.
+  Ouverte sans connexion (router/index.ts) : données fictives seulement, aucun appel à l'API.
 -->
 <template>
   <div>
@@ -36,8 +37,8 @@
     </section>
 
     <BenefitsSection />
-    <ProductPreview />
-    <StepsSection />
+    <ProcedureSection />
+    <ChartsGallery />
     <FaqSection />
   </div>
 </template>
@@ -46,10 +47,10 @@
 import { useI18n } from 'vue-i18n'
 import AppButton from '../components/ui/AppButton.vue'
 import BenefitsSection from '../components/landing/BenefitsSection.vue'
+import ChartsGallery from '../components/landing/ChartsGallery.vue'
 import FaqSection from '../components/landing/FaqSection.vue'
 import HeroPreview from '../components/landing/HeroPreview.vue'
-import ProductPreview from '../components/landing/ProductPreview.vue'
-import StepsSection from '../components/landing/StepsSection.vue'
+import ProcedureSection from '../components/landing/ProcedureSection.vue'
 
 const { t } = useI18n()
 </script>
