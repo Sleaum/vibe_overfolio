@@ -118,3 +118,18 @@ export const TUTORIAL_TABS = [
 export function explainedColumns(tab) {
   return tab.sameAs ? [] : [...tab.essential, ...tab.optional]
 }
+
+/**
+ * Lien de copie de la feuille modèle, s'il en vient bien un de Google Sheets (https://docs.google.com/…/copy) :
+ * le site n'ouvre aucune autre adresse reçue. '' sinon : la page explique alors comment créer une feuille vierge.
+ */
+export function templateCopyUrl(value) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.hostname === 'docs.google.com' && /^\/spreadsheets\/d\/[\w-]+\/copy$/.test(url.pathname)
+      ? url.href
+      : ''
+  } catch {
+    return ''
+  }
+}

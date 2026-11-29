@@ -17,6 +17,7 @@ export const session = reactive({
   subscription: null, // abonnement Stripe : { status, paid, current_period_end, trial_end, cancel_at_period_end }
   trialDays: 0, // jours d'essai offerts au prochain abonnement (0 : essai déjà utilisé)
   billing: false, // paiement Stripe configuré sur le serveur
+  sheetTemplate: '', // lien « Créer une copie » de la feuille modèle (SHEET_TEMPLATE_URL du serveur), '' sans modèle
   error: '', // serveur injoignable : message déjà traduit
 })
 
@@ -43,6 +44,7 @@ export async function loadSession() {
     session.subscription = session.authenticated ? (body.subscription ?? null) : null
     session.trialDays = session.authenticated ? Number(body.trial_days) || 0 : 0
     session.billing = Boolean(body.billing)
+    session.sheetTemplate = typeof body.sheet_template === 'string' ? body.sheet_template : ''
     session.error = ''
     firstLogin = Boolean(body.first_login)
     setSheetScope(session.authenticated ? 'account' : 'site')

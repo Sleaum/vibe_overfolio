@@ -339,3 +339,22 @@ def reset(owner=None) -> SheetSettings:
     """Supprime les valeurs saisies : le .env s'applique de nouveau (site), ou plus rien n'est configuré (compte)."""
     SheetConfig.objects.filter(user=owner).delete()
     return settings_from_row(None, owner)
+
+
+# ---------- Feuille modèle (page Tutorial) ----------
+
+_SHEET_ID = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
+
+
+def template_copy_url() -> Optional[str]:
+    """
+    Lien « Créer une copie » de la feuille modèle (onglets, colonnes, exemples et listes déroulantes déjà en place),
+    proposé par la page Tutorial. SHEET_TEMPLATE_URL dans le .env : le lien de la feuille, ou son seul identifiant.
+    La feuille doit être partagée « Tous les utilisateurs disposant du lien » en lecture. None si absent ou illisible.
+    """
+    value = os.getenv("SHEET_TEMPLATE_URL", "").strip()
+    match = re.search(r"/spreadsheets/d/([A-Za-z0-9_-]+)", value)
+    sheet_id = match.group(1) if match else value
+    if not _SHEET_ID.match(sheet_id):
+        return None
+    return f"https://docs.google.com/spreadsheets/d/{sheet_id}/copy"

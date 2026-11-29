@@ -1544,11 +1544,22 @@
           "Ajoute un onglet par type de données, avec exactement ces noms, en minuscules : portfolio, history, inout, budget, stock.",
           "Seul portfolio est indispensable. Chaque autre onglet ouvre des pages en plus : commence simple, complète plus tard.",
           "Dans chaque onglet, la ligne 1 porte les noms de colonnes, puis une ligne par élément."
-        ]
+        ],
+        "copyTitle": "Copier la feuille modèle",
+        "copyItems": [
+          "Clique sur « Copier le modèle » : Google Sheets s’ouvre et propose « Créer une copie ». Connecte-toi à ton compte Google si besoin.",
+          "La copie est à toi, dans ton Google Drive, et reste privée. Tu peux la renommer.",
+          "Elle a déjà les cinq onglets (portfolio, history, inout, budget, stock), leurs colonnes, des lignes d’exemple et des listes déroulantes.",
+          "Remplace les lignes d’exemple par les tiennes, sans renommer les onglets ni les colonnes."
+        ],
+        "copyButton": "Copier le modèle",
+        "copyNote": "S’ouvre dans Google Sheets, dans un nouvel onglet.",
+        "blankNote": "La feuille modèle n’est pas encore proposée sur ce site : crée une feuille vierge en suivant ces étapes."
       },
       "tabs": {
         "title": "Remplir les onglets",
-        "intro": "Les noms de colonnes s’écrivent comme ci-dessous. Majuscules, accents et espaces ne comptent pas, et plusieurs noms français sont aussi acceptés (Enveloppe, Quantité, Secteur…). L’ordre des colonnes est libre, et tu peux en ajouter d’autres : elles sont gardées sans rien gêner."
+        "intro": "Les noms de colonnes s’écrivent comme ci-dessous. Majuscules, accents et espaces ne comptent pas, et plusieurs noms français sont aussi acceptés (Enveloppe, Quantité, Secteur…). L’ordre des colonnes est libre, et tu peux en ajouter d’autres : elles sont gardées sans rien gêner.",
+        "introTemplate": "La feuille modèle a déjà ces onglets et ces colonnes : voici ce que chacun attend. Les noms de colonnes ne doivent pas changer (majuscules, accents et espaces ne comptent pas). Tu peux ajouter d’autres colonnes : elles sont gardées sans rien gêner."
       },
       "rules": {
         "title": "Règles d’écriture",
@@ -1558,6 +1569,7 @@
           "Dettes : en négatif, dans Liabilities Master Currency.",
           "Devise : euros par défaut. Si ta feuille est dans une autre devise, écris son code (USD, CHF…) dans la case juste au-dessus du nom de colonne Assets Master Currency ; les noms de colonnes passent alors en ligne 2.",
           "Formules : permises, Overfolio lit les valeurs calculées.",
+          "Listes déroulantes : quand une colonne en a une, choisis dans la liste plutôt que de taper. Pas de faute de frappe, et les mêmes mots d’un mois à l’autre.",
           "Écris toujours un même placement de la même façon (Apple, pas Apple puis Apple Inc.) : c’est ce qui relie les mois entre eux."
         ]
       },

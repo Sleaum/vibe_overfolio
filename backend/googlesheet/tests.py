@@ -320,3 +320,33 @@ class SaveTabsTests(TestCase):
         response = self.client.put("/api/sheet-config/", json.dumps(values), content_type="application/json")
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(config.load_settings().tabs, ["budget"])
+
+
+class SheetTemplateTests(TestCase):
+    """Lien « Copier le modèle » de la page Tutorial (SHEET_TEMPLATE_URL)."""
+
+    ID = "1AbCdEfGhIjKlMnOpQrStUvWxYz_0123456789-xy"
+
+    def url(self, value):
+        from unittest import mock
+
+        from googlesheet.config import template_copy_url
+
+        with mock.patch.dict("os.environ", {"SHEET_TEMPLATE_URL": value}):
+            return template_copy_url()
+
+    def test_link_or_id_gives_the_copy_link(self):
+        expected = f"https://docs.google.com/spreadsheets/d/{self.ID}/copy"
+        self.assertEqual(self.url(f"https://docs.google.com/spreadsheets/d/{self.ID}/edit?usp=sharing#gid=0"), expected)
+        self.assertEqual(self.url(self.ID), expected)
+
+    def test_missing_or_odd_value_gives_nothing(self):
+        for value in ("", "pas un lien", "https://evil.example/d/x", f"{self.ID}/../autre", "javascript:alert(1)"):
+            self.assertIsNone(self.url(value), value)
+
+    def test_me_sends_it_to_the_site(self):
+        from unittest import mock
+
+        with mock.patch.dict("os.environ", {"SHEET_TEMPLATE_URL": self.ID}):
+            body = self.client.get("/api/auth/me/").json()
+        self.assertEqual(body["sheet_template"], f"https://docs.google.com/spreadsheets/d/{self.ID}/copy")
