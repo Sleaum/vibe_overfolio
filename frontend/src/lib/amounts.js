@@ -16,10 +16,9 @@
 
 import { ref } from 'vue'
 import { collectDropped, findColumn, toLabel, toNumber } from './aggregate.js'
-import { currencyColumn, findCurrencyColumn } from './charts/flowData.js'
+import { currencyColumn } from './charts/flowData.js'
 import { readPreference, writePreference } from './preferences.js'
 import { displayCurrency } from './displayCurrency.js'
-import { toIsoDate } from './dates.js'
 import { formatDateLong } from './format.js'
 import { t } from '../i18n/index.js'
 
@@ -61,8 +60,7 @@ function rowParts(row, cols) {
 
 function columnsOf(table) {
   const columns = table?.columns ?? []
-  // Table lue par le serveur : il a déjà choisi la colonne de chaque devise et l'a renommée (« Assets USD » -> USD)
-  const currency = (code) => currencyColumn(table, code) ?? findCurrencyColumn(columns, code)
+  const currency = (code) => currencyColumn(table, code)
   return {
     assets: findColumn(columns, ASSETS),
     liabilities: findColumn(columns, LIABILITIES),
@@ -147,7 +145,7 @@ export function projectionNote(table) {
   const projection = table?.projection
   if (!projection?.rows) return ''
   const date = findColumn(table.columns ?? [], ['Date'])
-  if (!date || !(table.rows ?? []).some((row) => toIsoDate(row[date]) === projection.date)) return ''
+  if (!date || !(table.rows ?? []).some((row) => row[date] === projection.date)) return ''
   return t('projection.note', { date: formatDateLong(projection.date), positions: formatDateLong(projection.source_date) })
 }
 

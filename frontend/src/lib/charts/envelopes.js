@@ -7,7 +7,6 @@
 import { DataError, columnNames, findColumn, latestDate, noteDropped, requireColumns, rowsOf, toLabel, toNumber } from '../aggregate.js'
 import { capitalize, formatAmount, formatDateLong, formatMonthKey, percent } from '../format.js'
 import { BLUES, CONTEXT, blues } from '../palette.js'
-import { toIsoDate } from '../dates.js'
 import { tint } from '../strategy.js'
 import { stackedOption } from './stackedBars.js'
 import { dataSubtitle } from './common.js'
@@ -206,7 +205,7 @@ export const envelopeHistory = {
     const months = monthEnds(rows, cols.date)
     if (!months.length) return { empty: t('charts.envelopes.noRecord') }
 
-    const lastRows = rows.filter((row) => toIsoDate(row[cols.date]) === months[months.length - 1].iso)
+    const lastRows = rows.filter((row) => row[cols.date] === months[months.length - 1].iso)
     const keep = investedEnvelopes(lastRows.length ? lastRows : rows, cols.envelope, cols.asset)
     if (!keep.size) return noEnvelope(table)
 
@@ -217,7 +216,7 @@ export const envelopeHistory = {
       const key = lower(row[cols.envelope])
       const value = toNumber(row[cols.value])
       if (!keep.has(key) || !value) continue
-      const iso = toIsoDate(row[cols.date])
+      const iso = row[cols.date]
       if (!iso) continue
       if (!labels.has(key)) labels.set(key, envelopeLabel(row[cols.envelope]))
       const day = byDate.get(iso) ?? new Map()

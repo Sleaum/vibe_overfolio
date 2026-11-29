@@ -1,6 +1,6 @@
 """
 Colonnes connues de chaque onglet de la feuille : nom canonique, autres noms acceptés, type. Seule source de vérité
-pour lire la feuille, côté serveur (et bientôt côté site, qui lira les lignes déjà normalisées).
+pour lire la feuille : le site reçoit les lignes déjà lues (GET /api/data/<onglet>/) et ne relit pas la feuille.
 
 La base garde les cellules telles que la feuille les donne (SheetRow.data) : la normalisation se fait à la lecture
 (normalize_rows), si bien qu'un nom accepté ajouté ici vaut tout de suite, sans resynchroniser.
@@ -185,7 +185,7 @@ def resolve_columns(table: str, columns: Iterable[str]) -> Resolved:
 
 # ---------- Cellules ----------
 
-# Comme toNumber du site : espaces (y compris insécables) et symboles monétaires retirés, virgule décimale acceptée.
+# Espaces (y compris insécables) et symboles monétaires retirés, virgule décimale acceptée.
 _IGNORED = re.compile(r"[\s  €$£]")
 _DECIMAL = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$", re.I)
 
@@ -203,7 +203,7 @@ def to_number(value) -> Optional[float]:
 
 def _to_float(text: str) -> Optional[float]:
     """
-    Séparateurs, comme toNumber du site : avec une virgule et un point, le dernier des deux est la décimale
+    Séparateurs : avec une virgule et un point, le dernier des deux est la décimale
     (1.234,56 ou 1,234.56) ; un séparateur répété sépare les milliers (1.234.567, 1,234,567) ; seul, il est la
     décimale (12,5 ou 12.5 ; 1,234 se lit donc 1,234, à la française). Les milliers vont par groupes de 3 chiffres.
     """

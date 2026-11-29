@@ -2,7 +2,7 @@
 // Fonctions pures. Un mois est représenté par son dernier relevé, jamais par la somme de ses relevés.
 
 import { findColumn, noteDropped, requireColumns, rowsOf, toLabel, toNumber } from '../aggregate.js'
-import { monthKey, toIsoDate } from '../dates.js'
+import { monthKey } from '../dates.js'
 import { t } from '../../i18n/index.js'
 import { capitalize, formatAmount, formatDateLong, formatMonthKey, percent } from '../format.js'
 import { CONTEXT, assignAssetColors } from '../palette.js'
@@ -21,7 +21,7 @@ const monthIndex = (key) => {
 export function monthEnds(rows, dateColumn, maxGap = 6) {
   const latest = new Map()
   for (const row of rows) {
-    const iso = toIsoDate(row[dateColumn])
+    const iso = row[dateColumn]
     if (!iso) continue
     const key = monthKey(iso)
     if (!latest.has(key) || iso > latest.get(key)) latest.set(key, iso)
@@ -45,7 +45,7 @@ export function monthEnds(rows, dateColumn, maxGap = 6) {
 export function totalsByDate(rows, dateColumn, valueColumn) {
   const totals = new Map()
   for (const row of rows) {
-    const iso = toIsoDate(row[dateColumn])
+    const iso = row[dateColumn]
     if (!iso) continue
     totals.set(iso, (totals.get(iso) ?? 0) + toNumber(row[valueColumn]))
   }
@@ -61,7 +61,7 @@ export function groupsByDate(rows, dateColumn, groupColumn, valueColumn, emptyLa
   const days = new Map()
   const names = new Map() // clé en minuscules -> premier libellé rencontré
   for (const row of rows) {
-    const iso = toIsoDate(row[dateColumn])
+    const iso = row[dateColumn]
     const value = toNumber(row[valueColumn])
     if (!iso || !value) continue
     const label = toLabel(row[groupColumn], emptyLabel)
@@ -86,27 +86,12 @@ export function groupsByDate(rows, dateColumn, groupColumn, valueColumn, emptyLa
 }
 
 /**
- * Colonne de montants d'une devise dans une table lue par le serveur (values=clean) : la colonne porte le code
- * (EUR, USD…), qu'elle vienne de la feuille (« Total USD ») ou des devises calculées par le site.
+ * Colonne de montants d'une devise : le serveur la nomme du code de la devise (EUR, USD…) et la type, qu'elle
+ * vienne de la feuille (« Assets USD », « Total USD ») ou des devises calculées par le site.
  * @param {import('../types.js').Table | null | undefined} table
  * @param {string} code
  */
 export const currencyColumn = (table, code) => (table?.types?.[code] === 'amount' ? code : null)
-
-/**
- * Colonne de montants d'une devise (« Assets CHF », « USD »…), dans une table telle que la feuille la donne. Préfère les colonnes d'actifs et écarte
- * les colonnes de prix, de quantités ou de dettes, qui ne sont pas des totaux de patrimoine.
- */
-export function findCurrencyColumn(columns, code) {
-  const token = new RegExp(`(^|[^a-z])${code}([^a-z]|$)`, 'i')
-  const score = (column) => {
-    const name = String(column)
-    if (/price|prix|quantit|unit|liabilit|dette|passif/i.test(name)) return -1
-    return /asset|actif/i.test(name) ? 2 : 1
-  }
-  const candidates = (columns ?? []).filter((column) => token.test(String(column)) && score(column) > 0)
-  return candidates.sort((a, b) => score(b) - score(a))[0] ?? null
-}
 
 /** Droite des moindres carrés sur [[x, y], …] : y = slope * x + intercept. */
 export function linearTrend(points) {
@@ -211,11 +196,9 @@ export function monthsSubtitle(months) {
   return last ? t('charts.flow.recordsUntil', { date: formatDateLong(last.iso) }) : ''
 }
 
-const DATE_NAMES = ['Date', 'Mois', 'Month']
-
 /** Années des relevés mensuels d'une table (enchaînement principal, sans les dates isolées), de la plus récente à la plus ancienne. */
 export function yearsOf(table) {
-  const dateColumn = findColumn(table?.columns, DATE_NAMES)
+  const dateColumn = findColumn(table?.columns, ['Date'])
   if (!dateColumn) return []
   return [...new Set(monthEnds(rowsOf(table), dateColumn).map((month) => month.key.slice(0, 4)))].sort().reverse()
 }
@@ -223,7 +206,7 @@ export function yearsOf(table) {
 /** Copie de la table réduite aux lignes d'une année ("2026") ; `year` vide ou table sans colonne de date : table inchangée. */
 export function filterByYear(table, year) {
   if (!table || !year) return table
-  const dateColumn = findColumn(table.columns, DATE_NAMES)
+  const dateColumn = findColumn(table.columns, ['Date'])
   if (!dateColumn) return table
-  return { ...table, rows: rowsOf(table).filter((row) => (toIsoDate(row[dateColumn]) ?? '').startsWith(`${year}-`)) }
+  return { ...table, rows: rowsOf(table).filter((row) => (row[dateColumn] ?? '').startsWith(`${year}-`)) }
 }

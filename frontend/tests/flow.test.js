@@ -3,7 +3,7 @@ import { DataError, columnNames, requireColumns } from '../src/lib/aggregate.js'
 import { amountTable, buildChart } from '../src/lib/amounts.js'
 import { FLOW_CHARTS } from '../src/lib/charts/index.js'
 import { currencyColumn } from '../src/lib/charts/flowData.js'
-import { historyCleanTable, historyTable, inoutCleanTable } from './fixtures/index.js'
+import { historyCleanTable, inoutCleanTable } from './fixtures/index.js'
 
 const chart = (slug) => FLOW_CHARTS.find((spec) => spec.slug === slug)
 
@@ -22,10 +22,11 @@ describe('Flow lit les lignes propres', () => {
     expect(currencyColumn({ columns: ['EUR'] }, 'EUR')).toBeNull() // table non lue par le serveur
   })
 
-  it('même résultat avec les cellules de la feuille ou les lignes propres', () => {
+  it('les graphiques de history se construisent à partir des lignes propres', () => {
     for (const slug of ['monthly-allocation', 'assets-over-time', 'monthly-change', 'wealth-trend']) {
-      const same = (model) => JSON.stringify(model) // fonctions de l'option exclues : seules les données comptent
-      expect(same(buildChart(chart(slug), historyCleanTable())), slug).toBe(same(buildChart(chart(slug), historyTable())))
+      const model = buildChart(chart(slug), historyCleanTable())
+      expect(model.empty ?? model.problem, slug).toBeUndefined()
+      expect(model.option.series.length, slug).toBeGreaterThan(0)
     }
   })
 

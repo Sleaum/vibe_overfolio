@@ -9,7 +9,7 @@ import { displayCurrency } from '../displayCurrency.js'
 import { axisLabelStyle, baseOption, legendTop, tooltipBox, tooltipHtml, valueAxis, zoomSlider } from '../chartTheme.js'
 import { axisAmountFormatter, currencyLabel, formatAmount, formatDateLong, formatDateNumeric, formatMonthYear } from '../format.js'
 import { BLUE, NAVY, PALE_BLUE } from '../palette.js'
-import { isoToTimestamp, toIsoDate } from '../dates.js'
+import { isoToTimestamp } from '../dates.js'
 import { currencyColumn, linearTrend } from './flowData.js'
 import { t, tList } from '../../i18n/index.js'
 
@@ -28,7 +28,7 @@ export function splitGoals(rows, dateColumn, valueColumn, labelColumns) {
   const totals = new Map()
   const goals = new Map()
   for (const row of rows) {
-    const iso = toIsoDate(row[dateColumn])
+    const iso = row[dateColumn]
     if (!iso) continue
     const value = toNumber(row[valueColumn])
     const isGoal = labelColumns.length > 0 && labelColumns.every((column) => !toLabel(row[column], ''))
