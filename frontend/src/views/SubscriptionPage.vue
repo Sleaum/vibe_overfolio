@@ -6,8 +6,11 @@
   - Abonné : état de l'abonnement (essai, renouvellement, résiliation, paiement refusé) et « Gérer mon abonnement »
     (portail client Stripe : carte, factures, résiliation).
   - Accès complet sans abonnement (propriétaire, accès gratuit) : rien à faire, lien vers la page demandée (?next=).
-  Retour de Stripe : ?checkout=success (la page attend que le webhook ait ouvert l'accès, lib/subscription.js) ou
-  ?checkout=cancel. Le retour lui-même n'ouvre rien : seul le serveur décide.
+  - Résiliation en ligne (article L215-1-1 du code de la consommation) : section « Résilier mon abonnement », visible
+    tant que l'abonnement court, avec ses conditions ; le bouton ouvre directement l'écran de résiliation de Stripe.
+  Retour de Stripe : ?checkout=success (la page attend que le webhook ait ouvert l'accès, lib/subscription.js),
+  ?checkout=cancel, ou ?resiliation=ok (la page attend que la résiliation soit enregistrée). Le retour lui-même ne
+  change rien : seul le serveur décide.
 -->
 <template>
   <div class="page-container py-12 sm:py-16">
@@ -39,6 +42,23 @@
         <p v-else-if="checkout === 'cancel'" role="status" class="mt-6 rounded-lg border border-line bg-wash p-4 text-sm text-ink-2">
           {{ t('subscription.canceled') }}
         </p>
+        <!-- Retour de l'écran de résiliation de Stripe -->
+        <div
+          v-else-if="checkout === 'resiliating'"
+          role="status"
+          class="mt-6 flex items-center gap-3 rounded-lg border border-line bg-wash p-4 text-sm text-ink-2"
+        >
+          <span class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-accent" aria-hidden="true" />
+          {{ t('subscription.cancelPending') }}
+        </div>
+        <p
+          v-else-if="checkout === 'resiliated'"
+          role="status"
+          class="mt-6 rounded-lg border border-success-line bg-success-wash p-4 text-sm text-success"
+          data-testid="subscription-resiliated"
+        >
+          {{ t('subscription.cancelDone') }}
+        </p>
 
         <!-- Abonnement en cours (essai, payé, résilié, paiement refusé) -->
         <template v-if="subscribed">
@@ -60,6 +80,23 @@
             <p class="mt-6 text-sm text-ink-2">{{ t('subscription.sheet') }}</p>
             <AppButton class="mt-3" variant="ghost" size="sm" :to="{ name: 'SheetPage' }">{{ t('subscription.openSheet') }}</AppButton>
           </template>
+
+          <!-- Résiliation en ligne : visible, nommée clairement, conditions rappelées avant le clic -->
+          <section v-if="canCancel(state)" id="resilier" class="mt-8 border-t border-line pt-6" data-testid="subscription-cancel-section">
+            <h2 class="font-semibold text-ink">{{ t('subscription.cancel') }}</h2>
+            <p class="mt-2 text-sm text-ink-2">{{ t(`subscription.cancelInfo.${state.kind}`, { date }) }}</p>
+            <p class="mt-2 text-sm text-ink-3">{{ t('subscription.cancelHow') }}</p>
+            <AppButton
+              class="mt-4"
+              variant="outline"
+              :disabled="Boolean(busy)"
+              :aria-busy="busy === 'cancel'"
+              data-testid="subscription-cancel"
+              @click="goToCancel"
+            >
+              {{ busy === 'cancel' ? t('subscription.opening') : t('subscription.cancel') }}
+            </AppButton>
+          </section>
         </template>
 
         <!-- Accès complet sans abonnement -->
@@ -126,7 +163,15 @@ import { SUBSCRIPTION_PATH } from '../lib/access.js'
 import { openBillingPortal, startCheckout } from '../lib/api.js'
 import { loadSession, safeNext, session } from '../lib/auth.js'
 import { formatDateLong } from '../lib/format.js'
-import { hasBillingAccount, isStripeUrl, subscriptionState, waitForActivation } from '../lib/subscription.js'
+import {
+  canCancel,
+  cancelRecorded,
+  hasBillingAccount,
+  isStripeUrl,
+  subscriptionState,
+  waitForActivation,
+  waitForCancellation,
+} from '../lib/subscription.js'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -147,7 +192,8 @@ const statusText = computed(() => t(`subscription.status.${state.value.kind}.tex
 
 const busy = ref('') // 'checkout' | 'portal' pendant l'ouverture d'une page Stripe
 const error = ref('')
-const checkout = ref('') // retour de Stripe : 'activating' | 'activated' | 'slow' | 'cancel'
+// Retour de Stripe : paiement ('activating' | 'activated' | 'slow' | 'cancel') ou résiliation ('resiliating' | 'resiliated')
+const checkout = ref('')
 let leaving = false
 
 /** Ouvre une page Stripe (`open` renvoie { url }) ; seule une adresse de Stripe est suivie. */
@@ -161,20 +207,31 @@ async function goToStripe(kind, open) {
   } catch (failure) {
     busy.value = ''
     error.value = failure.message
-    if (failure.code === 'already_subscribed') loadSession()
+    if (failure.code === 'already_subscribed' || failure.code === 'nothing_to_cancel') loadSession()
   }
 }
 
 const goToCheckout = () => goToStripe('checkout', startCheckout)
-const goToPortal = () => goToStripe('portal', openBillingPortal)
+const goToPortal = () => goToStripe('portal', () => openBillingPortal())
+const goToCancel = () => goToStripe('cancel', () => openBillingPortal('cancel'))
 
 onMounted(async () => {
   const result = route.query.checkout
-  if (result !== 'success' && result !== 'cancel') return
+  const resiliation = route.query.resiliation
+  if (result !== 'success' && result !== 'cancel' && resiliation !== 'ok') return
   // Le paramètre ne sert qu'une fois : retiré de l'adresse (un rechargement ne relance pas l'attente)
   const query = { ...route.query }
   delete query.checkout
+  delete query.resiliation
   router.replace({ query })
+  if (resiliation === 'ok') {
+    if (!cancelRecorded(session)) {
+      checkout.value = 'resiliating'
+      await waitForCancellation({ load: loadSession, stopped: () => leaving })
+    }
+    if (!leaving) checkout.value = 'resiliated'
+    return
+  }
   if (result === 'cancel') {
     checkout.value = 'cancel'
     return

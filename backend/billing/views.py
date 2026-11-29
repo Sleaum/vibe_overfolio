@@ -25,7 +25,7 @@ from core.errors import error_response
 from core.throttles import BILLING_THROTTLES
 
 from . import config, stripe_api, webhooks
-from .models import CLOSED_STATUSES, PAYMENT_PENDING_STATUSES, StripeEvent, Subscription
+from .models import CANCELLABLE_STATUSES, CLOSED_STATUSES, PAYMENT_PENDING_STATUSES, StripeEvent, Subscription
 
 logger = logging.getLogger(__name__)
 
@@ -102,13 +102,31 @@ def checkout(request):
 @permission_classes([SignedIn])
 @throttle_classes(BILLING_THROTTLES)
 def portal(request):
+    """
+    Portail client Stripe. Corps facultatif {"flow": "cancel"} : directement l'écran de résiliation de l'abonnement
+    en cours (résiliation en ligne, article L215-1-1 du code de la consommation), puis retour sur
+    /abonnement?resiliation=ok.
+    """
     if not config.is_configured():
         return _not_configured()
+    flow = request.data.get("flow", "") if isinstance(request.data, dict) else ""
+    if flow not in ("", "cancel"):
+        return error_response("Parcours du portail inconnu.", "invalid_flow", 400)
     row = Subscription.objects.filter(user=request.user).first()
     if row is None:
         return error_response("Aucun abonnement à gérer.", "no_customer", 409)
+    site = _site_url(request)
+    flow_data = None
+    if flow == "cancel":
+        if not row.stripe_subscription_id or row.status not in CANCELLABLE_STATUSES or row.cancel_at_period_end:
+            return error_response("Aucun abonnement en cours à résilier.", "nothing_to_cancel", 409)
+        flow_data = {
+            "type": "subscription_cancel",
+            "subscription_cancel": {"subscription": row.stripe_subscription_id},
+            "after_completion": {"type": "redirect", "redirect": {"return_url": f"{site}/abonnement?resiliation=ok"}},
+        }
     try:
-        session = stripe_api.create_portal_session(row.stripe_customer_id, f"{_site_url(request)}/abonnement")
+        session = stripe_api.create_portal_session(row.stripe_customer_id, f"{site}/abonnement", flow_data)
     except stripe_api.StripeUnavailable:
         return _unavailable()
     return JsonResponse({"url": session["url"]})

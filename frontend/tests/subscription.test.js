@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import { hasBillingAccount, isStripeUrl, subscriptionState, waitForActivation } from '../src/lib/subscription.js'
+import {
+  canCancel,
+  cancelRecorded,
+  hasBillingAccount,
+  isStripeUrl,
+  subscriptionState,
+  waitForActivation,
+  waitForCancellation,
+} from '../src/lib/subscription.js'
 
 const signedIn = (level, subscription = null) => ({ authenticated: true, level, subscription })
 const sub = (status, extra = {}) => ({
@@ -80,6 +88,30 @@ describe('waitForActivation', () => {
     const load = vi.fn(async () => ({ level: 'member' }))
     let calls = 0
     await expect(waitForActivation({ load, sleep, tries: 10, stopped: () => ++calls > 2 })).resolves.toBe(false)
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('résiliation', () => {
+  it('proposée tant que l’abonnement court et n’est pas déjà résilié', () => {
+    const kinds = (session) => canCancel(subscriptionState(session))
+    expect(kinds(signedIn('full', sub('trialing', { trial_end: '2026-12-29T10:00:00+00:00' })))).toBe(true)
+    expect(kinds(signedIn('full', sub('active')))).toBe(true)
+    expect(kinds(signedIn('full', sub('past_due', { paid: true })))).toBe(true)
+    expect(kinds(signedIn('member', sub('unpaid')))).toBe(true)
+    expect(kinds(signedIn('full', sub('active', { cancel_at_period_end: true })))).toBe(false)
+    expect(kinds(signedIn('member', sub('canceled')))).toBe(false)
+    expect(kinds(signedIn('full'))).toBe(false)
+    expect(kinds(signedIn('member'))).toBe(false)
+  })
+
+  it('attend que le serveur ait enregistré la résiliation', async () => {
+    expect(cancelRecorded(signedIn('full', sub('active')))).toBe(false)
+    expect(cancelRecorded(signedIn('full', sub('active', { cancel_at_period_end: true })))).toBe(true)
+    expect(cancelRecorded(signedIn('member', sub('canceled')))).toBe(true)
+    const states = [sub('active'), sub('active', { cancel_at_period_end: true })]
+    const load = vi.fn(async () => signedIn('full', states.shift()))
+    await expect(waitForCancellation({ load, sleep: () => Promise.resolve(), tries: 5 })).resolves.toBe(true)
     expect(load).toHaveBeenCalledTimes(2)
   })
 })

@@ -16,6 +16,12 @@
             <li><router-link to="/charts" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.charts }}</router-link></li>
             <li><router-link to="/simulation" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.simulation }}</router-link></li>
             <li><router-link to="/models" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.models }}</router-link></li>
+            <!-- Résiliation en ligne : accessible depuis toutes les pages tant qu'un abonnement court -->
+            <li v-if="canCancel(subscriptionState(session))">
+              <router-link :to="SUBSCRIPTION_PATH" class="text-ink-2 hover:text-ink hover:underline" data-testid="footer-cancel">
+                {{ t('footer.cancel') }}
+              </router-link>
+            </li>
           </ul>
         </nav>
       </div>
@@ -30,6 +36,9 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { MENU_NAMES } from '../i18n/menu.js'
+import { SUBSCRIPTION_PATH } from '../lib/access.js'
+import { session } from '../lib/auth.js'
+import { canCancel, subscriptionState } from '../lib/subscription.js'
 
 const { t } = useI18n()
 const year = new Date().getFullYear()

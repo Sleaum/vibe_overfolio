@@ -19,6 +19,9 @@ PAYMENT_PENDING_STATUSES = {"past_due", "unpaid"}
 # Abonnement terminé chez Stripe : un nouveau paiement peut en ouvrir un autre.
 CLOSED_STATUSES = {"canceled", "incomplete_expired"}
 
+# Abonnement que l'on peut encore résilier (bouton « Résilier mon abonnement », billing/views.py).
+CANCELLABLE_STATUSES = {"trialing", "active", "past_due", "unpaid"}
+
 
 class Subscription(models.Model):
     """

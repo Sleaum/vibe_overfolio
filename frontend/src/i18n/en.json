@@ -42,7 +42,8 @@
     "tagline": "Your Google Sheet, turned into charts: how your wealth is spread and how it grows.",
     "pages": "Pages",
     "pagesLabel": "Site pages",
-    "legal": "© {year} Overfolio. A wealth-tracking tool: it gives no investment advice or recommendations."
+    "legal": "© {year} Overfolio. A wealth-tracking tool: it gives no investment advice or recommendations.",
+    "cancel": "Cancel my subscription"
   },
   "pages": {
     "home": "Your wealth in charts",
@@ -130,7 +131,9 @@
     "invalid_model_target": "Invalid target.",
     "invalid_privacy": "Invalid Privacy choice.",
     "invalid_language": "Invalid language.",
-    "payment_pending": "A payment for your subscription is pending: update your payment method in “Manage my subscription”."
+    "payment_pending": "A payment for your subscription is pending: update your payment method in “Manage my subscription”.",
+    "nothing_to_cancel": "No ongoing subscription to cancel.",
+    "invalid_flow": "Unknown request for the payment portal."
   },
   "data": {
     "unknown": "Not specified",
@@ -1508,6 +1511,16 @@
         "title": "Payment pending",
         "text": "The renewal was not paid and access to Charts, Simulation and Models is closed. Update your payment method in “Manage my subscription” to get it back."
       }
-    }
+    },
+    "cancel": "Cancel my subscription",
+    "cancelHow": "The button opens Stripe’s secure page, where you confirm the cancellation in one click.",
+    "cancelInfo": {
+      "trial": "Nothing is charged during the trial. If you cancel, you keep access until {date}, then the subscription ends with no payment.",
+      "active": "If you cancel, your subscription will not be renewed: you keep access until {date}, the end of the period already paid.",
+      "pastDue": "If you cancel, your subscription will not be renewed, and access ends when the time allowed for the declined payment runs out.",
+      "unpaid": "If you cancel, your subscription will not be renewed, and access stays closed."
+    },
+    "cancelPending": "Cancellation received. Saving…",
+    "cancelDone": "Your cancellation is saved."
   }
 }

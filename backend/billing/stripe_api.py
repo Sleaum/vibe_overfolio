@@ -35,8 +35,12 @@ def create_checkout_session(params: dict) -> dict:
     return _call(_client().v1.checkout.sessions.create, params=params)
 
 
-def create_portal_session(customer_id: str, return_url: str) -> dict:
-    return _call(_client().v1.billing_portal.sessions.create, params={"customer": customer_id, "return_url": return_url})
+def create_portal_session(customer_id: str, return_url: str, flow_data: dict | None = None) -> dict:
+    """Portail client ; `flow_data` mène directement à un parcours (par exemple la résiliation)."""
+    params = {"customer": customer_id, "return_url": return_url}
+    if flow_data:
+        params["flow_data"] = flow_data
+    return _call(_client().v1.billing_portal.sessions.create, params=params)
 
 
 def retrieve_subscription(subscription_id: str) -> dict:
