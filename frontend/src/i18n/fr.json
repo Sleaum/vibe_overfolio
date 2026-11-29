@@ -42,7 +42,8 @@
     "tagline": "Ton Google Sheet, mis en graphiques : la répartition et l’évolution de ton patrimoine.",
     "pages": "Pages",
     "pagesLabel": "Pages du site",
-    "legal": "© {year} Overfolio. Outil de suivi de patrimoine : il ne donne ni conseil en investissement ni recommandation."
+    "legal": "© {year} Overfolio. Outil de suivi de patrimoine : il ne donne ni conseil en investissement ni recommandation.",
+    "cancel": "Résilier mon abonnement"
   },
   "pages": {
     "home": "Ton patrimoine en graphiques",
@@ -130,7 +131,9 @@
     "invalid_model_target": "Cible non valable.",
     "invalid_privacy": "Choix Privacy non valable.",
     "invalid_language": "Langue non valable.",
-    "payment_pending": "Un paiement de ton abonnement est en attente : mets à jour ton moyen de paiement dans « Gérer mon abonnement »."
+    "payment_pending": "Un paiement de ton abonnement est en attente : mets à jour ton moyen de paiement dans « Gérer mon abonnement ».",
+    "nothing_to_cancel": "Aucun abonnement en cours à résilier.",
+    "invalid_flow": "Demande inconnue pour le portail de paiement."
   },
   "data": {
     "unknown": "Non renseigné",
@@ -1508,6 +1511,16 @@
         "title": "Paiement en attente",
         "text": "Le renouvellement n’a pas été payé et l’accès à Charts, Simulation et Models est coupé. Mets à jour ton moyen de paiement dans « Gérer mon abonnement » pour le retrouver."
       }
-    }
+    },
+    "cancel": "Résilier mon abonnement",
+    "cancelHow": "Le bouton ouvre la page sécurisée de Stripe : tu y confirmes la résiliation en un clic.",
+    "cancelInfo": {
+      "trial": "Pendant l’essai, rien n’est débité. Si tu résilies, tu gardes l’accès jusqu’au {date}, puis l’abonnement s’arrête sans aucun paiement.",
+      "active": "Si tu résilies, ton abonnement ne sera pas renouvelé : tu gardes l’accès jusqu’au {date}, fin de la période déjà payée.",
+      "pastDue": "Si tu résilies, ton abonnement ne sera pas renouvelé, et l’accès s’arrête à la fin du délai laissé pour le paiement refusé.",
+      "unpaid": "Si tu résilies, ton abonnement ne sera pas renouvelé, et l’accès reste coupé."
+    },
+    "cancelPending": "Résiliation reçue. Enregistrement en cours…",
+    "cancelDone": "Ta résiliation est enregistrée."
   }
 }

@@ -112,7 +112,7 @@ overfolio/
 │       │   ├── SubscriptionPage.vue #  /abonnement         abonnement : s'abonner (page Stripe), état de l'abonnement, portail client
 │       │   └── NewPage.vue         #   /newpage            connexion avec Google
 │       ├── components/
-│       │   ├── Header.vue, Footer.vue   # en-tête : titre, date des positions, menus, bouton du compte tout à droite (Connexion ou photo)
+│       │   ├── Header.vue, Footer.vue   # en-tête : titre, date des positions, menus, bouton du compte tout à droite (Connexion ou photo) ; pied de page : pages, « Résilier mon abonnement » tant qu'un abonnement court
 │       │   ├── ConversionNote.vue  # phrase « montants convertis de … en … » sous le titre d'une page
 │       │   ├── PageState.vue       # états d'une page ou d'un graphique : chargement, table illisible, données inadaptées, rien à afficher
 │       │   ├── SectionLayout.vue   # rubriques à menu (Charts, Models, Simulation) : menu à gauche, onglets défilants sur mobile
@@ -522,6 +522,7 @@ sequenceDiagram
 - **Compte** : retrouvé par le client Stripe créé à la première session de paiement ; `client_reference_id` (identifiant interne du compte) doit lui correspondre, sinon l'événement est ignoré. Un client Stripe inconnu est ignoré.
 - **Statuts** : `active` et `trialing` donnent l'accès complet. `past_due` (renouvellement refusé, Stripe retente) le garde **14 jours** après le début de la période impayée, puis le compte redevient membre, même si Stripe n'a pas encore arrêté l'abonnement. Tout autre statut (`canceled`, `unpaid`, `incomplete`, `paused`…) : membre. Une résiliation (portail) laisse l'accès jusqu'à la fin de la période payée.
 - **Portail client** (`POST /api/billing/portal/`) : page Stripe pour changer de carte, voir les factures ou résilier ; retour sur `/abonnement`.
+- **Résiliation en ligne** (article L215-1-1 du code de la consommation) : tant qu'un abonnement court et n'est pas déjà résilié, `/abonnement` montre une section « Résilier mon abonnement » qui rappelle les conditions (jusqu'à quand l'accès reste, pas de nouveau paiement), et le pied de page de toutes les pages y mène. Le bouton ouvre directement l'écran de résiliation du portail Stripe (`{"flow": "cancel"}` : parcours `subscription_cancel`), où la personne confirme ; Stripe la renvoie ensuite sur `/abonnement?resiliation=ok`, qui attend que le webhook ait enregistré la résiliation. Ce sont les réglages du portail qui disent si elle prend effet à la fin de la période payée (conseillé) ou tout de suite.
 - **Un seul prix** : `STRIPE_PRICE_ID` du serveur ; un prix ou un essai envoyés par le navigateur sont ignorés.
 - **Prudence** : une clé réelle (`sk_live_…`) avec `DEBUG=True` empêche le démarrage. Les erreurs de Stripe ne remontent ni au navigateur ni aux journaux (seul le type d'erreur est noté) ; le journal du webhook ne note que le type d'événement et le résultat.
 - **Suppression d'un compte** (`manage.py access delete`) : supprime d'abord le client chez Stripe, ce qui arrête son abonnement.
@@ -532,7 +533,7 @@ sequenceDiagram
 |---|---|
 | Membre, paiement configuré | Abonnement annuel : ce qu'il ouvre, l'essai (si le compte ne l'a pas déjà eu : `trial_days` de `/api/auth/me/`), bouton « Commencer l'essai gratuit » ou « S'abonner » vers la page Stripe. Le prix s'affiche sur la page Stripe |
 | Membre, paiement non configuré | « L'abonnement en ligne arrive bientôt » |
-| Essai, abonnement actif, résilié | Fin de l'essai, date du renouvellement ou fin de l'accès ; « Gérer mon abonnement » (portail) |
+| Essai, abonnement actif, résilié | Fin de l'essai, date du renouvellement ou fin de l'accès ; « Gérer mon abonnement » (portail) ; « Résilier mon abonnement » tant qu'il n'est pas déjà résilié |
 | Renouvellement refusé | Accès gardé quelques jours (`past_due`), puis coupé : « Gérer mon abonnement » pour changer de carte, pas de bouton S'abonner |
 | Accès complet sans abonnement | Propriétaire ou accès gratuit : rien à faire |
 
@@ -545,7 +546,7 @@ sequenceDiagram
 3. Faire suivre les événements au backend avec la [CLI Stripe](https://docs.stripe.com/stripe-cli) : `stripe listen --forward-to localhost/api/billing/webhook/`. Elle affiche un secret `whsec_…` à mettre dans `STRIPE_WEBHOOK_SECRET`, puis `docker compose up -d --force-recreate backend`.
 4. Payer avec la carte de test `4242 4242 4242 4242` (date future, n'importe quel code).
 
-**Vérifier la configuration** : `docker compose exec backend python manage.py billing_check` interroge Stripe en lecture seule et dit, point par point, ce qui manque : clé refusée, prix pas annuel ou d'un autre mode (test ou réel), endpoint webhook absent, désactivé ou sans l'un des 6 événements, portail client jamais enregistré ou sans résiliation, changement de carte et factures. Elle n'affiche aucun secret et sort en erreur s'il reste un problème. Au démarrage, sans appeler Stripe, le backend signale aussi des réglages `STRIPE_*` incomplets (`overfolio.W003`) et `OPEN_SIGNUP=True` sans Stripe configuré (`overfolio.W002`) : les nouveaux comptes seraient membres sans pouvoir s'abonner.
+**Vérifier la configuration** : `docker compose exec backend python manage.py billing_check` interroge Stripe en lecture seule et dit, point par point, ce qui manque : clé refusée, prix pas annuel ou d'un autre mode (test ou réel), endpoint webhook absent, désactivé ou sans l'un des 6 événements, portail client jamais enregistré ou sans résiliation, changement de carte et factures (et un avertissement si la résiliation y est immédiate). Elle n'affiche aucun secret et sort en erreur s'il reste un problème. Au démarrage, sans appeler Stripe, le backend signale aussi des réglages `STRIPE_*` incomplets (`overfolio.W003`) et `OPEN_SIGNUP=True` sans Stripe configuré (`overfolio.W002`) : les nouveaux comptes seraient membres sans pouvoir s'abonner.
 
 La mise en ligne de l'abonnement (mode test sur le site, puis paiements réels) est dans « Mise en ligne », étapes 8 à 10.
 
@@ -639,10 +640,11 @@ Depuis un téléphone **en 4G** (hors du Wi-Fi de la box) :
 Tout se règle d'abord en **mode test** (aucun paiement réel possible), sur le vrai domaine, avant de passer en réel. Les réglages du mode test et du mode réel sont séparés dans Stripe : il faudra tout refaire à l'étape 10.
 
 1. **Produit et prix** : un produit « Overfolio » avec un prix **annuel** récurrent, en euros, TTC. Note son identifiant `price_…`.
-2. **Portail client** (Paramètres → Facturation → Portail client) : autorise la résiliation, le changement de moyen de paiement et l'historique des factures, puis **Enregistrer**.
+2. **Portail client** (Paramètres → Facturation → Portail client) : autorise la résiliation (**à la fin de la période de facturation**, pour garder l'accès déjà payé), le changement de moyen de paiement et l'historique des factures, puis **Enregistrer**.
 3. **Abonnements et e-mails** (Paramètres → Facturation → Abonnements et e-mails) :
    - paiements échoués : après la dernière tentative, **annuler l'abonnement**. Overfolio coupe de toute façon l'accès 14 jours après un renouvellement impayé ;
-   - e-mails aux clients : rappel avant la fin de l'essai, renouvellements à venir (voir l'étape 9), carte qui expire, paiement échoué.
+   - e-mails aux clients : rappel avant la fin de l'essai, renouvellements à venir (voir l'étape 9), carte qui expire, paiement échoué ;
+   - confirmation de résiliation par e-mail (Facturation → Automatisations : Stripe propose un e-mail qui confirme la résiliation et sa date) : vérifier qu'il part dès la demande, pas seulement à la fin de l'abonnement (voir l'étape 9).
 4. **Webhook** (Workbench → Webhooks → créer une destination) : événements de **ton compte**, contenu **snapshot** (pas « thin »), type webhook, adresse `https://<domaine>/api/billing/webhook/`, et ces 6 événements : `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`. Copie son **secret de signature** `whsec_…` (pas celui de `stripe listen`).
 5. **`.env`** du serveur, puis `docker compose up -d --force-recreate backend` :
 
@@ -658,7 +660,7 @@ Tout se règle d'abord en **mode test** (aucun paiement réel possible), sur le 
    - au retour, « C'est fait » s'affiche en quelques secondes et Charts s'ouvre ;
    - dans Workbench → Webhooks → ton endpoint, les livraisons sont en **200** ; `docker compose logs backend | grep Webhook` montre `applied` ;
    - `docker compose exec backend python manage.py access list` montre l'abonnement ;
-   - « Gérer mon abonnement » → résilier : la page dit jusqu'à quand l'accès reste ;
+   - « Résilier mon abonnement » → confirmer chez Stripe : retour sur `/abonnement`, « Ta résiliation est enregistrée » et la date de fin d'accès ; le lien du pied de page disparaît ;
    - pour finir : `docker compose exec backend python manage.py access delete <adresse du compte de test>`, et `OPEN_SIGNUP=False` si l'étape 9 n'est pas terminée.
 
 ### 9. 👤 Points légaux avant d'encaisser
@@ -672,7 +674,7 @@ Rappels à vérifier avec un professionnel (comptable, juriste) avant le premier
 | CGV | Prix TTC, durée d'un an, reconduction tacite, essai gratuit, résiliation, droit de rétractation, médiateur. Lien depuis `/abonnement` et depuis la page de paiement (Stripe peut afficher les liens vers tes conditions) |
 | Rétractation | En ligne, un particulier a 14 jours pour se rétracter ; les CGV disent comment il s'exerce et ce qui se passe si le service a déjà commencé |
 | Reconduction tacite | Avant chaque renouvellement annuel, le client doit être prévenu par écrit (e-mail possible) dans une fenêtre précise, avec la date limite pour refuser bien visible. Sinon, il peut arrêter à tout moment après le renouvellement. L'e-mail des renouvellements à venir de Stripe aide : vérifier que son délai et sa forme conviennent |
-| Résiliation « en 3 clics » | Un abonnement pris en ligne doit pouvoir se résilier en ligne, par une fonction bien visible nommée clairement (« Résilier mon abonnement » ou équivalent). Aujourd'hui elle passe par « Gérer mon abonnement » (portail Stripe) : un bouton « Résilier » direct sur `/abonnement` est à ajouter |
+| Résiliation « en 3 clics » | Un abonnement pris en ligne doit pouvoir se résilier en ligne, par une fonction bien visible nommée clairement. C'est « Résilier mon abonnement » (page `/abonnement` et pied de page, voir « Abonnement Stripe »). Reste à prévoir : confirmer la résiliation par écrit (e-mail) avec sa date d'effet, par l'automatisation Stripe de l'étape 8 ou, à défaut, par Overfolio |
 | Médiateur | Adhérer à un médiateur de la consommation référencé, et afficher ses coordonnées sur le site et dans les CGV |
 | Données personnelles | Politique de confidentialité : données gardées (compte Google, copie de la feuille, identifiants Stripe), sous-traitants (Google, Stripe), durées, droits (suppression : `manage.py access delete`). Nécessaire dès que d'autres que toi se connectent |
 | TVA | En franchise en base (micro-entreprise sous le seuil des prestations de services) : pas de TVA, mais une mention sur les factures. Ventes à des particuliers d'autres pays de l'UE : au-delà d'un seuil européen, TVA du pays du client (guichet unique OSS) |
@@ -846,7 +848,7 @@ La base n'est **jamais mise à jour automatiquement**. Pour une mise à jour ré
 | POST | `/api/auth/google/drive/revoke/` | Retire l'accès aux feuilles (chez Google et en base) |
 | GET | `/api/auth/me/` | `{ configured, authenticated, user?: { email, name, picture }, level?: "member" \| "full", first_login?, subscription?, trial_days?, billing }`. `subscription` (compte connecté) : `{ status, paid, current_period_end, trial_end, cancel_at_period_end }` ou `null`, sans aucun identifiant Stripe ; `trial_days` : jours d'essai offerts au prochain abonnement (0 si le compte a déjà eu son essai) ; `billing` : paiement configuré sur ce serveur. Pose le cookie `csrftoken` |
 | POST | `/api/billing/checkout/` | Compte connecté (membre) : crée la session de paiement Stripe de l'abonnement annuel et renvoie `{ url }`, à ouvrir. Prix du serveur, essai la première fois seulement. 409 `already_subscribed` (y compris un abonnement ouvert chez Stripe mais pas encore en base) ou `payment_pending` (renouvellement impayé : passer par le portail), 503 `billing_not_configured`, 502 `billing_unavailable` (Stripe injoignable) |
-| POST | `/api/billing/portal/` | Compte connecté : ouvre le portail client Stripe (carte, factures, résiliation), `{ url }`. 409 `no_customer` (jamais passé par le paiement) |
+| POST | `/api/billing/portal/` | Compte connecté : ouvre le portail client Stripe (carte, factures, résiliation), `{ url }`. Corps facultatif `{"flow": "cancel"}` : directement l'écran de résiliation, puis retour sur `/abonnement?resiliation=ok`. 409 `no_customer` (jamais passé par le paiement), 409 `nothing_to_cancel` (rien en cours, ou déjà résilié), 400 `invalid_flow` |
 | POST | `/api/billing/webhook/` | Appelé par Stripe seulement : événements signés (`Stripe-Signature`), sans session ni CSRF. 400 sans signature valable, 503 sans réglages Stripe, 500 si Stripe ne répond pas pendant le traitement (il renverra l'événement) |
 | POST | `/api/auth/logout/` | Ferme la session (jeton CSRF exigé si une session est ouverte) |
 | GET, PUT | `/api/sheet-config/tabs/` | `GET` : onglets du document, `{ mode, tabs, selected }`, dans les deux modes. `PUT {"sync_tabs": "portfolio, budget"}` : enregistre seulement la liste des onglets à synchroniser et renvoie les paramètres comme `/api/sheet-config/` (400 `sync_tabs_required` si la liste est vide) |
@@ -1648,7 +1650,7 @@ cd frontend && npm run test:watch # relance à chaque modification
 | `echartsThemes.test.js` | `lib/echartsThemes.js`, `chartInk` | Thèmes clair et sombre faits des couleurs de `theme.js` ; aucune couleur claire dans le thème sombre |
 | `api.test.js` | `lib/api.js` | Les pages demandent les lignes lues par le serveur sans paramètre ; GoogleSheet demande `values=raw` ; une réponse 401 `login_required` ou 403 `email_not_allowed` renvoie vers `/newpage` ; 402 `subscription_required` renvoie vers `/abonnement` |
 | `access.test.js` | `lib/access.js` | Garde du routeur : pages publiques, membres (GoogleSheet, abonnement), accès complet ; retour sur la page demandée |
-| `subscription.test.js` | `lib/subscription.js` | Page `/abonnement` : situation selon l'abonnement (essai, actif, résilié, paiement refusé, accès gratuit, membre) ; seules les adresses de Stripe en https sont suivies ; attente de l'activation (accès ouvert, abandon, page quittée) |
+| `subscription.test.js` | `lib/subscription.js` | Page `/abonnement` : situation selon l'abonnement (essai, actif, résilié, paiement refusé, accès gratuit, membre) ; seules les adresses de Stripe en https sont suivies ; attente de l'activation (accès ouvert, abandon, page quittée) ; résiliation proposée seulement pour un abonnement en cours, attente de son enregistrement |
 | `landing.test.js` | `lib/sample.js`, graphiques de la vitrine | Chaque graphique de la vitrine de la page de présentation se construit avec le portefeuille fictif : devises EUR, USD, CHF ; quatre types d'actifs ; mois en hausse et en baisse ; au moins cinq pays sur la carte ; volatilité, enveloppes, budget ; éventail de Monte Carlo dans l'ordre |
 | `redirects.test.js` | `router/legacyPaths.js`, `scripts/redirects.js` | Chaque ancienne adresse mène à une page ou un graphique qui existe ; périodes de Volatility gardées ; redirections nginx à jour |
 | `flow.test.js` | Graphiques de Flow, `columnNames`, `currencyColumn`, `monthsOf`, `filterByMonths`, `selectedCurrencies` | Graphiques construits à partir des lignes lues par le serveur ; messages avec les noms de la feuille ; mois sans trou, filtre des mois bornes comprises, « Patrimoine et tendance » hors curseur ; devise d'affichage toujours cochée |

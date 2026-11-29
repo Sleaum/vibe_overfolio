@@ -250,6 +250,24 @@ class CheckoutTests(TestCase):
         Subscription.objects.create(user=self.user, stripe_customer_id="cus_1", status="active")
         self.assertEqual(self.client.post("/api/billing/portal/").json(), {"url": "https://billing.stripe.com/p/1"})
         self.assertEqual(create_portal.call_args.args[0], "cus_1")
+        self.assertIsNone(create_portal.call_args.args[2])
+
+    @mock.patch.object(stripe_api, "create_portal_session", return_value={"url": "https://billing.stripe.com/p/1"})
+    def test_cancel_goes_straight_to_the_cancellation_screen(self, create_portal):
+        row = Subscription.objects.create(user=self.user, stripe_customer_id="cus_1", stripe_subscription_id="sub_1", status="trialing")
+        response = self.client.post("/api/billing/portal/", {"flow": "cancel"}, content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        flow = create_portal.call_args.args[2]
+        self.assertEqual((flow["type"], flow["subscription_cancel"]["subscription"]), ("subscription_cancel", "sub_1"))
+        self.assertTrue(flow["after_completion"]["redirect"]["return_url"].endswith("/abonnement?resiliation=ok"))
+        # Déjà résilié, ou terminé : rien à résilier
+        for status, cancel_at_period_end in (("active", True), ("canceled", False)):
+            row.status, row.cancel_at_period_end = status, cancel_at_period_end
+            row.save()
+            response = self.client.post("/api/billing/portal/", {"flow": "cancel"}, content_type="application/json")
+            self.assertEqual((response.status_code, response.json()["code"]), (409, "nothing_to_cancel"))
+        response = self.client.post("/api/billing/portal/", {"flow": "autre"}, content_type="application/json")
+        self.assertEqual(response.json()["code"], "invalid_flow")
 
     def test_me_tells_the_subscription(self):
         body = self.client.get("/api/auth/me/").json()
@@ -354,6 +372,12 @@ class BillingCheckTests(TestCase):
             ok, out = self.run_check(**kwargs)
             self.assertFalse(ok, expected)
             self.assertIn(expected, out)
+
+    def test_immediate_cancellation_is_flagged(self):
+        portal = {**PORTAL, "features": {**PORTAL["features"], "subscription_cancel": {"enabled": True, "mode": "immediately"}}}
+        ok, out = self.run_check(portal=portal)
+        self.assertTrue(ok, out)
+        self.assertIn("résiliation immédiate", out)
 
     def test_all_events_wildcard_is_accepted(self):
         ok, out = self.run_check(endpoints=({**ENDPOINT, "enabled_events": ["*"]},))

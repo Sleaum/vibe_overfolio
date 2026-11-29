@@ -123,3 +123,5 @@ class Command(BaseCommand):
             self.error(f"à activer dans le portail : {', '.join(off)}.")
         else:
             self.ok("résiliation, changement de carte et factures")
+        if (features.get("subscription_cancel") or {}).get("mode") == "immediately":
+            self.warn("résiliation immédiate : l'accès s'arrête aussitôt. « À la fin de la période » garde l'accès déjà payé.")

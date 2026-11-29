@@ -197,7 +197,13 @@ export const logoutSession = () => request('/api/auth/logout/', { method: 'POST'
 
 // Abonnement Stripe (backend/billing) : adresse de la page de paiement ou du portail client, à ouvrir
 export const startCheckout = () => request('/api/billing/checkout/', { method: 'POST' })
-export const openBillingPortal = () => request('/api/billing/portal/', { method: 'POST' })
+// flow 'cancel' : directement l'écran de résiliation de l'abonnement
+export const openBillingPortal = (flow = '') =>
+  request('/api/billing/portal/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(flow ? { flow } : {}),
+  })
 
 // Mode 3 de la page GoogleSheet : jeton court pour le sélecteur de Google, retrait de l'accès
 export const getPickerToken = () => request('/api/auth/google/picker-token/')
