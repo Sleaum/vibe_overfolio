@@ -1,6 +1,7 @@
 <!--
-  Choix des devises du graphique « Patrimoine par devise » : une case à bascule par devise disponible
-  (aria-pressed). Au moins une reste cochée. Le choix est enregistré sur le profil (lib/currencies.js).
+  Choix des devises de « Patrimoine par devise » (en haut de la page Flow, ou au-dessus du graphique sur sa page) :
+  une case à bascule par devise disponible (aria-pressed). La devise d'affichage de l'en-tête est la devise
+  principale : toujours cochée, on la change dans l'en-tête. Le choix est enregistré sur le profil (lib/currencies.js).
   Props : `available` (codes qui ont une colonne), `selected` (codes affichés), `more` (codes que le serveur peut
   calculer en plus, taux BCE) : menu « Ajouter une devise ». Événement `changed` après l'ajout d'une devise : la page
   recharge la table pour recevoir sa colonne.
@@ -19,12 +20,12 @@
           : 'border-line-strong text-ink-2 hover:bg-wash hover:text-ink'
       "
       :aria-pressed="selected.includes(code)"
-      :disabled="selected.includes(code) && selected.length === 1"
-      :title="selected.includes(code) && selected.length === 1 ? t('currencyPicker.keepOne') : undefined"
+      :disabled="code === displayCurrency || (selected.includes(code) && selected.length === 1)"
+      :title="code === displayCurrency ? t('currencyPicker.mainHint') : selected.includes(code) && selected.length === 1 ? t('currencyPicker.keepOne') : undefined"
       :data-testid="`currency-${code}`"
       @click="toggle(code)"
     >
-      {{ code }}
+      {{ code }}<span v-if="code === displayCurrency" class="ml-1 text-xs font-normal">{{ t('currencyPicker.main') }}</span>
     </button>
     <label v-if="more.length" class="relative inline-flex">
       <span class="sr-only">{{ t('currencyPicker.add') }}</span>
@@ -50,6 +51,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { currencyError, setChartCurrencies } from '../../lib/currencies.js'
+import { displayCurrency } from '../../lib/displayCurrency.js'
 
 const props = defineProps({
   available: { type: Array, required: true },

@@ -8,6 +8,7 @@
 // sinon celui du site. Choix vide = devises par défaut. Enregistrement et retour en arrière : lib/profileSetting.js.
 
 import { currencyColumn } from './charts/flowData.js'
+import { displayCurrency } from './displayCurrency.js'
 import { createProfileSetting } from './profileSetting.js'
 
 /** Devises connues, dans l'ordre d'affichage. */
@@ -38,15 +39,16 @@ export function availableCurrencies(table) {
 }
 
 /**
- * Devises à afficher parmi celles disponibles : le choix enregistré, sinon EUR, USD, CHF et THB (le serveur ajoute
- * aussi la colonne de la devise d'affichage de l'en-tête : elle n'apparaît ici que si elle est cochée), sinon toutes.
+ * Devises à afficher parmi celles disponibles : le choix enregistré, sinon EUR, USD, CHF et THB, sinon toutes.
+ * La devise d'affichage de l'en-tête (lib/displayCurrency.js) en fait toujours partie : c'est la devise principale,
+ * celle des autres graphiques de Flow, que le serveur envoie toujours en colonne.
  */
 export function selectedCurrencies(available) {
   const codes = available.map((item) => item.code)
   const chosen = chartCurrencies.value.filter((code) => codes.includes(code))
-  if (chosen.length) return codes.filter((code) => chosen.includes(code))
   const known = codes.filter((code) => KNOWN_CURRENCIES.includes(code))
-  return known.length ? known : codes
+  const base = chosen.length ? chosen : known.length ? known : codes
+  return codes.filter((code) => base.includes(code) || code === displayCurrency.value)
 }
 
 /** Enregistre le choix ; affiché tout de suite, remis comme avant si le serveur refuse. Vrai si enregistré. */

@@ -190,7 +190,7 @@
       "explain": [
         "For each month, one bar per ticked currency gives the total value of your wealth expressed in that currency. This isn’t a breakdown: it’s the same wealth, converted into each currency.",
         "So the bars move together; the gap between them only changes with exchange rates. A month’s amount is that of the last record of the month.",
-        "Tick the currencies to show above the chart, or add one with “Add a currency”: your choice is saved (to your account if you are signed in).",
+        "Tick the currencies to show at the top of the Flow page (or above the chart on its own page), or add one with “Add a currency”: your choice is saved (to your account if you are signed in). The display currency, chosen to the right of the menu, is always ticked.",
         "Amounts in other currencies are calculated by the site with the European Central Bank (ECB) reference rates, on the date of each record. Your sheet only needs the amounts in euros."
       ],
       "noColumn": "No amount per currency in the “{table}” table: it needs the Assets Master Currency column (or an EUR, USD… column) and ECB rates in the database. Available columns: {available}.",
@@ -531,7 +531,13 @@
   "currencyPicker": {
     "label": "Currencies",
     "keepOne": "Keep at least one currency",
-    "add": "Add a currency"
+    "add": "Add a currency",
+    "main": "main",
+    "mainHint": "Display currency, the one used by the other charts: always ticked. You change it at the top of the page, to the right of the menu."
+  },
+  "monthRange": {
+    "from": "Start month",
+    "to": "End month"
   },
   "windowsPicker": {
     "label": "Periods",
@@ -584,7 +590,12 @@
     "period": "Period",
     "allYears": "All years",
     "yearNote": "Only {year} records and movements are shown: January’s change isn’t calculated, since there’s no December record in the period, and the trend covers that year only.",
-    "footer": "The charts read the database. To update it from your sheet, use the Refresh all button on the {sheet} page. For your wealth today, open {snapshot}."
+    "footer": "The charts read the database. To update it from your sheet, use the Refresh all button on the {sheet} page. For your wealth today, open {snapshot}.",
+    "settings": "Chart settings",
+    "wholeYear": "Whole year",
+    "wholePeriod": "Whole period",
+    "monthsNote": "Only records and movements from {from} to {to} are shown: the change for the first month isn’t calculated, as the period has no record for the month before. Wealth and trend keeps the whole period.",
+    "monthsNoteYear": "Only records and movements from {from} to {to} are shown: the change for the first month isn’t calculated, as the period has no record for the month before. Wealth and trend keeps the whole of {year}."
   },
   "envelopesPage": {
     "lead": "Your investment envelopes: what each one holds, how they change, and how they split between ETFs, shares and cash, then by area. Accounts holding no shares, ETFs or funds aren’t included.",

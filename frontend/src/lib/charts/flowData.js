@@ -203,6 +203,35 @@ export function yearsOf(table) {
   return [...new Set(monthEnds(rowsOf(table), dateColumn).map((month) => month.key.slice(0, 4)))].sort().reverse()
 }
 
+/**
+ * Mois ("2026-03") du premier au dernier relevé, sans trou : un mois sans relevé reste à choisir, pour que le
+ * curseur des mois avance d'un mois à chaque cran. Mêmes relevés que yearsOf ; seulement ceux d'une année si `year`.
+ */
+export function monthsOf(table, year = '') {
+  const dateColumn = findColumn(table?.columns, ['Date'])
+  if (!dateColumn) return []
+  const keys = monthEnds(rowsOf(table), dateColumn).map((month) => month.key)
+  if (!keys.length) return []
+  const months = []
+  for (let index = monthIndex(keys[0]); index <= monthIndex(keys[keys.length - 1]); index += 1) {
+    const [y, m] = [Math.floor((index - 1) / 12), ((index - 1) % 12) + 1]
+    months.push(`${y}-${String(m).padStart(2, '0')}`)
+  }
+  return months.filter((key) => !year || key.startsWith(`${year}-`))
+}
+
+/**
+ * Copie de la table réduite aux lignes des mois `from` à `to` ("2026-03", bornes comprises) ; une borne vide ne limite
+ * pas. Sans borne ni colonne de date : table inchangée.
+ */
+export function filterByMonths(table, from, to) {
+  if (!table || (!from && !to)) return table
+  const dateColumn = findColumn(table.columns, ['Date'])
+  if (!dateColumn) return table
+  const inRange = (iso) => Boolean(iso) && (!from || iso.slice(0, 7) >= from) && (!to || iso.slice(0, 7) <= to)
+  return { ...table, rows: rowsOf(table).filter((row) => inRange(row[dateColumn])) }
+}
+
 /** Copie de la table réduite aux lignes d'une année ("2026") ; `year` vide ou table sans colonne de date : table inchangée. */
 export function filterByYear(table, year) {
   if (!table || !year) return table

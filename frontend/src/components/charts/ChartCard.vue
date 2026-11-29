@@ -11,15 +11,6 @@
         <p class="mt-1 text-ink-2">{{ subtitle }}</p>
       </div>
       <SegmentedControl v-if="status === 'ready'" v-model="view" :options="VIEWS" :label="t('chartUi.display')" />
-      <!-- Choix des devises (graphique Patrimoine par devise) -->
-      <CurrencyPicker
-        v-if="model?.currencies"
-        class="w-full"
-        :available="model.currencies.available"
-        :selected="model.currencies.selected"
-        :more="model.currencies.more"
-        @changed="reload"
-      />
       <!-- Périodes au choix (graphique de Snapshot, en jours) : pastilles, ajout et retrait -->
       <WindowsPicker
         v-if="spec.windows"
@@ -73,7 +64,6 @@
 </template>
 
 <script setup>
-import CurrencyPicker from './CurrencyPicker.vue'
 import WindowsPicker from './WindowsPicker.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, toRef } from 'vue'

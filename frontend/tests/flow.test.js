@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { DataError, columnNames, requireColumns } from '../src/lib/aggregate.js'
 import { amountTable, buildChart } from '../src/lib/amounts.js'
 import { FLOW_CHARTS } from '../src/lib/charts/index.js'
-import { currencyColumn } from '../src/lib/charts/flowData.js'
+import { currencyColumn, filterByMonths, monthsOf } from '../src/lib/charts/flowData.js'
+import { chartCurrencies, selectedCurrencies } from '../src/lib/currencies.js'
+import { displayCurrency } from '../src/lib/displayCurrency.js'
 import { historyCleanTable, inoutCleanTable } from './fixtures/index.js'
 
 const chart = (slug) => FLOW_CHARTS.find((spec) => spec.slug === slug)
@@ -51,5 +53,58 @@ describe('Colonnes de devise lues par le serveur', () => {
     const gross = amountTable(table, 'gross')
     expect(gross.rows[0].USD).toBe(0)
     expect(gross.rows[0]['Total USD']).toBe('-50')
+  })
+})
+
+describe('Période de Flow : année et mois', () => {
+  const table = {
+    columns: ['Date', 'Asset', 'Assets Master Currency'],
+    types: { Date: 'date', 'Assets Master Currency': 'amount' },
+    rows: ['2025-11-30', '2025-12-31', '2026-01-31', '2026-02-28', '2026-03-31', '2026-03-15'].map((Date) => ({
+      Date,
+      Asset: 'fiat',
+      'Assets Master Currency': 1000,
+    })),
+  }
+
+  it('mois du premier au dernier relevé, de toute la période ou d’une année', () => {
+    expect(monthsOf(table)).toEqual(['2025-11', '2025-12', '2026-01', '2026-02', '2026-03'])
+    expect(monthsOf(table, '2026')).toEqual(['2026-01', '2026-02', '2026-03'])
+    // Un mois sans relevé (février) reste dans la liste : le curseur avance d'un mois à chaque cran
+    const gap = { ...table, rows: table.rows.filter((row) => !row.Date.startsWith('2026-02')) }
+    expect(monthsOf(gap, '2026')).toEqual(['2026-01', '2026-02', '2026-03'])
+    expect(monthsOf({ columns: ['Autre'], rows: [] })).toEqual([])
+  })
+
+  it('garde les mois de début à fin, bornes comprises', () => {
+    const dates = (filtered) => filtered.rows.map((row) => row.Date)
+    expect(dates(filterByMonths(table, '2025-12', '2026-02'))).toEqual(['2025-12-31', '2026-01-31', '2026-02-28'])
+    expect(dates(filterByMonths(table, '2026-03', ''))).toEqual(['2026-03-31', '2026-03-15'])
+    expect(filterByMonths(table, '', '')).toBe(table)
+  })
+
+  it('Patrimoine et tendance ne suit pas le curseur des mois ; les autres graphiques de Flow, si', () => {
+    expect(FLOW_CHARTS.filter((spec) => spec.allMonths).map((spec) => spec.slug)).toEqual(['wealth-trend'])
+  })
+})
+
+describe('Devises de Patrimoine par devise', () => {
+  const available = ['EUR', 'USD', 'CHF', 'THB', 'GBP'].map((code) => ({ code, column: code }))
+  afterEach(() => {
+    displayCurrency.value = 'EUR'
+    chartCurrencies.value = []
+  })
+
+  it('la devise d’affichage est toujours cochée : c’est la devise principale', () => {
+    displayCurrency.value = 'GBP'
+    expect(selectedCurrencies(available)).toEqual(['EUR', 'USD', 'CHF', 'THB', 'GBP'])
+    chartCurrencies.value = ['USD']
+    expect(selectedCurrencies(available)).toEqual(['USD', 'GBP'])
+  })
+
+  it('sans colonne pour la devise d’affichage, elle n’est pas ajoutée', () => {
+    displayCurrency.value = 'JPY'
+    chartCurrencies.value = ['USD']
+    expect(selectedCurrencies(available)).toEqual(['USD'])
   })
 })
