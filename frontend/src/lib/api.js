@@ -20,7 +20,7 @@
 //   POST   /api/auth/google/drive/revoke/ -> retire l'accès aux feuilles (mode 3)
 //   Les données (/api/data/) et la configuration (/api/sheet-config/) sont celles du compte connecté.
 //   Toute route exige un compte connecté et autorisé (sauf /api/auth/me/, logout et la connexion avec Google) :
-//   401 login_required sans session, 403 email_not_allowed pour une adresse hors de ALLOWED_EMAILS.
+//   401 login_required sans session, 403 email_not_allowed sans accès complet, 403 account_blocked (core/access.py).
 //   GET    /api/auth/google/start/?next=/page : connexion avec Google (navigation, pas fetch : voir lib/auth.js)
 //   Avec une session ouverte, toute requête qui modifie (POST, PUT, DELETE) porte l'en-tête X-CSRFToken
 //   (valeur du cookie csrftoken, posé par /api/auth/me/) ; sans lui, Django répond 403.
@@ -73,14 +73,14 @@ export function setSheetScope(scope) {
 const scopeHeader = () => (sheetScope ? { 'X-Sheet-Scope': sheetScope } : {})
 const RELOAD_CODES = new Set(['session_expired', 'scope_changed'])
 
-// Session finie (401) ou adresse retirée de la liste autorisée (403) : retour à la page de connexion,
+// Session finie (401), accès retiré (403 email_not_allowed) ou compte bloqué (403 account_blocked) : page de connexion,
 // puis sur la page en cours une fois reconnecté. Rien à faire si on y est déjà.
-const LOGIN_CODES = new Set(['login_required', 'email_not_allowed'])
+const LOGIN_CODES = new Set(['login_required', 'email_not_allowed', 'account_blocked'])
 function goToLogin(code) {
   const { pathname, search } = window.location
   if (pathname === '/newpage') return
   const next = encodeURIComponent(`${pathname}${search}`)
-  window.location.assign(code === 'email_not_allowed' ? `/newpage?error=${code}` : `/newpage?next=${next}`)
+  window.location.assign(code === 'login_required' ? `/newpage?next=${next}` : `/newpage?error=${code}`)
 }
 
 /**

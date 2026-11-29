@@ -3,12 +3,13 @@ Recopie en base les onglets du Google Sheet d'un ou de plusieurs comptes, comme 
 GoogleSheet. Le site est réservé aux comptes : il n'y a plus de feuille « du site » à synchroniser.
 
     python manage.py sync_sheets --email toi@gmail.com     le compte de cette adresse (option répétable)
-    python manage.py sync_sheets --all                     chaque compte actif qui a enregistré une feuille
+    python manage.py sync_sheets --all                     chaque compte à accès complet qui a enregistré une feuille
 """
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Q
 
+from core.access import FULL, level_of
 from googlesheet import config
 from googlesheet.models import SheetConfig
 from googlesheet.services import SheetError
@@ -29,7 +30,7 @@ class Command(BaseCommand):
         who.add_argument(
             "--all",
             action="store_true",
-            help="Chaque compte actif qui a enregistré une feuille sur la page GoogleSheet.",
+            help="Chaque compte à accès complet (core/access.py) qui a enregistré une feuille sur la page GoogleSheet.",
         )
         parser.add_argument(
             "--tabs",
@@ -85,7 +86,8 @@ class Command(BaseCommand):
         User = get_user_model()
         if options["all"]:
             owners = SheetConfig.objects.filter(user__isnull=False).values_list("user_id", flat=True)
-            return list(User.objects.filter(pk__in=owners, is_active=True).select_related("google_account").order_by("pk"))
+            users = User.objects.filter(pk__in=owners, is_active=True).select_related("google_account").order_by("pk")
+            return [user for user in users if level_of(user) == FULL]  # ni bloqués, ni sans accès complet (core/access.py)
         users = []
         for email in options["email"]:
             address = email.strip()

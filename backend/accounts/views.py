@@ -7,9 +7,10 @@ Connexion avec Google, par session Django.
   GET  /api/auth/me/                      : état de la connexion ; pose aussi le cookie CSRF du site
   POST /api/auth/logout/                  : déconnexion (jeton CSRF exigé si une session est ouverte)
 
-Seules ces routes de connexion sont ouvertes sans session ; le reste de l'API exige un compte connecté dont
-l'adresse figure dans ALLOWED_EMAILS (core/access.py). Une autre adresse est refusée au retour de Google
-(/newpage?error=email_not_allowed), sans créer de compte.
+Seules ces routes de connexion sont ouvertes sans session ; le reste de l'API exige un compte connecté avec un accès
+complet (core/access.py : propriétaire OWNER_EMAILS, ou accès gratuit accordé par `manage.py access`). Une autre
+adresse est refusée au retour de Google (/newpage?error=email_not_allowed) sans qu'aucun compte soit créé ; un compte
+bloqué aussi (account_blocked).
 
 Mode 3 de la page GoogleSheet (compte connecté) :
   GET  /api/auth/google/drive/start/?next=/sheet : autorise l'accès aux feuilles choisies (scope drive.file) ;
@@ -29,10 +30,11 @@ from django.views.decorators.http import require_GET
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 
-from core.access import email_allowed, user_allowed
+from core.access import FULL, claim_pending_access, level_of, sign_in_refusal
 from core.errors import error_response
 
 from . import drive, google
+from .models import GoogleAccount
 from .services import user_for_google
 
 SESSION_KEY = "google_oauth"
@@ -107,11 +109,16 @@ def google_callback(request):
     except google.GoogleAuthError as exc:
         return _fail(exc.code)
 
-    if not email_allowed(claims.get("email", "")):  # ALLOWED_EMAILS : aucun compte créé pour une autre adresse
-        return _fail("email_not_allowed")
+    # Droits (core/access.py) : propriétaire, accès gratuit, ou décision en attente pour cette adresse. Une autre
+    # adresse est refusée sans qu'aucun compte soit créé ; un compte bloqué ou désactivé aussi.
+    known = GoogleAccount.objects.select_related("user").filter(sub=claims.get("sub", "")).first()
+    refusal = sign_in_refusal(known.user if known else None, claims.get("email", ""))
+    if refusal:
+        return _fail(refusal)
     user, created = user_for_google(claims)
     if not user.is_active:  # compte désactivé dans l'admin
         return _fail("account_disabled")
+    claim_pending_access(user)
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")  # nouvelle clé de session
     if created:
         request.session["first_login"] = True  # le site recopie alors une seule fois ses réglages du navigateur
@@ -124,7 +131,7 @@ def drive_start(request):
     next_url = safe_next(request.GET.get("next") or "/sheet")
     if not request.user.is_authenticated:
         return redirect(f"{LOGIN_PAGE}?next={quote(next_url)}")
-    if not user_allowed(request.user):
+    if level_of(request.user) != FULL:
         return _fail("email_not_allowed")
     if not drive.is_configured():
         return redirect(with_param(next_url, "google_error", "google_drive_not_configured"))

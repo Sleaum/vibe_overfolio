@@ -13,9 +13,10 @@ overfolio/
 │   │   ├── settings.py
 │   │   └── urls.py                 # routage principal
 │   ├── core/                       # code partagé par les apps (app Django sans modèle)
-│   │   ├── access.py               # accès à l'API : compte connecté et adresse dans ALLOWED_EMAILS (permission SignedIn)
+│   │   ├── access.py               # droits : niveau d'un compte (aucun, membre, complet), propriétaire OWNER_EMAILS, permission SignedIn
+│   │   ├── checks.py               # contrôles au démarrage : ALLOWED_EMAILS n'est plus lu
 │   │   ├── errors.py               # forme commune des erreurs de l'API (message, code, params), y compris celles de DRF
-│   │   ├── test_runner.py          # lanceur des tests : ALLOWED_EMAILS=*, API ouverte pour les anciens tests du site
+│   │   ├── test_runner.py          # lanceur des tests : accès complet pour tout compte de test, API ouverte pour les anciens tests du site
 │   │   ├── crypto.py               # chiffrement des secrets en base : FIELD_ENCRYPTION_KEY, sinon clé dérivée de SECRET_KEY
 │   │   ├── throttles.py            # limites de requêtes de l'API (THROTTLE_*), dont celle des synchronisations
 │   │   ├── tests.py, tests_access.py, tests_throttles.py, tests_production.py, tests_error_codes.py
@@ -47,11 +48,12 @@ overfolio/
 │   ├── accounts/                   # app : connexion avec Google (session Django)
 │   │   ├── google.py               # OAuth 2.0 (code + PKCE), vérification du jeton d'identité
 │   │   ├── drive.py                # mode compte Google : accès aux feuilles choisies (drive.file), jeton chiffré, jeton court du Picker
-│   │   ├── models.py               # GoogleAccount (sub Google, e-mail, nom, photo, accès Drive chiffré)
+│   │   ├── models.py               # GoogleAccount (sub Google, e-mail, nom, photo, accès Drive chiffré) ; Access (accès gratuit, blocage) ; AccessLog (historique des droits)
 │   │   ├── services.py             # compte retrouvé par `sub` ou créé (profil du site recopié)
 │   │   ├── views.py, urls.py       # /api/auth/ (start, callback, me, logout, drive/start, picker-token, drive/revoke)
 │   │   ├── admin.py, tests.py, tests_drive.py
-│   │   └── migrations/
+│   │   ├── migrations/             # 0003_droits : tables des droits, et ALLOWED_EMAILS converti en accès gratuits
+│   │   └── management/commands/access.py   # droits des comptes : list, grant, revoke, block, unblock, log, delete
 │   ├── profiles/                   # app : profil gardé en base (couleurs des actifs, mode, devises), un par compte
 │   │   ├── models.py               # Profile (utilisateur facultatif, asset_colors, theme, chart_currencies, display_currency)
 │   │   ├── services.py             # current_profile : profil du compte connecté, sinon celui du site
@@ -189,7 +191,7 @@ POSTGRES_USER=overfoliouser
 POSTGRES_PASSWORD=overfoliopwd
 
 # Connexion avec Google (obligatoire : le site est réservé aux comptes connectés)
-ALLOWED_EMAILS=toi@gmail.com     # adresses autorisées, séparées par des virgules ; vide = personne
+OWNER_EMAILS=toi@gmail.com       # propriétaire : accès complet ; les autres accès se donnent avec `manage.py access`
 GOOGLE_OAUTH_CLIENT_ID=...apps.googleusercontent.com
 GOOGLE_OAUTH_CLIENT_SECRET=...
 GOOGLE_OAUTH_REDIRECT_URI=http://localhost/api/auth/google/callback/
@@ -211,12 +213,13 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 | Variable | Défaut | Rôle |
 |---|---|---|
 | `DEBUG` | `False` | `True` seulement sur ton PC : pages d'erreur détaillées. Absente : désactivé. `docker-compose.prod.yml` la force à `False` |
-| `ADMIN_ENABLED` | `False` | `True` : ouvre l'admin Django (`/admin/`). Coupé par défaut, et toujours en production : sa connexion par mot de passe ne passe pas par Google ni par `ALLOWED_EMAILS` |
+| `ADMIN_ENABLED` | `False` | `True` : ouvre l'admin Django (`/admin/`). Coupé par défaut, et toujours en production : sa connexion par mot de passe ne passe pas par Google ni par les droits (`core/access.py`) |
 | `COMPOSE_FILE` | vide | Lu par Docker Compose. `docker-compose.yml:docker-compose.prod.yml` sur le serveur : chaque `docker compose …` et `./init.sh` prennent alors les réglages de production (voir « Production ») |
 | `GOOGLE_SHEET_ID` | vide | **Ne sert plus** : feuille de l'ancien mode sans compte. Chaque compte enregistre sa feuille sur la page GoogleSheet. À retirer du `.env` |
 | `SHEET_SYNC_TABS` | `portfolio,inout,stock,budget,history` | **Ne sert plus** (ancien mode sans compte) : un compte part de la liste par défaut, puis règle ses onglets sur la page GoogleSheet, au-dessus de Tout actualiser |
 | `SYNC_COOLDOWN_SECONDS` | `10` | Délai minimal entre deux synchronisations d'une même table |
-| `ALLOWED_EMAILS` | vide | Adresses Google autorisées à se connecter, séparées par des virgules (majuscules ignorées). `*` : tout compte Google. **Vide : personne, le site reste fermé.** Relu à chaque requête : retirer une adresse coupe l'accès de ce compte aussitôt, même avec une session ouverte |
+| `OWNER_EMAILS` | vide | Adresses Google du ou des propriétaires, séparées par des virgules (majuscules ignorées) : accès complet, jamais bloquées ni supprimables par `manage.py access`. Les autres accès sont en base (voir « Comptes et droits ») ; changer cette ligne demande de recréer le backend |
+| `ALLOWED_EMAILS` | — | **Ne sert plus.** À la mise à jour, la migration `accounts 0003` a fait de chacune de ses adresses un accès gratuit en base (`*` n'est pas repris). Tant que la ligne reste dans `.env`, `manage.py check` et le démarrage le signalent (`overfolio.W001`) : la retirer |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | vide | Client OAuth « Application Web » de Google Cloud, pour la connexion avec Google (voir « Connexion avec Google »). Vides : bouton grisé, personne ne peut se connecter |
 | `GOOGLE_OAUTH_REDIRECT_URI` | vide | Adresse de retour après Google, **identique** à celle déclarée dans Google Cloud : `http://localhost/api/auth/google/callback/` (Docker), `http://localhost:5173/api/auth/google/callback/` (Vite en développement), `https://ton-domaine/api/auth/google/callback/` (production) |
 | `GOOGLE_PICKER_API_KEY`, `GOOGLE_CLOUD_PROJECT_NUMBER` | vide | Mode « Compte Google » de la page GoogleSheet : clé API du sélecteur de fichiers de Google et numéro du projet (voir « Mode compte Google »). Vides : mode indisponible |
@@ -321,7 +324,7 @@ Le port 8000 du backend n'est **pas** exposé sur l'hôte : tout passe par nginx
 5. **Projeter** : rubrique **Simulation**, page Monte Carlo, réglages dans la page (d'autres méthodes arrivent dans le même menu : Backtesting, Stress testing…). **Comparer** : rubrique **Models**, page Classic, les grands portefeuilles modèles et ceux qui ressemblent le plus au tien. **Viser** : page Target, ta répartition cible pour une année et le plan pour l'atteindre.
 6. **Exporter en PDF** : « Tout le site en PDF », dans le menu du compte (bouton tout à droite de l'en-tête). Tout le site, une page web par page PDF, avec tes réglages du moment (voir « Le PDF »).
 7. **Mode clair / sombre** : le site suit le réglage du système ; l'interrupteur « Mode sombre » du menu du compte force l'un ou l'autre, et le choix est gardé par le navigateur (et sur ton compte si tu es connecté).
-8. **Se connecter** (obligatoire) : sans session, seules la présentation et `/newpage` s'ouvrent ; toute autre page mène à `/newpage`, « Continuer avec Google », avec une adresse de `ALLOWED_EMAILS`. Tes couleurs, ton mode clair / sombre, ta devise, ta langue et Privacy sont enregistrés sur ton compte et retrouvés sur tous tes appareils (voir « Connexion avec Google »).
+8. **Se connecter** (obligatoire) : sans session, seules la présentation et `/newpage` s'ouvrent ; toute autre page mène à `/newpage`, « Continuer avec Google », avec une adresse qui a accès (propriétaire, ou accès accordé : voir « Comptes et droits »). Tes couleurs, ton mode clair / sombre, ta devise, ta langue et Privacy sont enregistrés sur ton compte et retrouvés sur tous tes appareils (voir « Connexion avec Google »).
 9. **Devise** : la ligne « Devise » du menu du compte choisit la devise des pages Charts et Simulation : l'euro par défaut, ou une des devises de la BCE. Les montants sont convertis au taux du jour de chaque relevé ; la page GoogleSheet reste en euros. Le choix est gardé par le navigateur, et sur ton compte si tu es connecté (voir « Devise d'affichage »).
 10. **Langue** : français, anglais ou thaï, avec la ligne « Langue » du menu du compte. Au premier passage, le site prend la langue du navigateur si elle est proposée, sinon le français ; le choix est gardé par le navigateur, et sur ton compte si tu es connecté. Tout le site suit la langue : textes, graphiques, messages d'erreur, nombres et dates (voir « Langues »).
 
@@ -333,7 +336,7 @@ L'admin Django (`/admin/`) est coupé par défaut. Pour t'en servir sur ton PC :
 docker compose exec backend python manage.py createsuperuser
 ```
 
-En production, il reste coupé (`docker-compose.prod.yml`). Désactiver un compte ou retirer une adresse se fait par `ALLOWED_EMAILS`.
+En production, il reste coupé (`docker-compose.prod.yml`). Les droits des comptes se gèrent avec `manage.py access` (voir « Comptes et droits ») ; l'admin les montre en lecture seule.
 
 ## Google Sheets
 
@@ -415,9 +418,9 @@ La lecture détecte seule la ligne d'en-tête. Les nombres sont lus en valeurs b
 
 ## Connexion avec Google
 
-La connexion est **obligatoire** : le site est réservé aux comptes Google dont l'adresse figure dans `ALLOWED_EMAILS` (`.env`). Sans session, seules la page de présentation (`/`, données fictives, aucun appel à l'API) et `/newpage` s'ouvrent ; toute autre page renvoie vers `/newpage`, qui ramène ensuite sur la page demandée (garde du routeur, `frontend/src/router/index.ts`), et l'API répond 401 `login_required`. Chaque compte a son **profil en base** : couleurs des types d'actifs, mode clair / sombre et devise d'affichage, retrouvés sur tous ses appareils.
+La connexion est **obligatoire** : le site est réservé aux comptes Google qui ont un accès complet (voir « Comptes et droits »). Sans session, seules la page de présentation (`/`, données fictives, aucun appel à l'API) et `/newpage` s'ouvrent ; toute autre page renvoie vers `/newpage`, qui ramène ensuite sur la page demandée (garde du routeur, `frontend/src/router/index.ts`), et l'API répond 401 `login_required`. Chaque compte a son **profil en base** : couleurs des types d'actifs, mode clair / sombre et devise d'affichage, retrouvés sur tous ses appareils.
 
-- **Adresses autorisées** : vérifiées au retour de Google (une autre adresse revient sur `/newpage?error=email_not_allowed`, sans qu'aucun compte soit créé) puis à chaque requête (`core/access.py`, permission `SignedIn`, par défaut pour toute l'API). Retirer une adresse de `ALLOWED_EMAILS` (puis recréer le backend) coupe aussitôt l'accès de ce compte : l'API répond 403 `email_not_allowed` et le site revient à `/newpage`.
+- **Droits** : vérifiés au retour de Google (une adresse sans accès revient sur `/newpage?error=email_not_allowed`, un compte bloqué sur `?error=account_blocked`, sans qu'aucun compte soit créé) puis à chaque requête (`core/access.py`, permission `SignedIn`, par défaut pour toute l'API). Retirer un accès ou bloquer un compte (`manage.py access`) le coupe à la requête suivante, sans redémarrer : l'API répond 403 `email_not_allowed` ou `account_blocked` et le site revient à `/newpage`.
 - **Routes ouvertes sans session** : `GET /api/auth/me/`, `POST /api/auth/logout/`, `GET /api/auth/google/start/` et `/callback/`. Toute nouvelle route exige un compte sans rien ajouter.
 
 ### Ce qui se passe
@@ -441,6 +444,35 @@ En-tête « Connexion » ──► /newpage ──► « Continuer avec Google �
 - **Administrateur** : une session ouverte sur `/admin/` vaut aussi pour le site (même domaine) : l'administrateur y voit son propre profil, pas celui du site. Se déconnecter de l'admin pour revenir au profil du site.
 - **Menu du compte** : le bouton tout à droite de l'en-tête (« Connexion », ou ta photo) ouvre un menu, connecté ou non : ton nom et ton e-mail, puis les réglages (devise, langue, mode sombre, Privacy, Tout le site en PDF), une phrase qui dit où ils sont gardés, et « Se connecter avec Google » ou « Se déconnecter » (`AccountMenu.vue`, `AccountSettings.vue`).
 - **Petits écrans** : le menu (GoogleSheet, Charts, Simulation, Models) est dans le menu burger sous 1024 px ; sous 640 px, le compte et ses réglages y passent aussi. Entre 1024 et 1280 px, le bouton Connexion ne garde que son icône ; la date des positions est cachée sous 400 px.
+
+### Comptes et droits
+
+Les droits sont **calculés à chaque requête** (`backend/core/access.py`), à partir de la base, jamais gardés dans la session : une décision prend effet à la requête suivante, sans redémarrer, même pour une session ouverte.
+
+| Niveau | Qui | Accès |
+|---|---|---|
+| Aucun | pas connecté, compte bloqué, ou désactivé | présentation et connexion |
+| Membre | connecté, sans accès accordé | rien de plus pour l'instant (la page GoogleSheet s'ouvrira avec l'abonnement) |
+| Complet | propriétaire (`OWNER_EMAILS` du `.env`) ou accès gratuit valable | tout le site |
+
+- **Identité** : le compte Google, retrouvé par `sub` ; une autre personne qui reprend une adresse n'hérite pas du compte.
+- **Décisions** : table `accounts_access` (accès gratuit avec ou sans date de fin, ou blocage). Pour une adresse qui ne s'est jamais connectée, la décision attend sous son adresse et se rattache au compte à sa première connexion (adresse vérifiée par Google).
+- **Historique** : table `accounts_accesslog`, une ligne par changement (accordé, retiré, bloqué, débloqué, rattaché, supprimé), avec son origine.
+- **Pas d'administration en ligne** : les droits se changent seulement en ligne de commande sur le serveur. L'admin Django, coupé en production, les montre en lecture seule.
+
+```bash
+docker compose exec backend python manage.py access list                     # comptes, niveau, origine, échéance ; en attente
+docker compose exec backend python manage.py access grant ami@gmail.com --until 2027-06-30 --note "bêta"   # sans --until : sans fin
+docker compose exec backend python manage.py access revoke ami@gmail.com      # retire l'accès gratuit
+docker compose exec backend python manage.py access block x@gmail.com --note "abus"   # bloque et ferme ses sessions
+docker compose exec backend python manage.py access unblock x@gmail.com
+docker compose exec backend python manage.py access log [adresse]             # historique
+docker compose exec backend python manage.py access delete x@gmail.com        # supprime le compte et toutes ses données (RGPD), après « oui »
+```
+
+`delete` retire aussi l'accès Google Drive chez Google, ferme les sessions et efface l'adresse de l'historique (les dates restent). Le propriétaire ne peut être ni bloqué ni supprimé : le retirer d'abord de `OWNER_EMAILS`.
+
+**Mise à jour depuis `ALLOWED_EMAILS`** : la migration `accounts 0003` fait de chaque adresse de l'ancienne liste un accès gratuit sans fin (`*` n'est pas repris). Ajoute ensuite `OWNER_EMAILS=ton@gmail.com` au `.env`, retire la ligne `ALLOWED_EMAILS`, puis recrée le backend.
 
 ### Créer le client OAuth dans Google Cloud
 
@@ -480,7 +512,7 @@ DOMAIN=overfolio-toi.duckdns.org
 COMPOSE_PROFILES=duckdns
 DUCKDNS_SUBDOMAIN=overfolio-toi
 DUCKDNS_TOKEN=...
-ALLOWED_EMAILS=toi@gmail.com            # seules adresses qui peuvent entrer
+OWNER_EMAILS=toi@gmail.com              # toi ; les autres : manage.py access grant
 ```
 
 - `DEBUG`, `ADMIN_ENABLED`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `COOKIE_SECURE` et `GOOGLE_OAUTH_REDIRECT_URI` sont réglés par les fichiers de production et HTTPS : inutile de les changer.
@@ -533,7 +565,7 @@ Depuis un téléphone **en 4G** (hors du Wi-Fi de la box) :
 - **Synchronisation automatique** : cron avec `sync_sheets --all` (voir « Synchronisation automatique »).
 - **Sauvegardes** : copie régulière de `backups/` hors de la machine (voir « Sauvegardes »).
 - **Failles connues** : `pip-audit` et `npm audit` de temps en temps (voir « Sécurité »).
-- **Ajouter ou retirer quelqu'un** : `ALLOWED_EMAILS`, puis `docker compose up -d --force-recreate backend`. Une adresse retirée perd l'accès aussitôt, même avec une session ouverte.
+- **Ajouter ou retirer quelqu'un** : `docker compose exec backend python manage.py access grant | revoke | block <adresse>` (voir « Comptes et droits »). Sans redémarrer ; un accès retiré ou un blocage prend effet à la requête suivante, même avec une session ouverte.
 
 ## HTTPS et nom de domaine
 
@@ -655,7 +687,7 @@ Profil (réglages gardés en base, pas dans le navigateur)
   Navigateur ◄──► /api/profile/ ◄──► PostgreSQL (table profiles_profile)
   utilisé par : les couleurs des actifs (menu de Charts), les devises de « Patrimoine par devise » et, pour un compte connecté, le mode clair / sombre
 
-Connexion avec Google (obligatoire, adresses de ALLOWED_EMAILS)
+Connexion avec Google (obligatoire, comptes avec un accès : core/access.py)
   Navigateur ──► /api/auth/google/start/ ──► Google ──► /api/auth/google/callback/ ──► session Django
 
 Synchronisation Google Sheets ──► PostgreSQL, puis devises recalculées (taux BCE)
@@ -678,7 +710,7 @@ La base n'est **jamais mise à jour automatiquement**. Pour une mise à jour ré
 | GET, PUT, DELETE | `/api/sheet-config/` | Paramètres d'accès au Google Sheet du compte : `{ scope, source, mode, method, values, google, updated_at }` (`mode` : `public_link`, `google` ou `none` ; `google` : mode compte Google disponible, autorisé, adresse). `PUT` enregistre (400 avec `fields` si la saisie est incomplète), `DELETE` efface la ligne du compte (voir « Paramètres saisis sur la page GoogleSheet ») |
 | GET, PUT | `/api/profile/` | Profil gardé en base, celui du compte connecté. `GET` : `{ asset_colors: { type: "#rrggbb" }, theme, chart_currencies, display_currency, volatility_months, performance_days, model_target, privacy, language, updated_at }`. `PUT {"asset_colors": {"crypto": "#f9ab00"}}` : remplace les couleurs choisies (`{}` = couleurs par défaut ; mêmes règles que la route ci-dessous, 400 `invalid_asset_colors`). `PUT {"theme": "dark"}` : mode clair / sombre (`light`, `dark`, ou `""` pour suivre le système ; 400 `invalid_theme` sinon). `PUT {"chart_currencies": ["EUR", "THB"]}` : devises de « Patrimoine par devise » (codes ISO, `[]` = toutes ; 400 `invalid_currencies`). `PUT {"display_currency": "THB"}` : devise d'affichage de Charts et Simulation (`""` = euro ; 400 `invalid_currency`). `PUT {"volatility_months": [1, 3, 6]}` : périodes de Volatility en mois (1 à 240, 12 au plus, `[]` = 1, 3 et 12 ; 400 `invalid_volatility_months`). `PUT {"performance_days": [30, 90]}` : périodes de « Variation des prix par sous-type » de Snapshot, en jours (1 à 3650, 8 au plus, `[]` = 30, 90 et 365 ; 400 `invalid_performance_days`). `PUT {"model_target": {"year": 2040, "basis": "types", "types": {"public equity": 60}, "classes": {}, "monthly": null}}` : cible de Models > Target (année 2000 à 2200, `basis` `types` ou `classes`, pourcentages de 0 à 100, 60 lignes au plus, versement mensuel positif ou `null` ; `{}` l'efface ; 400 `invalid_model_target`). `PUT {"privacy": true}` : montants masqués (booléen ; 400 `invalid_privacy`). `PUT {"language": "en"}` : langue du site (`fr`, `en`, `th`, ou `""` pour celle du navigateur ; 400 `invalid_language`). Seul ce qui est envoyé change |
 | GET | `/api/auth/google/start/?next=/page` | Navigation (pas d'appel JSON) : part se connecter chez Google, puis revient sur `next` (une page du site seulement). Sans réglages Google : retour sur `/newpage?error=google_not_configured` |
-| GET | `/api/auth/google/callback/` | Retour de Google (adresse déclarée dans Google Cloud) : vérifie `state`, échange le code (PKCE), vérifie le jeton d'identité, ouvre la session. Échec : `/newpage?error=` `google_denied`, `google_state_invalid`, `google_token_failed`, `google_token_invalid`, `google_email_unverified`, `email_not_allowed` (adresse hors de `ALLOWED_EMAILS`), `account_disabled` (compte désactivé dans l'admin) |
+| GET | `/api/auth/google/callback/` | Retour de Google (adresse déclarée dans Google Cloud) : vérifie `state`, échange le code (PKCE), vérifie le jeton d'identité, ouvre la session. Échec : `/newpage?error=` `google_denied`, `google_state_invalid`, `google_token_failed`, `google_token_invalid`, `google_email_unverified`, `email_not_allowed` (adresse sans accès), `account_blocked` (compte bloqué), `account_disabled` (compte désactivé dans l'admin) |
 | GET | `/api/auth/google/drive/start/?next=/googlesheet` | Navigation, compte connecté : autorise l'accès aux feuilles choisies (`drive.file`, accès hors ligne, autorisation progressive). Retour sur `next` avec `?google=connected`, ou `?google_error=` `google_drive_not_configured`, `google_account_mismatch` (autre compte choisi chez Google), `google_drive_denied` (case décochée), `google_token_failed`… |
 | GET | `/api/auth/google/picker-token/` | Compte connecté et accès accordé : `{ access_token, expires_in, api_key, app_id }` pour le sélecteur de Google (jamais le jeton de rafraîchissement ; `Cache-Control: no-store`). 401 `login_required`, 409 `google_not_authorized` ou `google_access_revoked`, 503 `google_drive_not_configured` |
 | POST | `/api/auth/google/drive/revoke/` | Retire l'accès aux feuilles (chez Google et en base) |
@@ -690,7 +722,7 @@ Les erreurs sont renvoyées en JSON `{"error": "message en français", "code": "
 
 **Ajouter une erreur** : choisir un code, le passer à `error_response` (ou à `SheetError(message, code, **params)`), puis ajouter `apiErrors.<code>` dans les trois fichiers de langue. Un oubli fait échouer les tests du serveur : `core/tests_error_codes.py` cherche dans le code chaque code passé à `error_response` ou à une erreur, et vérifie qu'il est traduit.
 
-> Toutes ces routes exigent un compte connecté dont l'adresse figure dans `ALLOWED_EMAILS`, sauf `/api/auth/me/`, `/api/auth/logout/` et la connexion avec Google : sinon 401 `login_required` (pas de session) ou 403 `email_not_allowed`. Les requêtes qui modifient exigent aussi le jeton CSRF.
+> Toutes ces routes exigent un compte connecté avec un accès complet (`core/access.py`), sauf `/api/auth/me/`, `/api/auth/logout/` et la connexion avec Google : sinon 401 `login_required` (pas de session), 403 `email_not_allowed` (pas d'accès) ou 403 `account_blocked` (compte bloqué). Les requêtes qui modifient exigent aussi le jeton CSRF.
 
 ## Base de données
 
@@ -703,6 +735,8 @@ erDiagram
   googlesheet_sheettable ||--o{ googlesheet_sheetrow : "contient"
   auth_user |o--o| profiles_profile : "un profil par compte"
   auth_user ||--o| accounts_googleaccount : "compte Google"
+  auth_user |o--o| accounts_access : "accès gratuit ou blocage"
+  auth_user |o--o{ accounts_accesslog : "historique des droits"
   auth_user |o--o{ googlesheet_sheettable : "tables du compte"
   auth_user |o--o| googlesheet_sheetconfig : "feuille du compte"
   auth_user |o--o{ googlesheet_portfolioday : "totaux du compte"
@@ -756,6 +790,25 @@ erDiagram
     jsonb model_target "cible de Models > Target, vide = rien de réglé"
     timestamp updated_at
   }
+  accounts_access {
+    bigint id PK
+    int user_id FK, UK "vide = en attente de première connexion"
+    varchar email "adresse de la décision ; unique en attente"
+    varchar status "free | blocked"
+    date until "accès gratuit : dernier jour, vide = sans fin"
+    varchar note
+    timestamp created_at
+    timestamp updated_at
+  }
+  accounts_accesslog {
+    bigint id PK
+    int user_id FK "vide après suppression du compte"
+    varchar email "effacée à la suppression du compte"
+    varchar action "grant | revoke | block | unblock | claim | delete"
+    varchar origin "command | migration | login"
+    varchar note
+    timestamp created_at
+  }
   accounts_googleaccount {
     bigint id PK
     int user_id FK, UK
@@ -794,12 +847,14 @@ Le schéma ne montre que les tables du projet ; Django ajoute les siennes (sessi
 | `googlesheet_sheetconfig` | `SheetConfig` | Paramètres d'accès saisis sur la page GoogleSheet : une ligne pour le site (absente tant que rien n'est enregistré : le `.env` s'applique), une par compte connecté (jamais de repli sur le `.env`) ; une seule par propriétaire (contrainte `uniq_sheetconfig_owner`). `method` = `google` pour le mode compte Google, vide pour le lien public ; `sheet_id` : la feuille ; `doc_name` : son nom affiché (mode compte Google) ; `sync_tabs` : les onglets |
 | `profiles_profile` | `Profile` | Réglages gardés en base : couleurs des types d'actifs (`asset_colors`), mode clair / sombre (`theme`), devises affichées dans « Patrimoine par devise » (`chart_currencies`, vide = toutes), devise d'affichage de Charts et Simulation (`display_currency`, vide = euro) et périodes de Volatility (`volatility_months`, en mois, vide = 1, 3 et 12) et de Snapshot (`performance_days`, en jours, vide = 30, 90 et 365) : gardées ici pour un compte, dans le navigateur pour un visiteur. Cible de Models > Target (`model_target` : année, base, pourcentages, versement mensuel), toujours sur le profil. Un profil sans utilisateur pour le site (visiteurs non connectés), puis un par compte connecté (voir « Connexion avec Google ») |
 | `accounts_googleaccount` | `GoogleAccount` | Compte Google d'un utilisateur : identifiant Google `sub` (unique), e-mail, nom, photo. Mode compte Google : jeton de rafraîchissement Google **chiffré** (`drive_refresh_token`, vide si l'accès n'est pas accordé) |
+| `accounts_access` | `Access` | Exceptions décidées par le propriétaire (`manage.py access`) : accès gratuit complet (`free`, jusqu'à `until` inclus ou sans fin) ou blocage (`blocked`). Rattachée au compte ; pour une adresse jamais connectée, en attente sous son `email` et rattachée à sa première connexion |
+| `accounts_accesslog` | `AccessLog` | Historique des droits : action, origine (commande, migration, connexion), note, date. L'adresse est effacée quand le compte est supprimé |
 | `fx_exchangerate` | `ExchangeRate` | Taux de référence de l'euro publiés par la BCE : une ligne par jour de cotation et par devise (unique), taux = unités de la devise pour 1 EUR. Communs à tous |
 | `auth_user` | `User` (Django) | Comptes Django : l'administrateur (`createsuperuser`) et un utilisateur par compte Google connecté (`google-<sub>`, sans mot de passe) |
 
 ### Synchronisation
 
-La synchronisation recopie chaque onglet dans `googlesheet_sheettable` et `googlesheet_sheetrow`, pour le propriétaire de la requête : le site, ou le compte connecté. La commande `python manage.py sync_sheets` synchronise un compte (`--email`) ou chaque compte actif qui a enregistré une feuille (`--all`).
+La synchronisation recopie chaque onglet dans `googlesheet_sheettable` et `googlesheet_sheetrow`, pour le propriétaire de la requête : le site, ou le compte connecté. La commande `python manage.py sync_sheets` synchronise un compte (`--email`) ou chaque compte à accès complet (voir « Comptes et droits ») qui a enregistré une feuille (`--all`).
 
 **Données du site (avant les comptes)** : les lignes sans propriétaire (`user` vide) viennent du temps où le site marchait sans connexion. Le site étant réservé aux comptes, plus personne ne les voit : `python manage.py delete_site_data` les supprime une fois pour toutes (configuration GoogleSheet du site, tables et leurs lignes, jours de portfolio, profil du site). Elle liste d'abord ce qu'elle va supprimer et demande « oui » ; `--dry-run` liste seulement, `--noinput` ne demande pas. Les comptes et les taux de change ne sont pas touchés. Un nouveau compte ne recrée plus de profil du site.
 
@@ -857,7 +912,7 @@ docker compose exec -T backend python manage.py sync_sheets --email toi@gmail.co
 # Synchronisation complète d'un compte
 docker compose exec -T backend python manage.py sync_sheets --email toi@gmail.com
 
-# Chaque compte actif qui a enregistré une feuille (un compte en échec n'arrête pas les autres)
+# Chaque compte à accès complet qui a enregistré une feuille (un compte en échec n'arrête pas les autres)
 docker compose exec -T backend python manage.py sync_sheets --all
 
 # Quelques onglets seulement
@@ -1565,7 +1620,7 @@ cd frontend && npm audit && npm outdated
 - `DEBUG` est désactivé sans `DEBUG=True` dans `.env`, et forcé à `False` par `docker-compose.prod.yml` : en mode debug, une page d'erreur montre des valeurs internes. Restreindre aussi `ALLOWED_HOSTS` au nom du site. L'admin Django est coupé sauf `ADMIN_ENABLED=True`, et toujours en production.
 - Paquets du backend : toutes les versions sont fixées dans `backend/requirements.txt` (Django 5.2, version à support long jusqu'en avril 2028). Vérifier régulièrement les failles connues avec `pip-audit` (voir « Commandes utiles »), puis monter les versions et reconstruire l'image (`./init.sh`).
 - Paquets du frontend : les versions installées sont celles de `frontend/package-lock.json` (l'image les installe avec `npm ci`). Vérifier avec `npm audit` ; `npm audit fix` corrige ce qui ne demande pas de changer de version majeure. Après une mise à jour, refaire `npm run build` et tester le bouton PDF et quelques graphiques.
-- L'API est réservée aux comptes connectés dont l'adresse figure dans `ALLOWED_EMAILS` (`core/access.py`) ; vide, personne n'entre. Les tests coupent cette règle (`API_LOGIN_REQUIRED`, jamais lu dans le `.env`) seulement dans `core/test_runner.py`.
+- L'API est réservée aux comptes connectés avec un accès complet (`core/access.py`) : propriétaire (`OWNER_EMAILS`) ou accès gratuit en base ; sans rien, personne n'entre. Les droits se changent seulement en ligne de commande sur le serveur (`manage.py access`), jamais depuis le site, et chaque changement est écrit dans l'historique. Les tests coupent ces règles (`API_LOGIN_REQUIRED`, `ACCESS_EVERYONE_FOR_TESTS`, jamais lus dans le `.env`) seulement dans `core/test_runner.py`.
 - Connexion avec Google : flux « authorization code » côté serveur avec `state` (à usage unique) et PKCE, jeton d'identité vérifié (signature, destinataire, e-mail vérifié), compte retrouvé par `sub`, nouvelle clé de session à la connexion, adresse de retour limitée aux pages du site. Aucun mot de passe n'est gardé ; le seul jeton Google gardé (mode 3) est chiffré avec `FIELD_ENCRYPTION_KEY` et limité au scope `drive.file`. `GOOGLE_OAUTH_CLIENT_SECRET` et `FIELD_ENCRYPTION_KEY` sont des secrets : `.env` seulement. Chaque compte ne voit que sa configuration et ses données ; un compte n'hérite jamais du `.env` ni du compte de service du site. En production : `COOKIE_SECURE=True`, `CSRF_TRUSTED_ORIGINS=https://ton-domaine`.
 - Les logs du serveur ne gardent d'une erreur de Google que son type et son code HTTP : le texte de Google, qui peut nommer le document ou le compte, ne va qu'à la page (`google_errors` de `googlesheet/services.py`).
 - Le PDF du bouton PDF est fabriqué dans le navigateur et contient tout ton patrimoine : rien n'est envoyé au serveur, mais le fichier téléchargé est à garder comme une donnée sensible.

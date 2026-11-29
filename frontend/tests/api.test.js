@@ -36,8 +36,9 @@ describe('réponses qui renvoient vers la page de connexion', () => {
     expect(await refusal(401, 'login_required')).toHaveBeenCalledWith('/newpage?next=%2Fcharts%2Fflow%3Fannee%3D2026')
   })
 
-  it('adresse non autorisée (403) : /newpage avec le message', async () => {
+  it('adresse non autorisée ou compte bloqué (403) : /newpage avec le message', async () => {
     expect(await refusal(403, 'email_not_allowed')).toHaveBeenCalledWith('/newpage?error=email_not_allowed')
+    expect(await refusal(403, 'account_blocked')).toHaveBeenCalledWith('/newpage?error=account_blocked')
   })
 
   it('rien ne bouge si on est déjà sur /newpage, ni pour une autre erreur', async () => {
