@@ -210,6 +210,8 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 | `COOKIE_SECURE` | `False` | `True` en production (HTTPS) : cookies de session et CSRF envoyés seulement en HTTPS |
 | `CSRF_TRUSTED_ORIGINS` | celles de `CORS_ALLOWED_ORIGINS` (`http://localhost:5173,http://127.0.0.1:5173`) | Origines acceptées pour les requêtes qui modifient quand l'hôte reçu par Django diffère (proxy de Vite). En production derrière HTTPS : `https://ton-domaine`. En Docker seul (sans Vite), `CSRF_TRUSTED_ORIGINS=http://localhost` évite de faire confiance au port 5173, où une autre application pourrait tourner |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Noms et adresses par lesquels on ouvre le site. Pour y accéder depuis un téléphone du même Wi-Fi, ajouter l'adresse IP locale du PC (`ipconfig` sous Windows), par exemple `localhost,127.0.0.1,192.168.1.20`, puis ouvrir `http://192.168.1.20` sur le téléphone |
+| `THROTTLE_USER`, `THROTTLE_ANON`, `THROTTLE_SYNC` | `600/min`, `60/min`, `30/hour` | Limites de requêtes de l'API (`core/throttles.py`) : par compte connecté, par adresse IP sans session, et synchronisations par compte. Au-delà : 429 `throttled`. Format `nombre/période` (`s`, `min`, `hour`, `day`) |
+| `TRUSTED_PROXIES` | `1` | Nombre de proxys devant Django (nginx). L'adresse du client utilisée par les limites est celle ajoutée par le dernier proxy dans `X-Forwarded-For`, jamais une valeur envoyée par le client |
 
 Règles à respecter :
 
@@ -418,7 +420,7 @@ L'URI de retour doit être **exactement** la même dans Google Cloud et dans `.e
 ### Ordre de démarrage
 
 ```
-db (healthy) ──► backend (migrate + collectstatic + gunicorn) ──┐
+db (healthy) ──► backend (migrate + createcachetable + collectstatic + gunicorn) ──┐
 frontend (build, exit 0) ───────────────────────────────────────┴──► nginx
 ```
 
@@ -1373,6 +1375,8 @@ cd frontend && npm audit && npm outdated
 - Connexion avec Google : flux « authorization code » côté serveur avec `state` (à usage unique) et PKCE, jeton d'identité vérifié (signature, destinataire, e-mail vérifié), compte retrouvé par `sub`, nouvelle clé de session à la connexion, adresse de retour limitée aux pages du site. Aucun mot de passe n'est gardé ; le seul jeton Google gardé (mode 3) est chiffré avec `FIELD_ENCRYPTION_KEY` et limité au scope `drive.file`. `GOOGLE_OAUTH_CLIENT_SECRET` et `FIELD_ENCRYPTION_KEY` sont des secrets : `.env` seulement. Chaque compte ne voit que sa configuration et ses données ; un compte n'hérite jamais du `.env` ni du compte de service du site. En production : `COOKIE_SECURE=True`, `CSRF_TRUSTED_ORIGINS=https://ton-domaine`.
 - Les logs du serveur ne gardent d'une erreur de Google que son type et son code HTTP : le texte de Google, qui peut nommer le document ou le compte, ne va qu'à la page (`google_errors` de `googlesheet/services.py`).
 - Le PDF du bouton PDF est fabriqué dans le navigateur et contient tout ton patrimoine : rien n'est envoyé au serveur, mais le fichier téléchargé est à garder comme une donnée sensible.
+- **Limites de requêtes** : nginx limite chaque adresse IP (API : 20 requêtes par seconde, rafale de 100 ; connexion avec Google et `/admin/` : 10 par minute), puis Django chaque compte et chaque adresse (`THROTTLE_*`, voir « Variables d'environnement »), avec en plus 30 synchronisations par heure et par compte. Au-delà : 429, message traduit (`throttled`). Les compteurs de Django sont dans le cache partagé, la table `django_cache` (créée au démarrage par `createcachetable`), commun aux trois processus de gunicorn : le verrou de 10 secondes de Tout actualiser l'est donc aussi.
+- **Journaux** : nginx écrit l'adresse sans ses paramètres (`log_format sans_parametres`), pour qu'un code OAuth (`/api/auth/google/callback/?code=…`) n'y figure jamais, ni Referer ni cookie ; `server_tokens off` cache sa version. Côté serveur, aucun jeton, secret ni code n'est écrit dans les logs (voir aussi « google_errors » ci-dessus).
 
 ### Chiffrement des secrets
 

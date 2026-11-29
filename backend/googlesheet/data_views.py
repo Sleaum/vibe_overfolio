@@ -3,10 +3,11 @@ from functools import wraps
 
 from django.core.cache import cache
 from django.http import JsonResponse
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.permissions import SAFE_METHODS
 
 from core.errors import error_response
+from core.throttles import SYNC_THROTTLES
 
 from . import config
 from .models import SheetTable
@@ -98,6 +99,7 @@ def table_list(request, owner):
 
 
 @api_view(["POST"])
+@throttle_classes(SYNC_THROTTLES)  # limite propre aux synchronisations (core/throttles.py)
 @with_owner
 def table_sync(request, owner, name):
     """
@@ -119,6 +121,7 @@ def table_sync(request, owner, name):
 
 
 @api_view(["POST"])
+@throttle_classes(SYNC_THROTTLES)  # limite propre aux synchronisations (core/throttles.py)
 @with_owner
 def sync_all(request, owner):
     """

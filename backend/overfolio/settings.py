@@ -181,3 +181,27 @@ STATICFILES_DIRS = [
 ] if (BASE_DIR / 'static').exists() else []
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Cache partagé par les processus de gunicorn (verrou de synchronisation, limites de requêtes, contrôle des taux
+# BCE) : table django_cache, créée au démarrage par `manage.py createcachetable` (docker-compose.yml).
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache',
+    }
+}
+
+# Limites de requêtes de l'API (core/throttles.py) ; au-delà, 429 `throttled`
+REST_FRAMEWORK['DEFAULT_THROTTLE_CLASSES'] = [
+    'rest_framework.throttling.AnonRateThrottle',
+    'rest_framework.throttling.UserRateThrottle',
+]
+REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
+    'anon': os.getenv('THROTTLE_ANON', '60/min'),
+    'user': os.getenv('THROTTLE_USER', '600/min'),
+    'sync': os.getenv('THROTTLE_SYNC', '30/hour'),
+}
+# Proxys devant Django (nginx) : l'adresse du client est la dernière ajoutée par le proxy dans X-Forwarded-For,
+# jamais une valeur envoyée par le client lui-même
+REST_FRAMEWORK['NUM_PROXIES'] = int(os.getenv('TRUSTED_PROXIES', '1'))
+

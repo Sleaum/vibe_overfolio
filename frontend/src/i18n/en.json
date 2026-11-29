@@ -67,6 +67,7 @@
     "table_not_found": "Table “{name}” not found in the database. Run a sync (Refresh all button on the GoogleSheet page).",
     "tab_not_syncable": "Tab “{name}” can’t be synced.",
     "sync_too_soon": "A sync just ran. Try again in {seconds} seconds.",
+    "throttled": "Too many requests in a short time: wait a moment, then try again.",
     "sync_failed": "Sync failed.",
     "no_tab_saved": "No tab could be refreshed.",
     "invalid_json": "JSON body expected.",
