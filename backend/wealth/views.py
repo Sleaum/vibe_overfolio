@@ -4,9 +4,10 @@ d'elles (devise d'affichage, devises de history, mois prochain, total de la veil
 onglets restent dans googlesheet/data_views.py, sous la même adresse /api/data/.
 """
 from django.http import JsonResponse
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 
 from core.errors import error_response
+from core.access import SignedInForRawTable
 from fx.rates import ISO_CODES
 from googlesheet.data_views import with_owner
 from googlesheet.models import SheetTable
@@ -29,6 +30,7 @@ def _iso(value):
 
 
 @api_view(["GET"])
+@permission_classes([SignedInForRawTable])  # ?values=raw (page GoogleSheet) : membres ; sinon accès complet
 @with_owner
 def table_detail(request, owner, name):
     """GET /api/data/<onglet>/ : colonnes (dans l'ordre) et lignes d'une table (du compte connecté, sinon du site)."""

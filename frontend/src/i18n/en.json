@@ -58,7 +58,8 @@
     "models": "Model portfolios",
     "modelsTarget": "Target allocation",
     "notFound": "Page not found",
-    "performance": "Wealth performance"
+    "performance": "Wealth performance",
+    "subscription": "Subscription"
   },
   "apiErrors": {
     "unreachable": "Can’t reach the server. Check that the application is running.",
@@ -105,6 +106,7 @@
     "account_disabled": "This account is disabled. Contact the site administrator.",
     "login_required": "Please sign in first.",
     "email_not_allowed": "This Google address is not allowed on this site. Sign in with another address.",
+    "subscription_required": "This page is for subscribers only.",
     "account_blocked": "This account is blocked. Contact the site owner if you think this is a mistake.",
     "request_refused": "The server refused the request.",
     "google_not_authorized": "First allow access to your sheet with your Google account.",
@@ -1450,5 +1452,13 @@
   "privacy": {
     "label": "Hide amounts",
     "help": "Privacy: replaces every amount with •••••; percentages stay visible."
+  },
+  "subscription": {
+    "reserved": "The Charts, Simulation and Models pages are for subscribers only.",
+    "sheet": "Your account already has access to the GoogleSheet page: connect your sheet, click Refresh all and check that Overfolio reads your tabs correctly.",
+    "soon": "Online subscription is coming soon to this page.",
+    "openSheet": "Open GoogleSheet",
+    "full": "Your account has access to the whole site.",
+    "continue": "Continue"
   }
 }

@@ -30,7 +30,7 @@ from django.views.decorators.http import require_GET
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 
-from core.access import FULL, claim_pending_access, level_of, sign_in_refusal
+from core.access import NONE, SignedIn, claim_pending_access, level_of, sign_in_refusal
 from core.errors import error_response
 
 from . import drive, google
@@ -131,7 +131,7 @@ def drive_start(request):
     next_url = safe_next(request.GET.get("next") or "/sheet")
     if not request.user.is_authenticated:
         return redirect(f"{LOGIN_PAGE}?next={quote(next_url)}")
-    if level_of(request.user) != FULL:
+    if level_of(request.user) == NONE:  # membres aussi : c'est la page GoogleSheet
         return _fail("email_not_allowed")
     if not drive.is_configured():
         return redirect(with_param(next_url, "google_error", "google_drive_not_configured"))
@@ -186,6 +186,7 @@ def _no_store(response):
 
 
 @api_view(["GET"])
+@permission_classes([SignedIn])  # mode compte Google de la page GoogleSheet : membres aussi
 def picker_token(request):
     if not request.user.is_authenticated:
         return error_response("Connecte-toi d'abord.", "login_required", 401)
@@ -196,6 +197,7 @@ def picker_token(request):
 
 
 @api_view(["POST"])
+@permission_classes([SignedIn])  # mode compte Google de la page GoogleSheet : membres aussi
 def drive_revoke(request):
     if not request.user.is_authenticated:
         return error_response("Connecte-toi d'abord.", "login_required", 401)
@@ -220,6 +222,7 @@ def me(request):
     body = {"configured": google.is_configured(), "authenticated": bool(user and user.is_authenticated)}
     if body["authenticated"]:
         body["user"] = _user_view(user)
+        body["level"] = level_of(user)  # « member » (GoogleSheet seulement) ou « full » (core/access.py)
         body["first_login"] = bool(request.session.pop("first_login", False))
     return JsonResponse(body)
 

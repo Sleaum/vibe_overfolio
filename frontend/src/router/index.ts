@@ -5,13 +5,20 @@ import { onLocaleChange, t } from '../i18n/index.js'
 import HeroSection from '../views/HeroSection.vue'
 import { UPCOMING_METHODS } from '../lib/simulationMenu.js'
 import { LEGACY_PAGES, legacyChartSlug } from './legacyPaths.js'
-import { LOGIN_PATH, session, sessionReady } from '../lib/auth.js'
+import { session, sessionReady } from '../lib/auth.js'
+import { PUBLIC_PATHS, SUBSCRIPTION_PATH, guardTarget } from '../lib/access.js'
 
 // Adresses : le nom anglais du menu, en minuscules, sous sa rubrique (convention et anciennes adresses : legacyPaths.js)
 
 const routes: RouteRecordRaw[] = [
   { path: '/', name: 'Home', component: HeroSection, meta: { titleKey: 'pages.home' } },
   { path: '/newpage', name: 'NewPage', component: () => import('../views/NewPage.vue'), meta: { titleKey: 'pages.login' } },
+  {
+    path: SUBSCRIPTION_PATH,
+    name: 'Subscription',
+    component: () => import('../views/SubscriptionPage.vue'),
+    meta: { titleKey: 'pages.subscription' },
+  },
   {
     path: '/googlesheet',
     name: 'SheetPage',
@@ -95,16 +102,13 @@ const router = createRouter({
 })
 
 // Titre de l'onglet : meta.titleKey (clé de i18n/*.json), traduit dans la langue active et refait quand elle change
-// Pages ouvertes sans session : la présentation (page d'arrivée, données fictives, aucun appel à l'API) et la
-// connexion. Toute autre page renvoie vers la connexion, qui ramène ensuite sur la page demandée (?next=).
-// Le serveur refuse de toute façon l'API sans session (401).
-const PUBLIC_PATHS = new Set(['/', LOGIN_PATH])
-
+// Pages selon le niveau d'accès (lib/access.js) : présentation et connexion pour tous ; GoogleSheet et abonnement
+// pour tout compte connecté ; le reste avec un accès complet. Sinon : connexion (sans session) ou abonnement (membre),
+// qui ramènent ensuite sur la page demandée (?next=). Le serveur refuse de toute façon l'API (401, 402).
 router.beforeEach(async (to) => {
   if (PUBLIC_PATHS.has(to.path)) return true
   await sessionReady()
-  if (session.authenticated) return true
-  return { path: LOGIN_PATH, query: { next: to.fullPath } }
+  return guardTarget(to, session)
 })
 
 function setTitle(route: RouteLocationNormalized) {

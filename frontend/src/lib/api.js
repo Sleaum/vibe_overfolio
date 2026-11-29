@@ -20,7 +20,8 @@
 //   POST   /api/auth/google/drive/revoke/ -> retire l'accès aux feuilles (mode 3)
 //   Les données (/api/data/) et la configuration (/api/sheet-config/) sont celles du compte connecté.
 //   Toute route exige un compte connecté et autorisé (sauf /api/auth/me/, logout et la connexion avec Google) :
-//   401 login_required sans session, 403 email_not_allowed sans accès complet, 403 account_blocked (core/access.py).
+//   401 login_required sans session, 402 subscription_required pour un membre hors de la page GoogleSheet,
+//   403 email_not_allowed sans accès, 403 account_blocked (core/access.py).
 //   GET    /api/auth/google/start/?next=/page : connexion avec Google (navigation, pas fetch : voir lib/auth.js)
 //   Avec une session ouverte, toute requête qui modifie (POST, PUT, DELETE) porte l'en-tête X-CSRFToken
 //   (valeur du cookie csrftoken, posé par /api/auth/me/) ; sans lui, Django répond 403.
@@ -76,6 +77,13 @@ const RELOAD_CODES = new Set(['session_expired', 'scope_changed'])
 // Session finie (401), accès retiré (403 email_not_allowed) ou compte bloqué (403 account_blocked) : page de connexion,
 // puis sur la page en cours une fois reconnecté. Rien à faire si on y est déjà.
 const LOGIN_CODES = new Set(['login_required', 'email_not_allowed', 'account_blocked'])
+// Membre sur une page réservée à l'accès complet (402) : page d'abonnement, puis retour sur la page en cours.
+function goToSubscription() {
+  const { pathname, search } = window.location
+  if (pathname === '/abonnement') return
+  window.location.assign(`/abonnement?next=${encodeURIComponent(`${pathname}${search}`)}`)
+}
+
 function goToLogin(code) {
   const { pathname, search } = window.location
   if (pathname === '/newpage') return
@@ -112,6 +120,7 @@ async function request(url, { fieldLabel, ...options } = {}) {
   if (!response.ok) {
     if (RELOAD_CODES.has(body?.code) && typeof window !== 'undefined') setTimeout(() => window.location.reload(), 2500)
     if (LOGIN_CODES.has(body?.code) && typeof window !== 'undefined') goToLogin(body.code)
+    if (body?.code === 'subscription_required' && typeof window !== 'undefined') goToSubscription()
     const fallback = body?.error || t('apiErrors.http', { status: response.status })
     throw new ApiError(
       apiMessage(body?.code, body?.params, fallback),

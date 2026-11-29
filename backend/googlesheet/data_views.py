@@ -3,10 +3,11 @@ from functools import wraps
 
 from django.core.cache import cache
 from django.http import JsonResponse
-from rest_framework.decorators import api_view, throttle_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import SAFE_METHODS
 
 from core.errors import error_response
+from core.access import SignedIn
 from core.throttles import SYNC_THROTTLES
 
 from . import config
@@ -84,6 +85,7 @@ def _sync_locked(settings, lock_name, tabs=None):
 
 
 @api_view(["GET"])
+@permission_classes([SignedIn])  # ouvert aux membres (page GoogleSheet) : core/access.py
 @with_owner
 def table_list(request, owner):
     """GET /api/data/ : liste des tables recopiées en base (celles du compte connecté, sinon celles du site)."""
@@ -99,6 +101,7 @@ def table_list(request, owner):
 
 
 @api_view(["POST"])
+@permission_classes([SignedIn])  # ouvert aux membres (page GoogleSheet) : core/access.py
 @throttle_classes(SYNC_THROTTLES)  # limite propre aux synchronisations (core/throttles.py)
 @with_owner
 def table_sync(request, owner, name):
@@ -121,6 +124,7 @@ def table_sync(request, owner, name):
 
 
 @api_view(["POST"])
+@permission_classes([SignedIn])  # ouvert aux membres (page GoogleSheet) : core/access.py
 @throttle_classes(SYNC_THROTTLES)  # limite propre aux synchronisations (core/throttles.py)
 @with_owner
 def sync_all(request, owner):
@@ -169,6 +173,7 @@ def _save_form(request, save):
 
 
 @api_view(["GET", "PUT", "DELETE"])
+@permission_classes([SignedIn])  # ouvert aux membres (page GoogleSheet) : core/access.py
 @with_owner
 def sheet_config(request, owner):
     """
@@ -193,6 +198,7 @@ def sheet_config(request, owner):
 
 
 @api_view(["GET", "PUT"])
+@permission_classes([SignedIn])  # ouvert aux membres (page GoogleSheet) : core/access.py
 @with_owner
 def sheet_tabs(request, owner):
     """

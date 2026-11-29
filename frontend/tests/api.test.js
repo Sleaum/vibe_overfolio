@@ -41,6 +41,11 @@ describe('réponses qui renvoient vers la page de connexion', () => {
     expect(await refusal(403, 'account_blocked')).toHaveBeenCalledWith('/newpage?error=account_blocked')
   })
 
+  it('membre sur une page réservée (402) : /abonnement puis la page en cours', async () => {
+    expect(await refusal(402, 'subscription_required')).toHaveBeenCalledWith('/abonnement?next=%2Fcharts%2Fflow%3Fannee%3D2026')
+    expect(await refusal(402, 'subscription_required', '/abonnement', '')).not.toHaveBeenCalled()
+  })
+
   it('rien ne bouge si on est déjà sur /newpage, ni pour une autre erreur', async () => {
     expect(await refusal(401, 'login_required', '/newpage', '')).not.toHaveBeenCalled()
     expect(await refusal(404, 'sheet_not_found')).not.toHaveBeenCalled()
