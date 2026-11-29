@@ -1,10 +1,11 @@
 import re
 
 from django.http import JsonResponse
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 
 from fx.rates import ISO_CODES
 from core.errors import error_response
+from core.access import SignedIn
 
 from .services import current_profile
 
@@ -122,6 +123,7 @@ def _clean_currencies(value):
 
 
 @api_view(["GET", "PUT"])
+@permission_classes([SignedIn])  # ouvert aux membres (réglages, menu du compte) : core/access.py
 def profile_detail(request):
     """
     GET /api/profile/ : réglages gardés en base (profil du compte connecté, sinon profil du site).

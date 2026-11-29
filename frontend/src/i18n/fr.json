@@ -58,7 +58,8 @@
     "models": "Portefeuilles modèles",
     "modelsTarget": "Allocation cible",
     "notFound": "Page introuvable",
-    "performance": "Performance du patrimoine"
+    "performance": "Performance du patrimoine",
+    "subscription": "Abonnement"
   },
   "apiErrors": {
     "unreachable": "Impossible de joindre le serveur. Vérifie que l’application est démarrée.",
@@ -105,6 +106,7 @@
     "account_disabled": "Ce compte est désactivé. Contacte l’administrateur du site.",
     "login_required": "Connecte-toi d’abord.",
     "email_not_allowed": "Cette adresse Google n’est pas autorisée sur ce site. Connecte-toi avec une autre adresse.",
+    "subscription_required": "Cette page est réservée aux abonnés.",
     "account_blocked": "Ce compte est bloqué. Contacte le propriétaire du site si tu penses que c’est une erreur.",
     "request_refused": "Requête refusée par le serveur.",
     "google_not_authorized": "Autorise d’abord l’accès à ta feuille avec ton compte Google.",
@@ -1450,5 +1452,13 @@
   "privacy": {
     "label": "Masquer les montants",
     "help": "Privacy : remplace tous les montants par ••••• ; les pourcentages restent visibles."
+  },
+  "subscription": {
+    "reserved": "Les pages Charts, Simulation et Models sont réservées aux abonnés.",
+    "sheet": "Ton compte a déjà accès à la page GoogleSheet : branche ta feuille, clique sur Tout actualiser et vérifie qu’Overfolio lit bien tes onglets.",
+    "soon": "L’abonnement en ligne arrive bientôt sur cette page.",
+    "openSheet": "Ouvrir GoogleSheet",
+    "full": "Ton compte a accès à tout le site.",
+    "continue": "Continuer"
   }
 }

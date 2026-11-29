@@ -92,11 +92,35 @@ class ApiAccessTests(TestCase):
         self.client.force_login(user)
         self.assertEqual(self.client.get("/api/profile/").status_code, 200)
 
-    def test_member_is_refused_for_now(self):
+    def test_member_gets_the_googlesheet_page_and_402_elsewhere(self):
+        """Membre : tout ce dont la page GoogleSheet a besoin, et 402 subscription_required pour le reste."""
         self.client.force_login(account())
-        response = self.client.get("/api/profile/")
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(response.json()["code"], "email_not_allowed")
+        open_to_members = [
+            ("get", "/api/sheet-config/"),
+            ("get", "/api/sheet-config/tabs/"),
+            ("get", "/api/data/"),
+            ("get", "/api/data/portfolio/?values=raw"),
+            ("post", "/api/data/sync/"),
+            ("post", "/api/data/portfolio/sync/"),
+            ("get", "/api/profile/"),
+            ("get", "/api/fx/currencies/"),
+            ("get", "/api/auth/google/picker-token/"),
+            ("post", "/api/auth/google/drive/revoke/"),
+        ]
+        for method, url in open_to_members:
+            response = getattr(self.client, method)(url)
+            self.assertNotIn(response.status_code, (401, 402, 403), f"{method} {url} : {response.content[:120]}")
+        for url in ("/api/data/history/", "/api/data/portfolio/", "/api/data/portfolio/?values=clean"):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 402, url)
+            self.assertEqual(response.json()["code"], "subscription_required", url)
+
+    def test_me_tells_the_level(self):
+        user = account()
+        self.client.force_login(user)
+        self.assertEqual(self.client.get("/api/auth/me/").json()["level"], MEMBER)
+        free(user)
+        self.assertEqual(self.client.get("/api/auth/me/").json()["level"], FULL)
 
     def test_blocking_cuts_an_open_session_at_the_next_request(self):
         user = account()
@@ -149,6 +173,18 @@ class SignInTests(TestCase):
         user = account("alice@gmail.com", sub=CLAIMS["sub"])
         free(user, until=TODAY - timedelta(days=1))
         self.assertEqual(self.login_as(CLAIMS)["Location"], "/newpage?error=email_not_allowed")
+
+    @mock.patch.dict("os.environ", {"OPEN_SIGNUP": "True"})
+    def test_open_signup_lets_any_google_account_in_as_member(self):
+        self.assertEqual(self.login_as(CLAIMS)["Location"], "/graphiques")
+        self.assertEqual(level_of(GoogleAccount.objects.get().user), MEMBER)
+        self.assertEqual(self.client.get("/api/sheet-config/").status_code, 200)
+        self.assertEqual(self.client.get("/api/data/history/").status_code, 402)
+
+    @mock.patch.dict("os.environ", {"OPEN_SIGNUP": "True"})
+    def test_open_signup_still_refuses_blocked_accounts(self):
+        blocked(email="alice@gmail.com")
+        self.assertEqual(self.login_as(CLAIMS)["Location"], "/newpage?error=account_blocked")
 
     def test_a_new_address_does_not_inherit_another_accounts_access(self):
         """Le compte est retrouvé par « sub » : une autre personne qui reprend l'adresse n'a pas l'accès du compte."""

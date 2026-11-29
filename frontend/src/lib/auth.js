@@ -13,6 +13,7 @@ export const session = reactive({
   configured: false, // connexion Google réglée sur le serveur (.env)
   authenticated: false,
   user: null, // { email, name, picture }
+  level: '', // 'member' (GoogleSheet seulement) ou 'full' (tout le site), lib/access.js ; '' sans session
   error: '', // serveur injoignable : message déjà traduit
 })
 
@@ -35,6 +36,7 @@ export async function loadSession() {
     session.configured = Boolean(body.configured)
     session.authenticated = Boolean(body.authenticated)
     session.user = body.user ?? null
+    session.level = session.authenticated ? (body.level ?? '') : ''
     session.error = ''
     firstLogin = Boolean(body.first_login)
     setSheetScope(session.authenticated ? 'account' : 'site')
@@ -75,6 +77,7 @@ export async function signOut() {
   const body = await logoutSession()
   session.authenticated = false
   session.user = null
+  session.level = ''
   session.configured = Boolean(body?.configured)
   window.location.reload()
 }

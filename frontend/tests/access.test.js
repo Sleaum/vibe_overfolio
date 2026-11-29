@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest'
+import { guardTarget, hasFullAccess } from '../src/lib/access.js'
+
+const route = (fullPath) => ({ path: fullPath.split('?')[0], fullPath })
+const visitor = { authenticated: false, level: '' }
+const member = { authenticated: true, level: 'member' }
+const full = { authenticated: true, level: 'full' }
+
+describe("garde du routeur selon le niveau d'accès", () => {
+  it('présentation et connexion : pour tous', () => {
+    for (const session of [visitor, member, full]) {
+      expect(guardTarget(route('/'), session)).toBe(true)
+      expect(guardTarget(route('/newpage'), session)).toBe(true)
+    }
+  })
+
+  it('sans session : toute autre page mène à la connexion, puis revient', () => {
+    expect(guardTarget(route('/googlesheet'), visitor)).toEqual({ path: '/newpage', query: { next: '/googlesheet' } })
+    expect(guardTarget(route('/charts/flow?annee=2026'), visitor)).toEqual({ path: '/newpage', query: { next: '/charts/flow?annee=2026' } })
+  })
+
+  it('membre : GoogleSheet et abonnement ; le reste mène à l’abonnement, puis revient', () => {
+    expect(guardTarget(route('/googlesheet'), member)).toBe(true)
+    expect(guardTarget(route('/abonnement'), member)).toBe(true)
+    for (const path of ['/charts/flow', '/simulation', '/models/target', '/page-inconnue']) {
+      expect(guardTarget(route(path), member)).toEqual({ path: '/abonnement', query: { next: path } })
+    }
+  })
+
+  it('accès complet : tout le site', () => {
+    for (const path of ['/googlesheet', '/charts/flow', '/simulation', '/models', '/abonnement']) {
+      expect(guardTarget(route(path), full)).toBe(true)
+    }
+    expect([visitor, member, full].map(hasFullAccess)).toEqual([false, false, true])
+  })
+})

@@ -136,10 +136,11 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.JSONRenderer',
     ],
     # Lecteurs (parsers) par défaut de DRF : JSON, formulaire, multipart (comportement inchangé)
-    # Toute l'API exige un compte connecté avec un accès complet (core/access.py), sauf les routes de
+    # Toute l'API exige un compte connecté avec un accès complet (core/access.py), sauf les vues ouvertes aux membres
+    # (SignedIn : page GoogleSheet) et les routes de
     # connexion qui le disent elles-mêmes (accounts/views.py)
     'DEFAULT_PERMISSION_CLASSES': [
-        'core.access.SignedIn',
+        'core.access.FullAccess',  # membres : seulement les vues marquées SignedIn (page GoogleSheet)
     ],
     'EXCEPTION_HANDLER': 'core.errors.api_exception_handler',
     # Session Django (connexion avec Google) : avec une session ouverte, les requêtes qui modifient

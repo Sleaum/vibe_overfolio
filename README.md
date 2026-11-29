@@ -99,6 +99,7 @@ overfolio/
 │       │   ├── ModelsClassicPage.vue # /models           Classic : portefeuilles modèles (lazy portfolios), comparés à ton patrimoine
 │       │   ├── ModelsTargetPage.vue #  /models/target    Target : ta répartition cible, l'écart avec aujourd'hui, le plan d'actions année par année
 │       │   ├── NotFoundPage.vue    #   toute autre adresse
+│       │   ├── SubscriptionPage.vue #  /abonnement         abonnement : ce qui est réservé, la page GoogleSheet en attendant
 │       │   └── NewPage.vue         #   /newpage            connexion avec Google
 │       ├── components/
 │       │   ├── Header.vue, Footer.vue   # en-tête : titre, date des positions, menus, bouton du compte tout à droite (Connexion ou photo)
@@ -121,7 +122,8 @@ overfolio/
 │       ├── composables/            # useTable (charge une table), usePageModel (tables d'une page, modèle et état), useTheme (clair / sombre), useLocale (langue), useReducedMotion
 │       └── lib/
 │           ├── api.js              # appels /api/… (jeton CSRF ajouté aux requêtes qui modifient)
-│           ├── auth.js             # état de la connexion (session), se connecter, se déconnecter
+│           ├── auth.js             # état de la connexion (session, niveau d'accès), se connecter, se déconnecter
+│           ├── access.js           # pages selon le niveau d'accès (publiques, membres, accès complet) : garde du routeur
 │           ├── googlePicker.js     # sélecteur de fichiers de Google (mode compte Google de la page GoogleSheet)
 │           ├── profile.js          # profil en base au démarrage et après connexion : SETTINGS, la liste des réglages appliqués
 │           ├── profileSetting.js   # createProfileSetting : un réglage du profil (affiché tout de suite, enregistré, annulé si refusé)
@@ -219,6 +221,7 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 | `SHEET_SYNC_TABS` | `portfolio,inout,stock,budget,history` | **Ne sert plus** (ancien mode sans compte) : un compte part de la liste par défaut, puis règle ses onglets sur la page GoogleSheet, au-dessus de Tout actualiser |
 | `SYNC_COOLDOWN_SECONDS` | `10` | Délai minimal entre deux synchronisations d'une même table |
 | `OWNER_EMAILS` | vide | Adresses Google du ou des propriétaires, séparées par des virgules (majuscules ignorées) : accès complet, jamais bloquées ni supprimables par `manage.py access`. Les autres accès sont en base (voir « Comptes et droits ») ; changer cette ligne demande de recréer le backend |
+| `OPEN_SIGNUP` | `False` | `True` : tout compte Google (adresse vérifiée, non bloqué) peut se connecter et devient **membre** (page GoogleSheet seulement). `False` : seuls le propriétaire et les comptes avec un accès accordé (ou en attente) se connectent. À passer à `True` quand l'abonnement est en place ; demande de recréer le backend |
 | `ALLOWED_EMAILS` | — | **Ne sert plus.** À la mise à jour, la migration `accounts 0003` a fait de chacune de ses adresses un accès gratuit en base (`*` n'est pas repris). Tant que la ligne reste dans `.env`, `manage.py check` et le démarrage le signalent (`overfolio.W001`) : la retirer |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | vide | Client OAuth « Application Web » de Google Cloud, pour la connexion avec Google (voir « Connexion avec Google »). Vides : bouton grisé, personne ne peut se connecter |
 | `GOOGLE_OAUTH_REDIRECT_URI` | vide | Adresse de retour après Google, **identique** à celle déclarée dans Google Cloud : `http://localhost/api/auth/google/callback/` (Docker), `http://localhost:5173/api/auth/google/callback/` (Vite en développement), `https://ton-domaine/api/auth/google/callback/` (production) |
@@ -310,6 +313,7 @@ HSTS (HTTPS obligatoire) est posé par Caddy (voir « HTTPS et nom de domaine »
 | http://localhost/charts | Rubrique Charts. Menu à gauche : Flow, Snapshot, Envelopes, Strategy, Volatility et Budget ; la page choisie s'affiche à droite (Flow par défaut) |
 | http://localhost/simulation | Rubrique Simulation (lien de l'en-tête). Menu à gauche : Monte Carlo (`/simulation`, simulation du patrimoine net), puis sept méthodes marquées « bientôt » : Backtesting (`/simulation/backtesting`), Stress testing (`/simulation/stress-testing`), Scenarios (`/simulation/scenarios`), Parametric (`/simulation/parametric`), Bootstrap (`/simulation/bootstrap`), Regimes (`/simulation/regimes`) et Macro factors (`/simulation/macro-factors`) |
 | http://localhost/models | Rubrique Models (lien de l'en-tête). Menu à gauche : Target (`/models/target` : ta répartition cible et le plan pour l'atteindre) et Classic (`/models` : portefeuilles modèles, ressemblance avec ton patrimoine, réplication en France) |
+| http://localhost/abonnement | Abonnement : là où mènent Charts, Simulation et Models pour un compte sans accès complet |
 | http://localhost/newpage | Connexion avec un compte Google (bouton « Connexion » tout à droite de l'en-tête, puis « Se connecter avec Google ») |
 | http://localhost/admin/ | Admin Django, avec `ADMIN_ENABLED=True` dans `.env` seulement (sinon 404) |
 
@@ -452,13 +456,16 @@ Les droits sont **calculés à chaque requête** (`backend/core/access.py`), à 
 | Niveau | Qui | Accès |
 |---|---|---|
 | Aucun | pas connecté, compte bloqué, ou désactivé | présentation et connexion |
-| Membre | connecté, sans accès accordé | rien de plus pour l'instant (la page GoogleSheet s'ouvrira avec l'abonnement) |
+| Membre | connecté, sans accès accordé (avec `OPEN_SIGNUP=True`, ou accès gratuit échu) | page GoogleSheet (brancher sa feuille, Tout actualiser, vérifier ses onglets) et `/abonnement` ; Charts, Simulation et Models mènent à `/abonnement` |
 | Complet | propriétaire (`OWNER_EMAILS` du `.env`) ou accès gratuit valable | tout le site |
 
 - **Identité** : le compte Google, retrouvé par `sub` ; une autre personne qui reprend une adresse n'hérite pas du compte.
 - **Décisions** : table `accounts_access` (accès gratuit avec ou sans date de fin, ou blocage). Pour une adresse qui ne s'est jamais connectée, la décision attend sous son adresse et se rattache au compte à sa première connexion (adresse vérifiée par Google).
 - **Historique** : table `accounts_accesslog`, une ligne par changement (accordé, retiré, bloqué, débloqué, rattaché, supprimé), avec son origine.
 - **Pas d'administration en ligne** : les droits se changent seulement en ligne de commande sur le serveur. L'admin Django, coupé en production, les montre en lecture seule.
+- **Côté API** : la permission par défaut est `FullAccess` (accès complet) ; un membre reçoit 402 `subscription_required`. Seules les vues dont la page GoogleSheet a besoin sont ouvertes aux membres (`SignedIn`) : configuration et onglets (`/api/sheet-config/`), liste et synchronisation des tables, table brute (`/api/data/<onglet>/?values=raw`, permission `SignedInForRawTable` ; les lignes calculées pour les graphiques restent réservées), sélecteur de Google (`picker-token`, `drive/start`, `drive/revoke`), profil et devises. Ce qui n'est pas explicitement ouvert leur est donc fermé.
+- **Côté site** : `frontend/src/lib/access.js` (garde du routeur) ; une réponse 402 renvoie vers `/abonnement?next=…` (`lib/api.js`). Pour un membre, ni la date des positions de l'en-tête ni « Tout le site en PDF ».
+- **Ouvrir les inscriptions** : `OPEN_SIGNUP=True` dans `.env`, puis `docker compose up -d --force-recreate backend`. Un compte bloqué reste refusé.
 
 ```bash
 docker compose exec backend python manage.py access list                     # comptes, niveau, origine, échéance ; en attente
@@ -714,7 +721,7 @@ La base n'est **jamais mise à jour automatiquement**. Pour une mise à jour ré
 | GET | `/api/auth/google/drive/start/?next=/googlesheet` | Navigation, compte connecté : autorise l'accès aux feuilles choisies (`drive.file`, accès hors ligne, autorisation progressive). Retour sur `next` avec `?google=connected`, ou `?google_error=` `google_drive_not_configured`, `google_account_mismatch` (autre compte choisi chez Google), `google_drive_denied` (case décochée), `google_token_failed`… |
 | GET | `/api/auth/google/picker-token/` | Compte connecté et accès accordé : `{ access_token, expires_in, api_key, app_id }` pour le sélecteur de Google (jamais le jeton de rafraîchissement ; `Cache-Control: no-store`). 401 `login_required`, 409 `google_not_authorized` ou `google_access_revoked`, 503 `google_drive_not_configured` |
 | POST | `/api/auth/google/drive/revoke/` | Retire l'accès aux feuilles (chez Google et en base) |
-| GET | `/api/auth/me/` | `{ configured, authenticated, user?: { email, name, picture }, first_login? }`. Pose le cookie `csrftoken` |
+| GET | `/api/auth/me/` | `{ configured, authenticated, user?: { email, name, picture }, level?: "member" \| "full", first_login? }`. Pose le cookie `csrftoken` |
 | POST | `/api/auth/logout/` | Ferme la session (jeton CSRF exigé si une session est ouverte) |
 | GET, PUT | `/api/sheet-config/tabs/` | `GET` : onglets du document, `{ mode, tabs, selected }`, dans les deux modes. `PUT {"sync_tabs": "portfolio, budget"}` : enregistre seulement la liste des onglets à synchroniser et renvoie les paramètres comme `/api/sheet-config/` (400 `sync_tabs_required` si la liste est vide) |
 
@@ -722,7 +729,7 @@ Les erreurs sont renvoyées en JSON `{"error": "message en français", "code": "
 
 **Ajouter une erreur** : choisir un code, le passer à `error_response` (ou à `SheetError(message, code, **params)`), puis ajouter `apiErrors.<code>` dans les trois fichiers de langue. Un oubli fait échouer les tests du serveur : `core/tests_error_codes.py` cherche dans le code chaque code passé à `error_response` ou à une erreur, et vérifie qu'il est traduit.
 
-> Toutes ces routes exigent un compte connecté avec un accès complet (`core/access.py`), sauf `/api/auth/me/`, `/api/auth/logout/` et la connexion avec Google : sinon 401 `login_required` (pas de session), 403 `email_not_allowed` (pas d'accès) ou 403 `account_blocked` (compte bloqué). Les requêtes qui modifient exigent aussi le jeton CSRF.
+> Toutes ces routes exigent un compte connecté avec un accès complet (`core/access.py`), sauf `/api/auth/me/`, `/api/auth/logout/` et la connexion avec Google, et sauf celles de la page GoogleSheet, ouvertes aux membres (voir « Comptes et droits ») : sinon 401 `login_required` (pas de session), 402 `subscription_required` (membre), 403 `email_not_allowed` (pas d'accès) ou 403 `account_blocked` (compte bloqué). Les requêtes qui modifient exigent aussi le jeton CSRF.
 
 ## Base de données
 
@@ -1021,6 +1028,7 @@ Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-cl
 | `/models/target` | `views/ModelsTargetPage.vue`, `lib/target.js`, `lib/modelTarget.js`, `lib/charts/targetPie.js` | Target : ta répartition cible pour une année, l'écart avec aujourd'hui et le plan d'actions. Voir « Ta cible (Models > Target) » |
 | `/charts/snapshot` | `views/SnapshotPage.vue` et `lib/snapshot.js` | Le patrimoine d'aujourd'hui : variation de l'année, du mois et sur 24 h, anneau des types d'actifs, détail par type ; en mode Brut, la liste « Tes dettes ». Voir « Snapshot » |
 | `/charts/strategy` | `views/StrategyPage.vue`, `components/charts/StrategyCard.vue`, `components/charts/WorldMapCard.vue`, `lib/strategy.js`, `lib/charts/sunburst.js` et `lib/charts/worldMap.js` | Strategy : une carte du monde des pays de tes actions (colonne `Area`), puis tes actions en anneaux à deux niveaux (secteur, moat, localisation, note S&P, business, place de cotation, instruments), avec un choix d'enveloppe |
+| `/abonnement` | `views/SubscriptionPage.vue`, `lib/access.js` | Abonnement. Membre : Charts, Simulation et Models y mènent (garde du routeur, réponse 402) ; la page dit ce qui est réservé et renvoie vers GoogleSheet (le paiement en ligne viendra s'y ajouter). Accès complet : « Continuer » vers la page demandée |
 | autre adresse | `views/NotFoundPage.vue` | Page introuvable |
 | `/newpage` | `views/NewPage.vue`, `lib/auth.js` | Connexion avec un compte Google (seule méthode). Connecté : e-mail du compte, Ouvrir Charts, Se déconnecter. Affiche le message traduit d'un échec (`?error=`), et un bouton grisé si Google n'est pas réglé sur le serveur. `?next=/page` : page où revenir après la connexion |
 
@@ -1175,7 +1183,7 @@ La page `/charts/snapshot` lit la table `portfolio` (et `history` pour le point 
 
 Seules `Asset` et `Assets Master Currency` sont obligatoires. La page écrit en bas les colonnes réellement lues pour chaque découpage, ce qui permet de vérifier d'un coup d'œil. Pour accepter un autre nom de colonne, l'ajouter aux noms acceptés de la colonne dans `googlesheet/schema.py` ; la page cite la colonne sous son nom dans la feuille. Sur Snapshot, les zones restent une liste ; la carte du monde est sur la page Strategy.
 
-**Date des positions dans l'en-tête.** Sur toutes les pages, l'en-tête affiche à droite du titre Overfolio la date des positions de `portfolio` (`frontend/src/lib/portfolioDate.js`) : la date la plus récente de sa colonne `Date`, sinon le jour de sa dernière synchronisation. Elle est lue à l'ouverture du site et relue après « Tout actualiser » ; sans table `portfolio`, rien n'est affiché.
+**Date des positions dans l'en-tête.** Sur toutes les pages, avec un accès complet, l'en-tête affiche à droite du titre Overfolio la date des positions de `portfolio` (`frontend/src/lib/portfolioDate.js`) : la date la plus récente de sa colonne `Date`, sinon le jour de sa dernière synchronisation. Elle est lue à l'ouverture du site et relue après « Tout actualiser » ; sans table `portfolio`, rien n'est affiché.
 
 #### Snapshot : variation des prix par sous-type
 
@@ -1487,7 +1495,8 @@ cd frontend && npm run test:watch # relance à chaque modification
 | `target.test.js` | `lib/target.js` | Plan « versements puis ventes » de Models > Target : cible déjà atteinte, versements suffisants, ventes la dernière année ; bases types et classes |
 | `simulation.test.js` | `lib/simulation.js` | Monte Carlo : mêmes résultats avec la même graine, centiles ordonnés, rendement moyen égal à `mu`, cas sans hasard (versements, dette, frais, objectif, ruine) |
 | `echartsThemes.test.js` | `lib/echartsThemes.js`, `chartInk` | Thèmes clair et sombre faits des couleurs de `theme.js` ; aucune couleur claire dans le thème sombre |
-| `api.test.js` | `lib/api.js` | Les pages demandent les lignes lues par le serveur sans paramètre ; GoogleSheet demande `values=raw` ; une réponse 401 `login_required` ou 403 `email_not_allowed` renvoie vers `/newpage` |
+| `api.test.js` | `lib/api.js` | Les pages demandent les lignes lues par le serveur sans paramètre ; GoogleSheet demande `values=raw` ; une réponse 401 `login_required` ou 403 `email_not_allowed` renvoie vers `/newpage` ; 402 `subscription_required` renvoie vers `/abonnement` |
+| `access.test.js` | `lib/access.js` | Garde du routeur : pages publiques, membres (GoogleSheet, abonnement), accès complet ; retour sur la page demandée |
 | `landing.test.js` | `lib/sample.js`, graphiques de la vitrine | Chaque graphique de la vitrine de la page de présentation se construit avec le portefeuille fictif : devises EUR, USD, CHF ; quatre types d'actifs ; mois en hausse et en baisse ; au moins cinq pays sur la carte ; volatilité, enveloppes, budget ; éventail de Monte Carlo dans l'ordre |
 | `redirects.test.js` | `router/legacyPaths.js`, `scripts/redirects.js` | Chaque ancienne adresse mène à une page ou un graphique qui existe ; périodes de Volatility gardées ; redirections nginx à jour |
 | `flow.test.js` | Graphiques de Flow, `columnNames`, `currencyColumn`, `monthsOf`, `filterByMonths`, `selectedCurrencies` | Graphiques construits à partir des lignes lues par le serveur ; messages avec les noms de la feuille ; mois sans trou, filtre des mois bornes comprises, « Patrimoine et tendance » hors curseur ; devise d'affichage toujours cochée |
@@ -1620,7 +1629,7 @@ cd frontend && npm audit && npm outdated
 - `DEBUG` est désactivé sans `DEBUG=True` dans `.env`, et forcé à `False` par `docker-compose.prod.yml` : en mode debug, une page d'erreur montre des valeurs internes. Restreindre aussi `ALLOWED_HOSTS` au nom du site. L'admin Django est coupé sauf `ADMIN_ENABLED=True`, et toujours en production.
 - Paquets du backend : toutes les versions sont fixées dans `backend/requirements.txt` (Django 5.2, version à support long jusqu'en avril 2028). Vérifier régulièrement les failles connues avec `pip-audit` (voir « Commandes utiles »), puis monter les versions et reconstruire l'image (`./init.sh`).
 - Paquets du frontend : les versions installées sont celles de `frontend/package-lock.json` (l'image les installe avec `npm ci`). Vérifier avec `npm audit` ; `npm audit fix` corrige ce qui ne demande pas de changer de version majeure. Après une mise à jour, refaire `npm run build` et tester le bouton PDF et quelques graphiques.
-- L'API est réservée aux comptes connectés avec un accès complet (`core/access.py`) : propriétaire (`OWNER_EMAILS`) ou accès gratuit en base ; sans rien, personne n'entre. Les droits se changent seulement en ligne de commande sur le serveur (`manage.py access`), jamais depuis le site, et chaque changement est écrit dans l'historique. Les tests coupent ces règles (`API_LOGIN_REQUIRED`, `ACCESS_EVERYONE_FOR_TESTS`, jamais lus dans le `.env`) seulement dans `core/test_runner.py`.
+- L'API est réservée aux comptes connectés avec un accès complet (`core/access.py`) : propriétaire (`OWNER_EMAILS`) ou accès gratuit en base ; un membre n'a que ce dont la page GoogleSheet a besoin (liste explicite, tout le reste est fermé). Les inscriptions restent fermées tant que `OPEN_SIGNUP` n'est pas à `True`. Les droits se changent seulement en ligne de commande sur le serveur (`manage.py access`), jamais depuis le site, et chaque changement est écrit dans l'historique. Les tests coupent ces règles (`API_LOGIN_REQUIRED`, `ACCESS_EVERYONE_FOR_TESTS`, jamais lus dans le `.env`) seulement dans `core/test_runner.py`.
 - Connexion avec Google : flux « authorization code » côté serveur avec `state` (à usage unique) et PKCE, jeton d'identité vérifié (signature, destinataire, e-mail vérifié), compte retrouvé par `sub`, nouvelle clé de session à la connexion, adresse de retour limitée aux pages du site. Aucun mot de passe n'est gardé ; le seul jeton Google gardé (mode 3) est chiffré avec `FIELD_ENCRYPTION_KEY` et limité au scope `drive.file`. `GOOGLE_OAUTH_CLIENT_SECRET` et `FIELD_ENCRYPTION_KEY` sont des secrets : `.env` seulement. Chaque compte ne voit que sa configuration et ses données ; un compte n'hérite jamais du `.env` ni du compte de service du site. En production : `COOKIE_SECURE=True`, `CSRF_TRUSTED_ORIGINS=https://ton-domaine`.
 - Les logs du serveur ne gardent d'une erreur de Google que son type et son code HTTP : le texte de Google, qui peut nommer le document ou le compte, ne va qu'à la page (`google_errors` de `googlesheet/services.py`).
 - Le PDF du bouton PDF est fabriqué dans le navigateur et contient tout ton patrimoine : rien n'est envoyé au serveur, mais le fichier téléchargé est à garder comme une donnée sensible.

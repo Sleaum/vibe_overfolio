@@ -3,27 +3,41 @@ Droits d'accès au site, calculés à chaque requête (rien n'est gardé dans la
 
 Niveaux d'un compte :
   « none »    pas connecté, compte désactivé, ou bloqué (accounts.Access, status blocked) ;
+  « member »  connecté, sans rien de plus : la page GoogleSheet seulement (brancher et vérifier sa feuille) ;
   « full »    propriétaire (OWNER_EMAILS du .env) ou accès gratuit valable (accounts.Access, status free,
-              jusqu'à `until` inclus) ;
-  « member »  connecté, sans rien de plus. Pour l'instant, un membre n'a pas accès à l'API : le niveau membre
-              s'ouvrira avec l'abonnement (page GoogleSheet seulement).
+              jusqu'à `until` inclus) : tout le site.
+
+Côté API, deux permissions :
+  FullAccess  par défaut pour toute l'API (settings.REST_FRAMEWORK) : accès complet. Un membre reçoit
+              402 `subscription_required`.
+  SignedIn    posée vue par vue sur ce dont la page GoogleSheet a besoin (configuration, onglets, synchronisation,
+              table brute, sélecteur de Google, profil, devises) : membre ou complet.
+Ce qui n'est pas explicitement ouvert aux membres leur est donc fermé.
 
 Les exceptions se gèrent avec `manage.py access` (accounts/management/commands/access.py) et sont gardées en base :
 une décision prend effet à la requête suivante, sans redémarrer, même pour une session déjà ouverte.
 
   OWNER_EMAILS  adresses du ou des propriétaires, séparées par des virgules (majuscules ignorées) : accès complet,
-                jamais bloquées. Seul réglage d'accès qui reste dans le .env.
+                jamais bloquées.
+  OPEN_SIGNUP   True : tout compte Google (adresse vérifiée, non bloqué) peut se connecter et devient membre.
+                False (défaut) : seuls le propriétaire et les comptes avec un accès complet ou une décision en attente.
+                À passer à True quand l'abonnement est en place.
 """
 import os
 
 from django.conf import settings
 from django.utils import timezone
-from rest_framework.exceptions import NotAuthenticated, PermissionDenied
+from rest_framework import status
+from rest_framework.exceptions import APIException, NotAuthenticated, PermissionDenied
 from rest_framework.permissions import BasePermission
 
 NONE = "none"
 MEMBER = "member"
 FULL = "full"
+
+
+def open_signup() -> bool:
+    return os.getenv("OPEN_SIGNUP", "False").strip().lower() in ("1", "true", "yes", "on")
 
 
 def owner_emails() -> set[str]:
@@ -90,8 +104,8 @@ def sign_in_refusal(user, email: str, today=None) -> str:
             return "account_blocked"
         if _free_until_ok(pending, today or timezone.localdate()):
             return ""
-    if getattr(settings, "ACCESS_EVERYONE_FOR_TESTS", False):
-        return ""
+    if open_signup() or getattr(settings, "ACCESS_EVERYONE_FOR_TESTS", False):
+        return ""  # inscription ouverte : le compte sera membre (GoogleSheet seulement) tant qu'il n'a pas plus
     return "email_not_allowed"
 
 
@@ -125,18 +139,48 @@ class AccountBlocked(PermissionDenied):
     default_code = "account_blocked"
 
 
-class SignedIn(BasePermission):
-    """Permission par défaut de l'API (settings.REST_FRAMEWORK) : compte connecté, avec un accès complet."""
+class SubscriptionRequired(APIException):
+    status_code = status.HTTP_402_PAYMENT_REQUIRED
+    default_detail = "Réservé aux abonnés."
+    default_code = "subscription_required"
+
+
+def _check(request, needed: str) -> bool:
+    user = getattr(request, "user", None)
+    if not getattr(settings, "API_LOGIN_REQUIRED", True) and not (user and user.is_authenticated):
+        return True  # tests seulement (core/test_runner.py) : logique du site sans compte, encore testée
+    if user is None or not user.is_authenticated:
+        raise LoginRequired()
+    level = level_of(user)
+    if level == FULL or (needed == MEMBER and level == MEMBER):
+        return True
+    if level == MEMBER:
+        raise SubscriptionRequired()
+    if is_blocked(user):
+        raise AccountBlocked()
+    raise EmailNotAllowed()
+
+
+class FullAccess(BasePermission):
+    """Permission par défaut de l'API (settings.REST_FRAMEWORK) : compte connecté avec un accès complet."""
 
     def has_permission(self, request, view):
-        user = getattr(request, "user", None)
-        if not getattr(settings, "API_LOGIN_REQUIRED", True) and not (user and user.is_authenticated):
-            return True  # tests seulement (core/test_runner.py) : logique du site sans compte, encore testée
-        if user is None or not user.is_authenticated:
-            raise LoginRequired()
-        level = level_of(user)
-        if level == FULL:
-            return True
-        if is_blocked(user):
-            raise AccountBlocked()
-        raise EmailNotAllowed()
+        return _check(request, FULL)
+
+
+class SignedIn(BasePermission):
+    """Ouvre une vue aux membres : ce dont la page GoogleSheet a besoin (posée vue par vue)."""
+
+    def has_permission(self, request, view):
+        return _check(request, MEMBER)
+
+
+class SignedInForRawTable(BasePermission):
+    """
+    GET /api/data/<onglet>/ : la table brute (?values=raw, page GoogleSheet) est ouverte aux membres ;
+    les lignes lues et calculées pour les graphiques (par défaut) demandent un accès complet.
+    """
+
+    def has_permission(self, request, view):
+        raw = (request.GET.get("values") or "").strip().lower() == "raw"
+        return _check(request, MEMBER if raw else FULL)

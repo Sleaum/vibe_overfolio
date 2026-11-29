@@ -39,7 +39,8 @@
         </span>
       </button>
     </li>
-    <li>
+    <!-- Tout le site en PDF : seulement avec un accès complet (les autres pages mèneraient à l'abonnement) -->
+    <li v-if="hasFullAccess(session)">
       <button
         type="button"
         :class="ROW"
@@ -57,6 +58,8 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { useTheme } from '../composables/useTheme.js'
+import { hasFullAccess } from '../lib/access.js'
+import { session } from '../lib/auth.js'
 import { pdfExport } from '../lib/pdfExport.js'
 import { privacyMode, togglePrivacy } from '../lib/privacy.js'
 import CurrencySelect from './ui/CurrencySelect.vue'

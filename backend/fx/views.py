@@ -1,5 +1,7 @@
 from django.http import JsonResponse
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+
+from core.access import SignedIn
 
 from .ecb import latest_date
 from .models import ExchangeRate
@@ -7,6 +9,7 @@ from .rates import ISO_CODES, sort_codes
 
 
 @api_view(["GET"])
+@permission_classes([SignedIn])  # ouvert aux membres (réglages, menu du compte) : core/access.py
 def currencies(request):
     """
     GET /api/fx/currencies/ : devises proposées pour l'affichage (menu de l'en-tête) : l'euro, puis celles cotées par
