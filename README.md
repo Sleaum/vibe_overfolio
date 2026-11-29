@@ -94,7 +94,7 @@ overfolio/
 │       │   ├── NotFoundPage.vue    #   toute autre adresse
 │       │   └── NewPage.vue         #   /newpage            connexion avec Google
 │       ├── components/
-│       │   ├── Header.vue, Footer.vue   # en-tête : titre, date des positions, menus, devise, bouton Privacy, bouton PDF, langue, clair / sombre, compte (tout à droite)
+│       │   ├── Header.vue, Footer.vue   # en-tête : titre, date des positions, menus, devise, bouton PDF, langue, bouton Privacy, clair / sombre, compte (tout à droite)
 │       │   ├── ConversionNote.vue  # phrase « montants convertis de … en … » sous le titre d'une page
 │       │   ├── PageState.vue       # états d'une page ou d'un graphique : chargement, table illisible, données inadaptées, rien à afficher
 │       │   ├── SectionLayout.vue   # rubriques à menu (Charts, Models, Simulation) : menu à gauche, onglets défilants sur mobile
@@ -411,7 +411,7 @@ En-tête « Connexion » ──► /newpage ──► « Continuer avec Google �
 - **Feuille et données** : chaque compte a sa configuration GoogleSheet et ses données synchronisées, invisibles pour les autres (voir « Par compte »). Sans compte, l'API reste publique, avec la feuille et les données du site.
 - **Déconnexion** : la page est rechargée, pour qu'aucune donnée du compte ne reste affichée.
 - **Administrateur** : une session ouverte sur `/admin/` vaut aussi pour le site (même domaine) : l'administrateur y voit son propre profil, pas celui du site. Se déconnecter de l'admin pour revenir au profil du site.
-- **Petits écrans** : le menu (GoogleSheet, Charts, Simulation, Models) et la devise sont dans le menu burger sous 1024 px ; sous 640 px, « Connexion » / « Se déconnecter » y passent aussi. Sous 640 px et entre 1024 et 1280 px, les boutons Privacy, PDF et Connexion ne gardent que leur icône (Privacy jusqu'à 1536 px) ; la date des positions est cachée sous 400 px.
+- **Petits écrans** : le menu (GoogleSheet, Charts, Simulation, Models) et la devise sont dans le menu burger sous 1024 px ; sous 640 px, « Connexion » / « Se déconnecter » y passent aussi. Sous 640 px et entre 1024 et 1280 px, les boutons PDF et Connexion ne gardent que leur icône (Privacy n'a toujours que la sienne) ; la date des positions est cachée sous 400 px.
 
 ### Créer le client OAuth dans Google Cloud
 
@@ -758,7 +758,7 @@ Le site garde en base les **taux de référence de l'euro publiés par la BCE** 
 
 ### Devise d'affichage
 
-Le menu à pièces de l'en-tête (`components/ui/CurrencySelect.vue`), entre le menu Models et le bouton Privacy, choisit la devise des pages **Charts** et **Simulation**. Sous 1024 px, il est dans le menu burger.
+Le menu à pièces de l'en-tête (`components/ui/CurrencySelect.vue`), entre le menu Models et le bouton PDF, choisit la devise des pages **Charts** et **Simulation**. Sous 1024 px, il est dans le menu burger.
 
 | Où | Quoi |
 |---|---|
@@ -1035,7 +1035,7 @@ La page `/charts/strategy` reprend la page « Strategy » de Looker Studio : une
 
 ### Le PDF
 
-Le bouton **PDF** de l'en-tête (entre Privacy et la langue) fabrique un PDF de **tout le site** : une page web = une page PDF, à sa taille réelle, sans découpage en A4. Tout est dans `frontend/src/lib/pdfExport.js` :
+Le bouton **PDF** de l'en-tête (entre la devise et la langue) fabrique un PDF de **tout le site** : une page web = une page PDF, à sa taille réelle, sans découpage en A4. Tout est dans `frontend/src/lib/pdfExport.js` :
 
 - le site parcourt lui-même chaque page (`sitePages()`) : accueil, GoogleSheet, Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, la page de chaque graphique (`/charts/<nom>`, Budget compris, Volatility pour les périodes choisies), Simulation (Monte Carlo ; les méthodes encore « bientôt » n'y sont pas), Models (Target, puis Classic) et la page de connexion. Une nouvelle page du site y est à ajouter ;
 - pour chaque page, il attend la fin du chargement (plus aucun élément `role="status"` dans le contenu pendant près d'une seconde, 25 s au plus), puis la photographie en entier telle qu'elle s'affiche (`html2canvas`) : mise en page, largeur de la fenêtre, mode clair ou sombre, brut ou net, langue, en-tête et pied de page compris ;
@@ -1049,7 +1049,7 @@ Le PDF est fait d'images : le texte n'y est pas sélectionnable. Compter une qua
 
 ### Privacy
 
-Le bouton **Privacy** de l'en-tête, entre la devise et PDF, masque tous les montants du site pour montrer ton écran (ou le PDF) sans dévoiler ce que tu possèdes. Un clic de plus les affiche de nouveau. Œil barré sur fond teinté : montants masqués.
+Le bouton **Privacy** de l'en-tête, une icône d'œil à gauche du mode clair / sombre, masque tous les montants du site pour montrer ton écran (ou le PDF) sans dévoiler ce que tu possèdes. Un clic de plus les affiche de nouveau. Œil barré sur fond teinté : montants masqués.
 
 - **Ce qui est masqué** : les chiffres de tout montant écrit par `formatAmount` ou `money` de `lib/format.js` (« ••••• € » : le symbole reste à sa place, le signe disparaît), les étiquettes des axes de montants (sauf 0) et les infobulles. Cela couvre les pages, les graphiques, leurs vues Tableau et le PDF. Sur la page GoogleSheet, les colonnes de nombres du tableau sont floutées.
 - **Ce qui reste visible** : pourcentages, dates, noms, et la forme des graphiques. Les champs que tu saisis toi-même (versement de Simulation, Target) aussi. La page de présentation n'utilise que des données fictives : elle ne change pas.
@@ -1216,7 +1216,7 @@ t('nav.charts')     titre de l'onglet    nombres et dates       (menu de l'en-t�
 
 **Couverture** : tout le site est traduit, pages, graphiques (titres, explications, légendes, infobulles, vues tableau, textes pour les lecteurs d'écran), messages d'erreur du serveur, nombres, dates et pourcentages. Restent tels quels : les données de ta feuille, les noms de colonnes et d'onglets, les noms des menus et les messages destinés aux développeurs (console, ligne de commande). Les traductions thaïes sont à faire relire par une personne qui parle thaï.
 
-**Menus** : leurs noms sont toujours en anglais, dans toutes les langues : en-tête et pied de page (GoogleSheet, Charts, Simulation, Models, et le bouton Privacy), menu de la rubrique Charts (Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget) menu de la rubrique Simulation (Monte Carlo, Backtesting, Stress testing, Scenarios, Parametric, Bootstrap, Regimes, Macro factors) et menu de la rubrique Models (Target, Classic). Ils sont dans `frontend/src/i18n/menu.js` (`MENU_NAMES`), pas dans les fichiers de langue. Tout le reste est traduit, titres des pages compris (« Historique du patrimoine » sous le menu Flow, « Patrimoine aujourd’hui » sous Snapshot…). Une phrase qui renvoie à un menu reprend son nom anglais (« la page Charts »).
+**Menus** : leurs noms sont toujours en anglais, dans toutes les langues : en-tête et pied de page (GoogleSheet, Charts, Simulation, Models), menu de la rubrique Charts (Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget) menu de la rubrique Simulation (Monte Carlo, Backtesting, Stress testing, Scenarios, Parametric, Bootstrap, Regimes, Macro factors) et menu de la rubrique Models (Target, Classic). Ils sont dans `frontend/src/i18n/menu.js` (`MENU_NAMES`), pas dans les fichiers de langue. Tout le reste est traduit, titres des pages compris (« Historique du patrimoine » sous le menu Flow, « Patrimoine aujourd’hui » sous Snapshot…). Une phrase qui renvoie à un menu reprend son nom anglais (« la page Charts »).
 
 **Dans le code** : un graphique déclare son titre, son résumé, son explication et sa source par des getters (`get title() { return t('charts.<nom>.title') }`), lus au moment de l'affichage ; les paragraphes sont des listes (`tList()`). Un texte au pluriel s'écrit « un | plusieurs » et s'appelle `t('cle', { count }, count)`. Un paragraphe qui contient un lien utilise `<i18n-t keypath="…">` avec un emplacement par lien, pour que le lien tombe au bon endroit dans chaque langue.
 

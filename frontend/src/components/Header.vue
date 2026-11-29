@@ -2,12 +2,12 @@
   En-tête fixe : à gauche, logo-texte (vers la page de présentation) et date des positions de la table portfolio
   (lib/portfolioDate.js) ; menu à droite.
   À droite du menu : devise d'affichage de Charts et Simulation (CurrencySelect.vue, lib/displayCurrency.js), bouton
-  Privacy (montants masqués, PrivacyToggle.vue, lib/privacy.js), bouton PDF (tout le site en un PDF, lib/pdfExport.js), langue, bouton
-  soleil/lune du mode sombre, puis, tout à droite, compte (connexion avec Google, AccountMenu.vue).
+  PDF (tout le site en un PDF, lib/pdfExport.js), langue, œil Privacy (montants masqués, PrivacyToggle.vue,
+  lib/privacy.js), bouton soleil/lune du mode sombre, puis, tout à droite, compte (connexion avec Google, AccountMenu.vue).
   Mobile : bouton burger accessible (clavier, aria-expanded, libellé qui change, Échap, fermeture au clic extérieur).
   Le menu de l'ordinateur (GoogleSheet, Charts, Simulation, Models) n'apparaît qu'à partir de 1024 px ; en dessous, il est
   dans le menu burger, avec la devise. Sous 640 px, le compte passe aussi dans le menu burger. Les boutons PDF et Connexion
-  ne gardent que leur icône sous 640 px et entre 1024 et 1280 px (place du menu), Privacy aussi entre 1280 et 1536 px ; la date des positions est cachée sous 400 px.
+  ne gardent que leur icône sous 640 px et entre 1024 et 1280 px (place du menu) ; la date des positions est cachée sous 400 px.
 -->
 <template>
   <header
@@ -51,10 +51,9 @@
       </nav>
 
       <div class="flex items-center gap-1 lg:ml-2">
-        <!-- Devise d'affichage (à la suite du menu Models), Privacy (montants masqués), PDF de tout le site
-             (une page web = une page PDF), puis langue, mode clair / sombre et, tout à droite, compte -->
+        <!-- Devise d'affichage (à la suite du menu Models), PDF de tout le site (une page web = une page PDF),
+             puis langue, Privacy (montants masqués), mode clair / sombre et, tout à droite, compte -->
         <CurrencySelect class="hidden lg:inline-flex" />
-        <PrivacyToggle />
         <button
           type="button"
           class="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-ink-2 hover:bg-wash hover:text-ink disabled:opacity-50"
@@ -71,6 +70,7 @@
           <span class="hidden sm:inline lg:hidden xl:inline">{{ t('nav.pdf') }}</span>
         </button>
         <LanguageSelect />
+        <PrivacyToggle />
         <ThemeToggle />
         <AccountMenu class="hidden sm:block" />
 
