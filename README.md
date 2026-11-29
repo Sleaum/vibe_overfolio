@@ -302,7 +302,7 @@ HSTS (HTTPS obligatoire) est posé par Caddy (voir « HTTPS et nom de domaine »
 
 | URL | Contenu |
 |---|---|
-| http://localhost | Page de présentation : promesse, aperçu, étapes, questions (connecté ; sinon, comme toute page, renvoie vers `/newpage`) |
+| http://localhost | Page de présentation, page d'arrivée du site (logo Overfolio de l'en-tête) : promesse, aperçu, étapes, questions. Ouverte sans connexion : données fictives seulement |
 | http://localhost/googlesheet | GoogleSheet : les onglets de la base (menu déroulant, recherche, pagination, bouton Tout actualiser) |
 | http://localhost/charts | Rubrique Charts. Menu à gauche : Flow, Snapshot, Envelopes, Strategy, Volatility et Budget ; la page choisie s'affiche à droite (Flow par défaut) |
 | http://localhost/simulation | Rubrique Simulation (lien de l'en-tête). Menu à gauche : Monte Carlo (`/simulation`, simulation du patrimoine net), puis sept méthodes marquées « bientôt » : Backtesting (`/simulation/backtesting`), Stress testing (`/simulation/stress-testing`), Scenarios (`/simulation/scenarios`), Parametric (`/simulation/parametric`), Bootstrap (`/simulation/bootstrap`), Regimes (`/simulation/regimes`) et Macro factors (`/simulation/macro-factors`) |
@@ -321,7 +321,7 @@ Le port 8000 du backend n'est **pas** exposé sur l'hôte : tout passe par nginx
 5. **Projeter** : rubrique **Simulation**, page Monte Carlo, réglages dans la page (d'autres méthodes arrivent dans le même menu : Backtesting, Stress testing…). **Comparer** : rubrique **Models**, page Classic, les grands portefeuilles modèles et ceux qui ressemblent le plus au tien. **Viser** : page Target, ta répartition cible pour une année et le plan pour l'atteindre.
 6. **Exporter en PDF** : « Tout le site en PDF », dans le menu du compte (bouton tout à droite de l'en-tête). Tout le site, une page web par page PDF, avec tes réglages du moment (voir « Le PDF »).
 7. **Mode clair / sombre** : le site suit le réglage du système ; l'interrupteur « Mode sombre » du menu du compte force l'un ou l'autre, et le choix est gardé par le navigateur (et sur ton compte si tu es connecté).
-8. **Se connecter** (obligatoire) : sans session, toute page mène à `/newpage`, « Continuer avec Google », avec une adresse de `ALLOWED_EMAILS`. Tes couleurs, ton mode clair / sombre, ta devise, ta langue et Privacy sont enregistrés sur ton compte et retrouvés sur tous tes appareils (voir « Connexion avec Google »).
+8. **Se connecter** (obligatoire) : sans session, seules la présentation et `/newpage` s'ouvrent ; toute autre page mène à `/newpage`, « Continuer avec Google », avec une adresse de `ALLOWED_EMAILS`. Tes couleurs, ton mode clair / sombre, ta devise, ta langue et Privacy sont enregistrés sur ton compte et retrouvés sur tous tes appareils (voir « Connexion avec Google »).
 9. **Devise** : la ligne « Devise » du menu du compte choisit la devise des pages Charts et Simulation : l'euro par défaut, ou une des devises de la BCE. Les montants sont convertis au taux du jour de chaque relevé ; la page GoogleSheet reste en euros. Le choix est gardé par le navigateur, et sur ton compte si tu es connecté (voir « Devise d'affichage »).
 10. **Langue** : français, anglais ou thaï, avec la ligne « Langue » du menu du compte. Au premier passage, le site prend la langue du navigateur si elle est proposée, sinon le français ; le choix est gardé par le navigateur, et sur ton compte si tu es connecté. Tout le site suit la langue : textes, graphiques, messages d'erreur, nombres et dates (voir « Langues »).
 
@@ -415,7 +415,7 @@ La lecture détecte seule la ligne d'en-tête. Les nombres sont lus en valeurs b
 
 ## Connexion avec Google
 
-La connexion est **obligatoire** : le site est réservé aux comptes Google dont l'adresse figure dans `ALLOWED_EMAILS` (`.env`). Sans session, toute page renvoie vers `/newpage`, qui ramène ensuite sur la page demandée (garde du routeur, `frontend/src/router/index.ts`), et l'API répond 401 `login_required`. Chaque compte a son **profil en base** : couleurs des types d'actifs, mode clair / sombre et devise d'affichage, retrouvés sur tous ses appareils.
+La connexion est **obligatoire** : le site est réservé aux comptes Google dont l'adresse figure dans `ALLOWED_EMAILS` (`.env`). Sans session, seules la page de présentation (`/`, données fictives, aucun appel à l'API) et `/newpage` s'ouvrent ; toute autre page renvoie vers `/newpage`, qui ramène ensuite sur la page demandée (garde du routeur, `frontend/src/router/index.ts`), et l'API répond 401 `login_required`. Chaque compte a son **profil en base** : couleurs des types d'actifs, mode clair / sombre et devise d'affichage, retrouvés sur tous ses appareils.
 
 - **Adresses autorisées** : vérifiées au retour de Google (une autre adresse revient sur `/newpage?error=email_not_allowed`, sans qu'aucun compte soit créé) puis à chaque requête (`core/access.py`, permission `SignedIn`, par défaut pour toute l'API). Retirer une adresse de `ALLOWED_EMAILS` (puis recréer le backend) coupe aussitôt l'accès de ce compte : l'API répond 403 `email_not_allowed` et le site revient à `/newpage`.
 - **Routes ouvertes sans session** : `GET /api/auth/me/`, `POST /api/auth/logout/`, `GET /api/auth/google/start/` et `/callback/`. Toute nouvelle route exige un compte sans rien ajouter.
@@ -521,7 +521,7 @@ Puis ouvre `https://<domaine>`, connecte-toi, enregistre ta feuille sur la page 
 Depuis un téléphone **en 4G** (hors du Wi-Fi de la box) :
 
 - `http://<domaine>` redirige vers `https://<domaine>`, avec un cadenas valable ;
-- sans session, toute page mène à `/newpage` ;
+- sans session, la page de présentation s'affiche, et toute autre page (Charts, GoogleSheet…) mène à `/newpage` ;
 - `https://<domaine>/api/data/` répond 401 `login_required` ;
 - connexion avec ton adresse : ça marche ; avec une autre adresse Google : « Cette adresse Google n'est pas autorisée » ;
 - `https://<domaine>/admin/` répond 404 ;
