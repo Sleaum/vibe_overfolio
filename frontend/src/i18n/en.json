@@ -22,7 +22,8 @@
     "theme": "Your light or dark mode choice wasn’t saved: {error}",
     "currency": "The display currency wasn’t saved: {error}",
     "close": "Close",
-    "privacy": "Your Privacy choice wasn’t saved: {error}"
+    "privacy": "Your Privacy choice wasn’t saved: {error}",
+    "language": "Your language wasn’t saved: {error}"
   },
   "language": {
     "label": "Language"
@@ -117,7 +118,8 @@
     "invalid_currency": "Invalid currency.",
     "invalid_values": "Invalid data shape (possible values: {values}).",
     "invalid_model_target": "Invalid target.",
-    "invalid_privacy": "Invalid Privacy choice."
+    "invalid_privacy": "Invalid Privacy choice.",
+    "invalid_language": "Invalid language."
   },
   "data": {
     "unknown": "Not specified",
@@ -945,7 +947,7 @@
     "signIn": "Sign in",
     "menu": "Your account ({email})",
     "signOut": "Sign out",
-    "synced": "Currency, dark mode, Privacy and asset colors are saved to your account, on all your devices.",
+    "synced": "Currency, language, dark mode, Privacy and asset colors are saved to your account, on all your devices.",
     "signInGoogle": "Sign in with Google",
     "menuSignedOut": "Sign in and settings",
     "settings": "Settings",

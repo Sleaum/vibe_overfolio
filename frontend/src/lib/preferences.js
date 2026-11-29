@@ -6,7 +6,7 @@
 /** Nom de chaque préférence → clé dans le navigateur. */
 export const PREFERENCES = {
   theme: 'overfolio-theme', // 'light' | 'dark' ; absente = suivre le système
-  locale: 'overfolio-locale', // code de langue (i18n/index.js) ; absente = langue du navigateur
+  locale: 'overfolio-locale', // code de langue (lib/language.js ; profil aussi pour un compte connecté) ; absente = langue du navigateur
   simulation: 'overfolio.simulation.v1', // réglages de la page Simulation (JSON)
   amounts: 'overfolio-amounts', // 'gross' | 'net' : bouton Brut / Net de Charts (lib/amounts.js)
   currency: 'overfolio-currency', // devise d'affichage de Charts et Simulation (lib/displayCurrency.js) ; absente = euro
