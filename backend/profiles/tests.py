@@ -160,3 +160,24 @@ class ModelTargetTests(TestCase):
         ):
             response = self.put({"model_target": bad})
             self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_model_target"), bad)
+
+
+class PrivacyTests(TestCase):
+    """Bouton Privacy du menu du compte : PUT /api/profile/ {"privacy": true}."""
+
+    url = "/api/profile/"
+
+    def put(self, body):
+        return self.client.put(self.url, json.dumps(body), content_type="application/json")
+
+    def test_privacy_is_saved_without_touching_theme(self):
+        self.assertIs(self.client.get(self.url).json()["privacy"], False)
+        self.put({"theme": "dark"})
+        body = self.put({"privacy": True}).json()
+        self.assertEqual((body["privacy"], body["theme"]), (True, "dark"))
+        self.assertIs(self.put({"privacy": False}).json()["privacy"], False)
+
+    def test_invalid_privacy(self):
+        for value in ("on", 1, None):
+            response = self.put({"privacy": value})
+            self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_privacy"), value)

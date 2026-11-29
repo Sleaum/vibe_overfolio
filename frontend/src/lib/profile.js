@@ -9,6 +9,7 @@ import { displayCurrencySetting, loadCurrencies } from './displayCurrency.js'
 import { modelTargetSetting } from './modelTarget.js'
 import { assetColorsSetting } from './palette.js'
 import { performanceWindows } from './performanceWindows.js'
+import { privacySetting } from './privacy.js'
 import { volatilityWindows } from './volatilityWindows.js'
 import { themeSetting } from '../composables/useTheme.js'
 
@@ -17,6 +18,7 @@ export const SETTINGS = [
   assetColorsSetting, // couleurs des types d'actifs (menu de Charts)
   chartCurrenciesSetting, // devises de « Patrimoine par devise »
   themeSetting, // mode clair / sombre (compte connecté)
+  privacySetting, // bouton Privacy : montants masqués (compte connecté)
   displayCurrencySetting, // devise d'affichage de l'en-tête (compte connecté)
   volatilityWindows, // périodes de Volatility (compte connecté)
   performanceWindows, // périodes de Snapshot (compte connecté)

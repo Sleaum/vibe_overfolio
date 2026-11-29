@@ -1,16 +1,15 @@
 <!--
-  Devise d'affichage des pages Charts et Simulation (en-tête, entre le menu et le bouton PDF ; dans le menu burger
-  sur mobile). Menu natif du navigateur, accessible au clavier et aux lecteurs d'écran : la liste donne le code et le
+  Devise d'affichage des pages Charts et Simulation : une ligne du menu du compte (AccountSettings.vue, variant="row"). Menu natif du navigateur, accessible au clavier et aux lecteurs d'écran : la liste donne le code et le
   nom de chaque devise dans la langue active ; fermé, le menu ne montre que le code (texte posé par-dessus le menu
   rendu transparent). Liste, choix et enregistrement : lib/displayCurrency.js.
 -->
 <template>
   <div
     class="relative inline-flex h-11 items-center"
-    :class="variant === 'mobile' ? 'w-full justify-between rounded-lg px-3 hover:bg-wash' : ''"
+    :class="variant === 'row' ? 'w-full justify-between rounded-lg px-3 hover:bg-wash' : ''"
     :title="t('displayCurrency.title')"
   >
-    <span v-if="variant === 'mobile'" class="text-base font-medium text-ink-2" aria-hidden="true">{{ t('displayCurrency.label') }}</span>
+    <span v-if="variant === 'row'" class="text-sm font-medium text-ink-2" aria-hidden="true">{{ t('displayCurrency.label') }}</span>
     <!-- Ce qui se voit : icône pièces et code ; le menu transparent est posé dessus et reçoit le clic et le clavier -->
     <span
       class="pointer-events-none inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[0.9375rem] font-medium tabular-nums text-ink-2 transition-colors has-[+select:hover]:bg-wash"
@@ -45,7 +44,7 @@ import { intlLocale } from '../../i18n/index.js'
 import { currencyList, displayCurrency, setDisplayCurrency } from '../../lib/displayCurrency.js'
 
 defineProps({
-  variant: { type: String, default: 'header' }, // 'header' (en-tête) ou 'mobile' (menu burger)
+  variant: { type: String, default: 'row' }, // 'row' : ligne de menu, avec son libellé ; 'compact' : le code seul
 })
 
 const { t, locale } = useI18n()

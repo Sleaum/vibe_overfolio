@@ -12,20 +12,17 @@
     "mainMobile": "Main navigation (mobile)",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "pdf": "PDF",
     "pdfTitle": "The whole site as a PDF",
     "portfolioDate": "Date of your positions (portfolio table)"
   },
   "theme": {
-    "toDark": "Switch to dark mode",
-    "toLight": "Switch to light mode",
-    "dark": "Dark mode",
-    "light": "Light mode"
+    "dark": "Dark mode"
   },
   "settingErrors": {
     "theme": "Your light or dark mode choice wasn’t saved: {error}",
     "currency": "The display currency wasn’t saved: {error}",
-    "close": "Close"
+    "close": "Close",
+    "privacy": "Your Privacy choice wasn’t saved: {error}"
   },
   "language": {
     "label": "Language"
@@ -126,7 +123,8 @@
     "fx_invalid": "The ECB rates file is unreadable: currencies use the latest known rates.",
     "invalid_currency": "Invalid currency.",
     "invalid_values": "Invalid data shape (possible values: {values}).",
-    "invalid_model_target": "Invalid target."
+    "invalid_model_target": "Invalid target.",
+    "invalid_privacy": "Invalid Privacy choice."
   },
   "data": {
     "unknown": "Not specified",
@@ -260,7 +258,7 @@
       "goalCount": "{count} goal (row without Asset or Instrument). | {count} goals (rows without Asset or Instrument).",
       "title": "Wealth and trend",
       "summary": "Your wealth in {currency} at each record, with the trend line.",
-      "source": "history table, Date column and the amount column of the currency chosen in the header (EUR by default, otherwise Assets Master Currency), added up by date. Rows without Asset or Instrument are goals.",
+      "source": "history table, Date column and the amount column of the currency chosen in the account menu (EUR by default, otherwise Assets Master Currency), added up by date. Rows without Asset or Instrument are goals.",
       "explain": [
         "Each bar is the total of your wealth in {currency} (gross or net, depending on the menu button) on a record date. The line is the average trend of all records: it shows your past growth rate.",
         "The orange diamonds are your goals: in the history table, they are the rows that have only a date and an amount (no asset type, no instrument). The trend is extended as a dotted line to the last goal: if it passes above a diamond, your current pace is enough to reach it.",
@@ -999,7 +997,11 @@
     "signIn": "Sign in",
     "menu": "Your account ({email})",
     "signOut": "Sign out",
-    "synced": "Your colours and display mode are saved to your account."
+    "synced": "Currency, dark mode, Privacy and asset colors are saved to your account, on all your devices.",
+    "signInGoogle": "Sign in with Google",
+    "menuSignedOut": "Sign in and settings",
+    "settings": "Settings",
+    "keptHere": "Settings kept by this browser. Sign in to find them on all your devices."
   },
   "syncTabs": {
     "label": "Tabs to sync",
@@ -1451,7 +1453,7 @@
     "footer": "The figures come from the history and inout tabs of your sheet. To update them, use the Refresh all button on the {sheet} page."
   },
   "privacy": {
-    "hide": "Hide amounts (Privacy)",
-    "show": "Show amounts"
+    "label": "Hide amounts",
+    "help": "Privacy: replaces every amount with •••••; percentages stay visible."
   }
 }

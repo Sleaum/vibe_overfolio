@@ -1,5 +1,5 @@
 <!--
-  En bas à gauche de l'écran : un réglage de l'en-tête (mode clair / sombre, devise d'affichage) que le serveur a
+  En bas à gauche de l'écran : un réglage du menu du compte (mode clair / sombre, devise d'affichage, Privacy) que le serveur a
   refusé d'enregistrer sur le profil. Le choix est déjà revenu à la valeur enregistrée (lib/profileSetting.js) ; ce
   message dit pourquoi. Il disparaît au prochain choix réussi du même réglage, ou avec le bouton Fermer.
   En bas à droite : la progression de l'export PDF (PdfProgress.vue).
@@ -31,12 +31,14 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { themeSetting } from '../composables/useTheme.js'
 import { displayCurrencySetting } from '../lib/displayCurrency.js'
+import { privacySetting } from '../lib/privacy.js'
 
 const { t } = useI18n()
 
 const SETTINGS = [
   { key: 'theme', setting: themeSetting },
   { key: 'currency', setting: displayCurrencySetting },
+  { key: 'privacy', setting: privacySetting },
 ]
 
 // Messages fermés : un nouveau message (autre texte) s'affiche de nouveau
