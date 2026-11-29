@@ -124,29 +124,39 @@ export function samplePositions() {
   }
 }
 
-/** Table `budget` : d'où vient l'argent du mois et où il va (colonnes Source, Destination, Value). */
+/**
+ * Table `budget` : d'où vient l'argent du mois et où il va, sur trois niveaux (revenus → budget → postes → détail).
+ * Structure d'un vrai budget de famille, montants arrondis (colonnes Source, Destination, Value).
+ */
 export function sampleBudget() {
-  const [salary, other, budget, housing, living, leisure, saving, etf, savings] = [
-    t('home.sample.salary'),
-    t('home.sample.otherIncome'),
-    t('home.sample.budget'),
-    t('home.sample.housing'),
-    t('home.sample.living'),
-    t('home.sample.leisure'),
-    t('home.sample.saving'),
-    t('home.sample.etf'),
-    t('home.sample.savings'),
-  ]
+  const n = (key) => t(`home.sample.budgetFlow.${key}`)
   const rows = [
-    [salary, budget, 3_400],
-    [other, budget, 350],
-    [budget, housing, 1_150],
-    [budget, living, 850],
-    [budget, leisure, 580],
-    [budget, saving, 1_170],
-    [saving, etf, 900],
-    [saving, savings, 270],
-  ].map(([Source, Destination, Value]) => ({ Source, Destination, Value: Number(Value) }))
+    ['salary1', 'budget', 3_500],
+    ['salary2', 'budget', 1_300],
+    ['familyAllowance', 'budget', 140],
+    ['mealVouchers', 'budget', 70],
+    ['budget', 'saving', 1_900],
+    ['budget', 'housing', 1_070],
+    ['budget', 'food', 1_300],
+    ['budget', 'children', 320],
+    ['budget', 'transport', 420],
+    ['saving', 'investing', 1_720],
+    ['saving', 'holidays', 180],
+    ['housing', 'mortgage', 670],
+    ['housing', 'propertyTax', 180],
+    ['housing', 'heating', 90],
+    ['housing', 'electricity', 70],
+    ['housing', 'internet', 30],
+    ['housing', 'homeInsurance', 30],
+    ['food', 'groceries', 1_080],
+    ['food', 'lunch', 130],
+    ['food', 'cash', 90],
+    ['children', 'nursery', 180],
+    ['children', 'afterSchool', 140],
+    ['transport', 'carLoan', 180],
+    ['transport', 'fuel', 180],
+    ['transport', 'carInsurance', 60],
+  ].map(([source, target, value]) => ({ Source: n(source), Destination: n(target), Value: value }))
   return { name: 'budget', columns: ['Source', 'Destination', 'Value'], rows, synced_at: null }
 }
 
