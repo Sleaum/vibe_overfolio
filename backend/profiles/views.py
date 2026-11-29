@@ -24,6 +24,7 @@ def _serialize(profile):
         "performance_days": profile.performance_days or [],
         "model_target": profile.model_target or {},
         "privacy": profile.privacy,
+        "language": profile.language or "",
         "updated_at": profile.updated_at.isoformat() if profile.updated_at else None,
     }
 
@@ -45,6 +46,8 @@ def _clean_asset_colors(value):
 
 
 THEMES = {"", "light", "dark"}
+# Langues du site (frontend/src/i18n/index.js) ; "" = langue du navigateur
+LANGUAGES = {"", "fr", "en", "th"}
 # Périodes : (champ, plus grande valeur, nombre au plus, code d'erreur)
 WINDOWS = {
     "volatility_months": (240, 12, "invalid_volatility_months"),  # Volatility, en mois (20 ans)
@@ -130,14 +133,15 @@ def profile_detail(request):
       {"volatility_months": [1, 3, 6]}    périodes de Volatility, en mois ([] = 1, 3 et 12) ;
       {"performance_days": [30, 90]}      périodes de « Variation des prix par sous-type » (Snapshot), en jours ;
       {"model_target": {…}}               cible de Models > Target (voir _clean_target ; {} = effacée) ;
-      {"privacy": true}                   montants masqués (bouton Privacy du menu du compte).
+      {"privacy": true}                   montants masqués (bouton Privacy du menu du compte) ;
+      {"language": "en"}                  langue du site ("fr", "en", "th", ou "" pour celle du navigateur).
     Avec une session ouverte, le jeton CSRF est exigé (en-tête X-CSRFToken).
     """
     profile = current_profile(request)
     if request.method == "PUT":
         body = request.data if isinstance(request.data, dict) else {}
         fields = []
-        if "theme" in body or not body.keys() & {"asset_colors", "chart_currencies", "display_currency", "model_target", "privacy", *WINDOWS}:
+        if "theme" in body or not body.keys() & {"asset_colors", "chart_currencies", "display_currency", "model_target", "privacy", "language", *WINDOWS}:
             theme = body.get("theme")
             if theme not in THEMES:
                 return error_response("Mode d'affichage non valable", "invalid_theme", 400)
@@ -180,5 +184,10 @@ def profile_detail(request):
                 return error_response("Choix Privacy non valable", "invalid_privacy", 400)
             profile.privacy = body["privacy"]
             fields.append("privacy")
+        if "language" in body:
+            if body.get("language") not in LANGUAGES:
+                return error_response("Langue non valable", "invalid_language", 400)
+            profile.language = body["language"]
+            fields.append("language")
         profile.save(update_fields=[*fields, "updated_at"])
     return JsonResponse(_serialize(profile))

@@ -38,6 +38,9 @@ class Profile(models.Model):
     # Bouton Privacy (montants masqués), dans le menu du compte : gardé ici pour un compte connecté ; un visiteur le
     # garde dans son navigateur (lib/preferences.js)
     privacy = models.BooleanField(default=False)
+    # Langue du site (fr, en, th), dans le menu du compte ; vide = langue du navigateur. Gardée ici pour un compte
+    # connecté ; un visiteur la garde dans son navigateur (lib/preferences.js)
+    language = models.CharField(max_length=5, blank=True, default="")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

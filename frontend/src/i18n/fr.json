@@ -22,7 +22,8 @@
     "theme": "Ton choix de mode clair ou sombre n’a pas été enregistré : {error}",
     "currency": "La devise d’affichage n’a pas été enregistrée : {error}",
     "close": "Fermer",
-    "privacy": "Ton choix Privacy n’a pas été enregistré : {error}"
+    "privacy": "Ton choix Privacy n’a pas été enregistré : {error}",
+    "language": "Ta langue n’a pas été enregistrée : {error}"
   },
   "language": {
     "label": "Langue"
@@ -124,7 +125,8 @@
     "invalid_currency": "Devise non valable.",
     "invalid_values": "Forme des données non valable (valeurs possibles : {values}).",
     "invalid_model_target": "Cible non valable.",
-    "invalid_privacy": "Choix Privacy non valable."
+    "invalid_privacy": "Choix Privacy non valable.",
+    "invalid_language": "Langue non valable."
   },
   "data": {
     "unknown": "Non renseigné",
@@ -997,7 +999,7 @@
     "signIn": "Connexion",
     "menu": "Ton compte ({email})",
     "signOut": "Se déconnecter",
-    "synced": "Devise, mode sombre, Privacy et couleurs des actifs sont enregistrés sur ton compte, sur tous tes appareils.",
+    "synced": "Devise, langue, mode sombre, Privacy et couleurs des actifs sont enregistrés sur ton compte, sur tous tes appareils.",
     "signInGoogle": "Se connecter avec Google",
     "menuSignedOut": "Connexion et réglages",
     "settings": "Réglages",

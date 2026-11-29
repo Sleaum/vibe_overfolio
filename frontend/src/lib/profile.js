@@ -6,6 +6,7 @@ import { getProfile } from './api.js'
 import { loadSession, session, takeFirstLogin } from './auth.js'
 import { chartCurrenciesSetting } from './currencies.js'
 import { displayCurrencySetting, loadCurrencies } from './displayCurrency.js'
+import { languageSetting } from './language.js'
 import { modelTargetSetting } from './modelTarget.js'
 import { assetColorsSetting } from './palette.js'
 import { performanceWindows } from './performanceWindows.js'
@@ -19,7 +20,8 @@ export const SETTINGS = [
   chartCurrenciesSetting, // devises de « Patrimoine par devise »
   themeSetting, // mode clair / sombre (compte connecté)
   privacySetting, // bouton Privacy : montants masqués (compte connecté)
-  displayCurrencySetting, // devise d'affichage de l'en-tête (compte connecté)
+  displayCurrencySetting, // devise d'affichage du menu du compte (compte connecté)
+  languageSetting, // langue du site (compte connecté)
   volatilityWindows, // périodes de Volatility (compte connecté)
   performanceWindows, // périodes de Snapshot (compte connecté)
   modelTargetSetting, // cible de Models > Target
