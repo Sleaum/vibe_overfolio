@@ -1,0 +1,64 @@
+# HTTPS : Caddy devant nginx, certificat Let's Encrypt automatique (voir README, « HTTPS »).
+# À ajouter aux autres fichiers, par exemple dans le .env :
+#
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.https.yml
+#   DOMAIN=overfolio-toi.duckdns.org
+#
+# Seul Caddy reçoit les ports 80 et 443 ; nginx n'est plus joignable que par lui.
+# Avec DuckDNS : COMPOSE_PROFILES=duckdns, DUCKDNS_SUBDOMAIN et DUCKDNS_TOKEN dans le .env.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN manque dans le .env (ex. overfolio-toi.duckdns.org)}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # certificats et clés : à garder
+      - caddy_config:/config
+    depends_on:
+      - nginx
+
+  nginx:
+    ports: !reset []
+    volumes:
+      - ./nginx/behind-caddy.conf:/etc/nginx/conf.d/00-behind-caddy.conf:ro
+
+  backend:
+    # Réglages qui découlent du domaine : rien à recopier dans le .env
+    environment:
+      ALLOWED_HOSTS: ${DOMAIN}
+      CSRF_TRUSTED_ORIGINS: https://${DOMAIN}
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN}
+      GOOGLE_OAUTH_REDIRECT_URI: https://${DOMAIN}/api/auth/google/callback/
+      COOKIE_SECURE: "True"
+
+  # Met à jour l'adresse IP du domaine DuckDNS toutes les 5 minutes (box à IP changeante).
+  # Activé par COMPOSE_PROFILES=duckdns. N'écrit que OK ou KO, jamais le jeton.
+  duckdns:
+    image: curlimages/curl:8.11.1
+    container_name: duckdns
+    restart: unless-stopped
+    profiles: ["duckdns"]
+    environment:
+      DUCKDNS_SUBDOMAIN: ${DUCKDNS_SUBDOMAIN:-}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:-}
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          result=$$(curl -fsS --max-time 30 "https://www.duckdns.org/update?domains=$${DUCKDNS_SUBDOMAIN}&token=$${DUCKDNS_TOKEN}&ip=" || echo erreur)
+          echo "$$(date -Iseconds) DuckDNS $${DUCKDNS_SUBDOMAIN} : $$result"
+          sleep 300
+        done
+
+volumes:
+  caddy_data:
+  caddy_config:
