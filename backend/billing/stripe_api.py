@@ -49,6 +49,22 @@ def list_subscriptions(customer_id: str) -> list[dict]:
     return list(page.get("data") or [])
 
 
+def retrieve_price(price_id: str) -> dict:
+    return _call(_client().v1.prices.retrieve, price_id)
+
+
+def list_webhook_endpoints() -> list[dict]:
+    page = _call(_client().v1.webhook_endpoints.list, params={"limit": 100})
+    return list(page.get("data") or [])
+
+
+def default_portal_configuration() -> dict | None:
+    """Réglages du portail client enregistrés dans le tableau de bord (None s'il n'a jamais été enregistré)."""
+    page = _call(_client().v1.billing_portal.configurations.list, params={"is_default": True, "limit": 1})
+    data = page.get("data") or []
+    return data[0] if data else None
+
+
 def delete_customer(customer_id: str) -> dict:
     """Supprime le client chez Stripe : ses abonnements en cours sont résiliés aussitôt."""
     return _call(_client().v1.customers.delete, customer_id)
