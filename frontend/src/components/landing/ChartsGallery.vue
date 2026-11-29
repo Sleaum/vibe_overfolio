@@ -147,7 +147,13 @@ const cards = computed(() => {
       title: t('home.gallery.volatilityTitle'),
       model: { ...safely(() => volatility.build(history)), cardHeight: 400 },
     },
-    { key: 'budget', menu: MENU_NAMES.budget, to: '/charts/budget', title: budgetFlow.title, model: safely(() => budgetFlow.build(inDisplayCurrency(sampleBudget(), rate))) },
+    {
+      key: 'budget',
+      menu: MENU_NAMES.budget,
+      to: '/charts/budget',
+      title: budgetFlow.title,
+      model: { ...safely(() => budgetFlow.build(inDisplayCurrency(sampleBudget(), rate))), cardHeight: 520 }, // quatre niveaux, 26 postes
+    },
     {
       key: 'monteCarlo',
       menu: MENU_NAMES.monteCarlo,

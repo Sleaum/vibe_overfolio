@@ -85,20 +85,34 @@
               </table>
             </div>
 
-            <!-- 4. Les menus : Charts, Simulation, Models -->
-            <div v-else class="space-y-4 p-5">
-              <div v-for="section in SECTIONS" :key="section.name">
-                <p class="text-sm font-semibold text-ink">{{ section.name }}</p>
-                <p class="mt-2 flex flex-wrap gap-2">
-                  <span
+            <!-- 4. Les menus de gauche de Charts, Simulation et Models, comme trois pages posées l'une sur l'autre -->
+            <div v-else class="relative min-h-[22rem] flex-1 overflow-hidden bg-wash">
+              <div
+                v-for="(section, s) in SECTIONS"
+                :key="section.name"
+                class="absolute w-[10.5rem] rounded-lg border border-line bg-paper p-3 shadow-lift sm:w-48"
+                :class="STACK[s]"
+              >
+                <p
+                  v-if="section.toggle"
+                  class="mb-3 flex rounded-lg border border-line-strong p-0.5 text-xs font-semibold text-ink-2"
+                >
+                  <span class="flex-1 rounded-md bg-accent px-2 py-1 text-center text-on-accent">{{ t('amounts.mode.gross') }}</span>
+                  <span class="flex-1 px-2 py-1 text-center">{{ t('amounts.mode.net') }}</span>
+                </p>
+                <p class="px-2 text-[0.65rem] font-semibold uppercase tracking-wide text-ink-3">{{ section.name }}</p>
+                <ul class="mt-2 space-y-0.5">
+                  <li
                     v-for="(item, i) in section.items"
                     :key="item"
-                    class="rounded-full border px-2.5 py-0.5 text-xs"
-                    :class="i === 0 ? 'border-accent bg-accent-wash font-semibold text-accent' : 'border-line text-ink-2'"
+                    class="flex items-center gap-2 rounded-md px-2 py-1 text-xs"
+                    :class="i === 0 ? 'bg-wash font-semibold text-ink' : 'text-ink-2'"
                   >
-                    {{ item }}
-                  </span>
-                </p>
+                    <span class="h-3.5 w-0.5 rounded-full" :class="i === 0 ? 'bg-accent' : 'bg-transparent'"></span>
+                    <span class="flex-1">{{ item }}</span>
+                    <span v-if="section.soon && i > 0" class="rounded border border-line px-1 text-[0.6rem] text-ink-3">{{ t('simulationLayout.soon') }}</span>
+                  </li>
+                </ul>
               </div>
             </div>
           </div>
@@ -120,7 +134,7 @@ const { t, locale } = useI18n()
 // Textes : rubrique home.procedure de i18n/*.json
 const STEPS = ['login', 'connect', 'sync', 'explore']
 
-// Adresse affichée dans la barre de chaque aperçu
+// Adresse affichée dans la barre de chaque aperçu (étape 4 : les trois menus de gauche, superposés)
 const PAGES = {
   login: '/newpage',
   connect: `/googlesheet · ${MENU_NAMES.sheet}`,
@@ -128,16 +142,21 @@ const PAGES = {
   explore: `${MENU_NAMES.charts} · ${MENU_NAMES.simulation} · ${MENU_NAMES.models}`,
 }
 
+// Position de chaque menu : décalé vers la droite et vers le bas, le suivant posé sur le précédent
+const STACK = ['left-3 top-4 z-[1] sm:left-4', 'left-[6.5rem] top-10 z-[2] sm:left-[10.5rem]', 'left-[12.5rem] top-16 z-[3] sm:left-[20.5rem]']
+
 const SECTIONS = [
   {
     name: MENU_NAMES.charts,
+    toggle: true, // bouton Brut / Net en haut du menu
     items: ['flow', 'snapshot', 'performance', 'envelopes', 'strategy', 'volatility', 'budget'].map((key) => MENU_NAMES[key]),
   },
   {
     name: MENU_NAMES.simulation,
+    soon: true, // méthodes à venir
     items: ['monteCarlo', 'backtest', 'stress', 'scenarios', 'parametric', 'bootstrap', 'regimes', 'macro'].map((key) => MENU_NAMES[key]),
   },
-  { name: MENU_NAMES.models, items: [MENU_NAMES.target, MENU_NAMES.classic] },
+  { name: MENU_NAMES.models, toggle: true, items: [MENU_NAMES.target, MENU_NAMES.classic] },
 ]
 
 const rows = computed(() => {
