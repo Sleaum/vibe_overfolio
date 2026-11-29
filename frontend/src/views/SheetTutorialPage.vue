@@ -1,7 +1,7 @@
 <!--
   Page « Tutorial » de la rubrique GoogleSheet (/googlesheet/tutorial) : comment créer et remplir la feuille, puis la
   brancher. Cinq étapes : copier la feuille modèle (bouton « Copier le modèle », lien SHEET_TEMPLATE_URL du serveur
-  reçu par /api/auth/me/ ; sans modèle, créer une feuille vierge), remplir les onglets (un bloc par onglet : à quoi il sert, colonnes
+  reçu par /api/auth/me/, ouvert sur le compte Google connecté à Overfolio ; sans modèle, créer une feuille vierge), remplir les onglets (un bloc par onglet : à quoi il sert, colonnes
   indispensables et facultatives, exemple de lignes, explication des colonnes), règles d'écriture, brancher la feuille
   (lien vers Connection), chaque mois. Onglets, colonnes et exemples : lib/sheetTutorial.js. Aucun appel à l'API.
 -->
@@ -27,7 +27,7 @@
       <h2 class="text-h3 text-ink">1. {{ stepTitle('create') }}</h2>
       <template v-if="copyUrl">
         <ol class="mt-4 list-decimal space-y-2 pl-5 text-ink-2">
-          <li v-for="(line, index) in tList('sheetTutorial.steps.create.copyItems')" :key="index">{{ line }}</li>
+          <li v-for="(line, index) in tList('sheetTutorial.steps.create.copyItems', { email: accountEmail })" :key="index">{{ line }}</li>
         </ol>
         <AppButton class="mt-6" :href="copyUrl" target="_blank" rel="noopener noreferrer" data-testid="tutorial-copy-template">
           {{ t('sheetTutorial.steps.create.copyButton') }}
@@ -171,7 +171,8 @@ const SHEET_PATH = '/googlesheet'
 const STEPS = ['create', 'tabs', 'rules', 'connect', 'monthly']
 
 // Feuille modèle à copier (onglets, colonnes, exemples et listes déroulantes déjà en place), si le serveur en propose une
-const copyUrl = computed(() => templateCopyUrl(session.sheetTemplate))
+const copyUrl = computed(() => templateCopyUrl(session.sheetTemplate, session.user?.email ?? ''))
+const accountEmail = computed(() => session.user?.email ?? '')
 
 /** Titre d'une étape ; la première dépend du modèle : le copier, ou créer une feuille vierge. */
 const stepTitle = (step) =>
