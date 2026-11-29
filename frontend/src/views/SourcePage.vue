@@ -203,7 +203,8 @@
                       class="whitespace-nowrap border-b border-line px-4 py-2.5 text-ink"
                       :class="numericColumns.has(column) ? 'text-right tabular-nums' : 'text-left'"
                     >
-                      {{ formatCell(row[column], column) }}
+                      <!-- Bouton Privacy : les nombres de la feuille sont floutés -->
+                      <span :class="{ 'select-none blur-sm': privacyMode && numericColumns.has(column) }">{{ formatCell(row[column], column) }}</span>
                     </td>
                   </tr>
                 </tbody>
@@ -247,6 +248,7 @@ import ConversionNote from '../components/ConversionNote.vue'
 import { apiMessage, listTables, syncAll } from '../lib/api.js'
 import { loadPortfolioDate } from '../lib/portfolioDate.js'
 import { formatCell, formatDateTime, formatNumber } from '../lib/format.js'
+import { privacyMode } from '../lib/privacy.js'
 
 const { t } = useI18n()
 // « 1 234 lignes » dans la langue active
