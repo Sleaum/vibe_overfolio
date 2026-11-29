@@ -1,4 +1,4 @@
-// Bouton PDF de l'en-tête : tout le site en un seul PDF, une page web = une page PDF, à sa taille réelle.
+// Bouton PDF du menu du compte (en haut à droite) : tout le site en un seul PDF, une page web = une page PDF, à sa taille réelle.
 //
 // Le site parcourt lui-même chaque page (SITE_PAGES), attend qu'elle soit chargée, la photographie en entier telle
 // qu'elle s'affiche (html2canvas : mise en page, couleurs et mode sombre gardés, largeur de la fenêtre), puis l'ajoute
@@ -29,7 +29,7 @@ export function sitePages() {
   ]
 }
 
-/** État de l'export, lu par le bouton de l'en-tête et le bandeau de progression. */
+/** État de l'export, lu par le bouton PDF et le bandeau de progression. */
 export const pdfExport = reactive({ running: false, done: 0, total: 0, page: '', error: '', cancelled: false })
 
 const TIMEOUT = 25_000 // une page qui ne finit pas de charger est photographiée quand même

@@ -12,20 +12,17 @@
     "mainMobile": "Navigation principale (mobile)",
     "openMenu": "Ouvrir le menu",
     "closeMenu": "Fermer le menu",
-    "pdf": "PDF",
     "pdfTitle": "Tout le site en PDF",
     "portfolioDate": "Date de tes positions (table portfolio)"
   },
   "theme": {
-    "toDark": "Passer en mode sombre",
-    "toLight": "Passer en mode clair",
-    "dark": "Mode sombre",
-    "light": "Mode clair"
+    "dark": "Mode sombre"
   },
   "settingErrors": {
     "theme": "Ton choix de mode clair ou sombre n’a pas été enregistré : {error}",
     "currency": "La devise d’affichage n’a pas été enregistrée : {error}",
-    "close": "Fermer"
+    "close": "Fermer",
+    "privacy": "Ton choix Privacy n’a pas été enregistré : {error}"
   },
   "language": {
     "label": "Langue"
@@ -126,7 +123,8 @@
     "fx_invalid": "Le fichier de taux de la BCE est illisible : les devises sont calculées avec les derniers taux connus.",
     "invalid_currency": "Devise non valable.",
     "invalid_values": "Forme des données non valable (valeurs possibles : {values}).",
-    "invalid_model_target": "Cible non valable."
+    "invalid_model_target": "Cible non valable.",
+    "invalid_privacy": "Choix Privacy non valable."
   },
   "data": {
     "unknown": "Non renseigné",
@@ -260,7 +258,7 @@
       "goalCount": "{count} objectif (ligne sans Asset ni Instrument). | {count} objectifs (lignes sans Asset ni Instrument).",
       "title": "Patrimoine et tendance",
       "summary": "Ton patrimoine en {currency} à chaque relevé, avec la droite de tendance.",
-      "source": "Table history, colonne Date et colonne de montants de la devise choisie dans l’en-tête (EUR par défaut, sinon Assets Master Currency), additionnées par date. Les lignes sans Asset ni Instrument sont des objectifs.",
+      "source": "Table history, colonne Date et colonne de montants de la devise choisie dans le menu du compte (EUR par défaut, sinon Assets Master Currency), additionnées par date. Les lignes sans Asset ni Instrument sont des objectifs.",
       "explain": [
         "Chaque barre est le total de ton patrimoine en {currency} (brut ou net, selon le bouton du menu) à la date d’un relevé. La droite est la tendance moyenne de tous les relevés : elle montre le rythme de croissance passé.",
         "Les losanges orange sont tes objectifs : dans la table history, ce sont les lignes qui n’ont qu’une date et un montant (ni type d’actif, ni instrument). La tendance est prolongée en pointillés jusqu’au dernier objectif : si elle passe au-dessus d’un losange, ton rythme actuel suffit pour l’atteindre.",
@@ -999,7 +997,11 @@
     "signIn": "Connexion",
     "menu": "Ton compte ({email})",
     "signOut": "Se déconnecter",
-    "synced": "Tes couleurs et ton mode d’affichage sont enregistrés sur ton compte."
+    "synced": "Devise, mode sombre, Privacy et couleurs des actifs sont enregistrés sur ton compte, sur tous tes appareils.",
+    "signInGoogle": "Se connecter avec Google",
+    "menuSignedOut": "Connexion et réglages",
+    "settings": "Réglages",
+    "keptHere": "Réglages gardés par ce navigateur. Connecte-toi pour les retrouver sur tous tes appareils."
   },
   "syncTabs": {
     "label": "Onglets à synchroniser",
@@ -1451,7 +1453,7 @@
     "footer": "Les chiffres viennent des onglets history et inout de ta feuille. Pour les mettre à jour, utilise le bouton Tout actualiser de la page {sheet}."
   },
   "privacy": {
-    "hide": "Masquer les montants (Privacy)",
-    "show": "Afficher les montants"
+    "label": "Masquer les montants",
+    "help": "Privacy : remplace tous les montants par ••••• ; les pourcentages restent visibles."
   }
 }

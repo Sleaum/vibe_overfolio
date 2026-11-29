@@ -35,3 +35,16 @@ describe('bouton Privacy', () => {
     expect(formatAmount(1234)).toMatch(/1\s?234/)
   })
 })
+
+describe('bouton Privacy et compte connecté', () => {
+  it('suit le profil du compte connecté, et ignore celui du site pour un visiteur', async () => {
+    const { privacySetting } = await import('../src/lib/privacy.js')
+    await privacySetting.applyProfile({ privacy: true }, { authenticated: true })
+    expect(privacyMode.value).toBe(true)
+    await privacySetting.applyProfile({ privacy: false }, { authenticated: true })
+    expect(privacyMode.value).toBe(false)
+    setPrivacy(true)
+    await privacySetting.applyProfile({ privacy: false }, { authenticated: false })
+    expect(privacyMode.value).toBe(true) // visiteur : le navigateur décide
+  })
+})

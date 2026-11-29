@@ -1,13 +1,12 @@
 <!--
   En-tête fixe : à gauche, logo-texte (vers la page de présentation) et date des positions de la table portfolio
-  (lib/portfolioDate.js) ; menu à droite.
-  À droite du menu : devise d'affichage de Charts et Simulation (CurrencySelect.vue, lib/displayCurrency.js), bouton
-  PDF (tout le site en un PDF, lib/pdfExport.js), langue, œil Privacy (montants masqués, PrivacyToggle.vue,
-  lib/privacy.js), bouton soleil/lune du mode sombre, puis, tout à droite, compte (connexion avec Google, AccountMenu.vue).
+  (lib/portfolioDate.js) ; menu à droite, puis, tout à droite, le bouton du compte (AccountMenu.vue) : « Connexion »
+  ou la photo du compte. Il ouvre le menu des réglages : devise, langue, mode sombre, Privacy, PDF de tout le site
+  (AccountSettings.vue), et Se connecter / Se déconnecter.
   Mobile : bouton burger accessible (clavier, aria-expanded, libellé qui change, Échap, fermeture au clic extérieur).
   Le menu de l'ordinateur (GoogleSheet, Charts, Simulation, Models) n'apparaît qu'à partir de 1024 px ; en dessous, il est
-  dans le menu burger, avec la devise. Sous 640 px, le compte passe aussi dans le menu burger. Les boutons PDF et Connexion
-  ne gardent que leur icône sous 640 px et entre 1024 et 1280 px (place du menu) ; la date des positions est cachée sous 400 px.
+  dans le menu burger. Sous 640 px, le compte et ses réglages passent aussi dans le menu burger. Le bouton Connexion ne
+  garde que son icône entre 1024 et 1280 px (place du menu) ; la date des positions est cachée sous 400 px.
 -->
 <template>
   <header
@@ -51,27 +50,7 @@
       </nav>
 
       <div class="flex items-center gap-1 lg:ml-2">
-        <!-- Devise d'affichage (à la suite du menu Models), PDF de tout le site (une page web = une page PDF),
-             puis langue, Privacy (montants masqués), mode clair / sombre et, tout à droite, compte -->
-        <CurrencySelect class="hidden lg:inline-flex" />
-        <button
-          type="button"
-          class="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-ink-2 hover:bg-wash hover:text-ink disabled:opacity-50"
-          :title="t('nav.pdfTitle')"
-          :aria-label="t('nav.pdfTitle')"
-          :disabled="pdfExport.running"
-          :aria-busy="pdfExport.running"
-          @click="startPdf"
-        >
-          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-            <path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3" />
-          </svg>
-          <span class="hidden sm:inline lg:hidden xl:inline">{{ t('nav.pdf') }}</span>
-        </button>
-        <LanguageSelect />
-        <PrivacyToggle />
-        <ThemeToggle />
+        <!-- Compte et réglages (devise, langue, mode sombre, Privacy, PDF), tout à droite -->
         <AccountMenu class="hidden sm:block" />
 
         <!-- Bouton burger (mobile) -->
@@ -112,13 +91,9 @@
             {{ link.label }}
           </router-link>
         </li>
-        <!-- Devise d'affichage : dans l'en-tête à partir de 1024 px, ici en dessous -->
-        <li>
-          <CurrencySelect variant="mobile" />
-        </li>
-        <!-- Compte : dans l'en-tête à partir de 640 px, ici en dessous -->
+        <!-- Compte et réglages : dans l'en-tête à partir de 640 px, ici en dessous -->
         <li class="sm:hidden">
-          <AccountMenu variant="mobile" />
+          <AccountMenu variant="mobile" @done="close()" />
         </li>
       </ul>
     </nav>
@@ -127,15 +102,10 @@
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { MENU_NAMES } from '../i18n/menu.js'
 import AccountMenu from './AccountMenu.vue'
-import LanguageSelect from './ui/LanguageSelect.vue'
-import CurrencySelect from './ui/CurrencySelect.vue'
-import PrivacyToggle from './ui/PrivacyToggle.vue'
-import ThemeToggle from './ui/ThemeToggle.vue'
-import { exportSite, pdfExport } from '../lib/pdfExport.js'
 import { formatDateShort } from '../lib/format.js'
 import { loadPortfolioDate, portfolioDate } from '../lib/portfolioDate.js'
 
@@ -162,13 +132,7 @@ const linkClasses =
   'after:absolute after:inset-x-3 after:-bottom-[11px] after:h-0.5 after:rounded-full after:bg-transparent'
 
 const route = useRoute()
-const router = useRouter()
 
-// Bouton PDF : ferme le menu mobile (il serait photographié), puis parcourt tout le site
-function startPdf() {
-  open.value = false
-  exportSite(router)
-}
 const open = ref(false)
 const root = ref(null)
 const burger = ref(null)

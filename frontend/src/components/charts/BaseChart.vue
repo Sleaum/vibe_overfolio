@@ -46,7 +46,7 @@ const props = defineProps({
 })
 
 const reducedMotion = useReducedMotion()
-// Pendant l'export PDF (bouton PDF de l'en-tête) : pas d'animation, le graphique est complet dès qu'il est dessiné
+// Pendant l'export PDF (bouton PDF du menu du compte) : pas d'animation, le graphique est complet dès qu'il est dessiné
 
 const { isDark } = useTheme()
 

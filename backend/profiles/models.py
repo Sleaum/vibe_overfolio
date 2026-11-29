@@ -35,6 +35,9 @@ class Profile(models.Model):
     # Cible de la page Models > Target : {"year": 2040, "basis": "types" ou "classes", "types": {type: %},
     # "classes": {classe: %}, "monthly": versement mensuel ou null} ; vide = rien de réglé
     model_target = models.JSONField(default=dict, blank=True)
+    # Bouton Privacy (montants masqués), dans le menu du compte : gardé ici pour un compte connecté ; un visiteur le
+    # garde dans son navigateur (lib/preferences.js)
+    privacy = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

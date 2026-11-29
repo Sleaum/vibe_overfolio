@@ -1,4 +1,4 @@
-// Devise d'affichage des pages Charts et Simulation (menu de l'en-tête, CurrencySelect.vue).
+// Devise d'affichage des pages Charts et Simulation (menu du compte en haut à droite, CurrencySelect.vue).
 //
 // - Liste : l'euro et les devises cotées par la BCE le dernier jour publié (GET /api/fx/currencies/), avec ce taux.
 // - Choix : par défaut l'euro. Gardé par le navigateur (préférence « currency » de lib/preferences.js) ; avec un compte
@@ -58,7 +58,7 @@ export async function loadCurrencies() {
   if (!listed(displayCurrency.value)) displayCurrency.value = DEFAULT_CURRENCY
 }
 
-/** Choix dans le menu de l'en-tête : appliqué tout de suite ; un compte connecté l'enregistre aussi sur son profil. */
+/** Choix dans le menu du compte : appliqué tout de suite ; un compte connecté l'enregistre aussi sur son profil. */
 export const setDisplayCurrency = (code) => displayCurrencySetting.set(code)
 
 /** Taux de la liste : unités de `code` pour 1 EUR, ou null. */

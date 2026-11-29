@@ -23,6 +23,7 @@ def _serialize(profile):
         "volatility_months": profile.volatility_months or [],
         "performance_days": profile.performance_days or [],
         "model_target": profile.model_target or {},
+        "privacy": profile.privacy,
         "updated_at": profile.updated_at.isoformat() if profile.updated_at else None,
     }
 
@@ -128,14 +129,15 @@ def profile_detail(request):
       {"display_currency": "THB"}         devise des pages Charts et Simulation ("" = euro) ;
       {"volatility_months": [1, 3, 6]}    périodes de Volatility, en mois ([] = 1, 3 et 12) ;
       {"performance_days": [30, 90]}      périodes de « Variation des prix par sous-type » (Snapshot), en jours ;
-      {"model_target": {…}}               cible de Models > Target (voir _clean_target ; {} = effacée).
+      {"model_target": {…}}               cible de Models > Target (voir _clean_target ; {} = effacée) ;
+      {"privacy": true}                   montants masqués (bouton Privacy du menu du compte).
     Avec une session ouverte, le jeton CSRF est exigé (en-tête X-CSRFToken).
     """
     profile = current_profile(request)
     if request.method == "PUT":
         body = request.data if isinstance(request.data, dict) else {}
         fields = []
-        if "theme" in body or not body.keys() & {"asset_colors", "chart_currencies", "display_currency", "model_target", *WINDOWS}:
+        if "theme" in body or not body.keys() & {"asset_colors", "chart_currencies", "display_currency", "model_target", "privacy", *WINDOWS}:
             theme = body.get("theme")
             if theme not in THEMES:
                 return error_response("Mode d'affichage non valable", "invalid_theme", 400)
@@ -173,5 +175,10 @@ def profile_detail(request):
                 return error_response("Cible non valable", "invalid_model_target", 400)
             profile.model_target = target
             fields.append("model_target")
+        if "privacy" in body:
+            if not isinstance(body.get("privacy"), bool):
+                return error_response("Choix Privacy non valable", "invalid_privacy", 400)
+            profile.privacy = body["privacy"]
+            fields.append("privacy")
         profile.save(update_fields=[*fields, "updated_at"])
     return JsonResponse(_serialize(profile))
