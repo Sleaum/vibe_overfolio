@@ -57,6 +57,20 @@ services:
       frontend:
         condition: service_completed_successfully
 
+  # Sauvegarde quotidienne de la base dans ./backups (14 jours gardés) : voir README, « Sauvegardes »
+  backup:
+    image: postgres:15-alpine # même version que db : pg_dump et pg_restore compatibles
+    container_name: backup
+    restart: unless-stopped
+    env_file: .env
+    entrypoint: ["sh", "/backup.sh"]
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   frontend-dist:

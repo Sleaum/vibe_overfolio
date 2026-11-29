@@ -22,5 +22,8 @@ __pycache__/
 # Node (le frontend a aussi son propre .gitignore)
 node_modules/
 
+# Sauvegardes de la base : tout le patrimoine (service backup)
+backups/
+
 # Journal de la synchronisation automatique (cron)
 sync.log

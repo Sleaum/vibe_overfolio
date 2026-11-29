@@ -455,6 +455,7 @@ L'URI de retour doit être **exactement** la même dans Google Cloud et dans `.e
 | `frontend` | Build Vue.js/Vite (job one-shot, s'arrête après le build) | aucun |
 | `backend` | API Django servie par gunicorn | aucun (8000 interne) |
 | `db` | PostgreSQL 15 | aucun (5432 interne) |
+| `backup` | Sauvegarde quotidienne de la base dans `./backups` (voir « Sauvegardes ») | aucun |
 
 ### Ordre de démarrage
 
@@ -1331,6 +1332,28 @@ Le frontend est en JavaScript. Seuls `main.ts`, `router/index.ts` et `vite.confi
 - **Exemple** : `requireColumns(table, { date: ['Date'], value: ['Valeur'] })` renvoie un objet dont le build connaît les clés (`date`, `value`). Une faute de frappe sur `cols.vlaue` est signalée.
 - **Hors vérification** : les composants `.vue` (leurs `<script setup>` sont en JS non vérifié).
 - **Variables et imports inutilisés** : signalés (`noUnusedLocals`), comme dans les fichiers TypeScript.
+
+## Sauvegardes
+
+Le service `backup` (`backup/backup.sh`, lancé avec les autres) sauvegarde la base **une fois par jour** dans le dossier `backups/` à la racine du projet : `overfolio-AAAA-MM-JJ.dump` (format compressé de `pg_dump`, date UTC). Il vérifie toutes les heures : la première sauvegarde est faite à son démarrage, puis une par jour. Il garde les **14 dernières** (`BACKUP_KEEP_DAYS` dans `.env` pour changer). Un échec est écrit dans son journal et réessayé une heure plus tard.
+
+```bash
+docker compose logs backup          # sauvegardes faites, supprimées, échecs
+ls -l backups/                      # fichiers (lisibles par root seulement : sudo)
+docker compose run --rm backup --once   # sauvegarde tout de suite (si celle du jour manque)
+```
+
+Les fichiers contiennent **tout le patrimoine** : lisibles par leur seul propriétaire, exclus de git (`.gitignore`). Ils restent sur la même machine que la base : copie-les régulièrement ailleurs (disque externe, cloud chiffré). Garde aussi une copie du `.env` en lieu sûr : sans la même `FIELD_ENCRYPTION_KEY`, les accès du mode compte Google restaurés ne se déchiffrent plus (il suffit alors de les autoriser de nouveau).
+
+**Restaurer** une sauvegarde (remplace tout le contenu de la base) :
+
+```bash
+docker compose stop backend
+docker compose exec -T db sh -c 'pg_restore --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backups/overfolio-2026-11-29.dump
+docker compose start backend
+```
+
+Sur une machine neuve : `./init.sh` (base vide, migrations), puis ces trois commandes.
 
 ## Commandes utiles
 
