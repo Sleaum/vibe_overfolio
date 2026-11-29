@@ -1,13 +1,13 @@
 <!--
-  Bouton Privacy de l'en-tête (entre la devise et PDF) : masque tous les montants du site, ou les affiche de nouveau.
-  Œil ouvert : montants visibles ; œil barré, sur fond teinté : montants masqués. aria-pressed annonce l'état.
-  Le mot Privacy n'est écrit qu'entre 640 et 1024 px et à partir de 1536 px : ailleurs, l'icône seule (place du menu).
+  Bouton Privacy de l'en-tête (icône seule, à gauche du mode sombre) : masque tous les montants du site, ou les affiche
+  de nouveau. Œil ouvert : montants visibles ; œil barré, sur fond teinté : montants masqués. aria-pressed annonce l'état ;
+  le libellé (aria-label, title) dit ce que fait le clic.
   État et mémorisation : lib/privacy.js ; masquage des montants : lib/format.js.
 -->
 <template>
   <button
     type="button"
-    class="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold transition-colors"
+    class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors"
     :class="privacyMode ? 'bg-accent-wash text-accent hover:text-accent-hover' : 'text-ink-2 hover:bg-wash hover:text-ink'"
     :aria-pressed="privacyMode"
     :aria-label="privacyMode ? t('privacy.show') : t('privacy.hide')"
@@ -25,13 +25,11 @@
       <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" />
       <circle cx="12" cy="12" r="3" />
     </svg>
-    <span class="hidden sm:inline lg:hidden 2xl:inline">{{ MENU_NAMES.privacy }}</span>
   </button>
 </template>
 
 <script setup>
 import { useI18n } from 'vue-i18n'
-import { MENU_NAMES } from '../../i18n/menu.js'
 import { privacyMode, togglePrivacy } from '../../lib/privacy.js'
 
 const { t } = useI18n()
