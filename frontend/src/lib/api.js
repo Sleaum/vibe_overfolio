@@ -195,6 +195,10 @@ export const getSession = () => request('/api/auth/me/')
 
 export const logoutSession = () => request('/api/auth/logout/', { method: 'POST' })
 
+// Abonnement Stripe (backend/billing) : adresse de la page de paiement ou du portail client, à ouvrir
+export const startCheckout = () => request('/api/billing/checkout/', { method: 'POST' })
+export const openBillingPortal = () => request('/api/billing/portal/', { method: 'POST' })
+
 // Mode 3 de la page GoogleSheet : jeton court pour le sélecteur de Google, retrait de l'accès
 export const getPickerToken = () => request('/api/auth/google/picker-token/')
 

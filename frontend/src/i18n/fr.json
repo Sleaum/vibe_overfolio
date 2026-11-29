@@ -129,7 +129,8 @@
     "invalid_values": "Forme des données non valable (valeurs possibles : {values}).",
     "invalid_model_target": "Cible non valable.",
     "invalid_privacy": "Choix Privacy non valable.",
-    "invalid_language": "Langue non valable."
+    "invalid_language": "Langue non valable.",
+    "payment_pending": "Un paiement de ton abonnement est en attente : mets à jour ton moyen de paiement dans « Gérer mon abonnement »."
   },
   "data": {
     "unknown": "Non renseigné",
@@ -1002,7 +1003,8 @@
     "signInGoogle": "Se connecter avec Google",
     "menuSignedOut": "Connexion et réglages",
     "settings": "Réglages",
-    "keptHere": "Réglages gardés par ce navigateur. Connecte-toi pour les retrouver sur tous tes appareils."
+    "keptHere": "Réglages gardés par ce navigateur. Connecte-toi pour les retrouver sur tous tes appareils.",
+    "subscription": "Mon abonnement"
   },
   "syncTabs": {
     "label": "Onglets à synchroniser",
@@ -1463,6 +1465,49 @@
     "soon": "L’abonnement en ligne arrive bientôt sur cette page.",
     "openSheet": "Ouvrir GoogleSheet",
     "full": "Ton compte a accès à tout le site.",
-    "continue": "Continuer"
+    "continue": "Continuer",
+    "ended": "Ton abonnement est terminé. Les pages Charts, Simulation et Models sont réservées aux abonnés.",
+    "plan": "Abonnement annuel",
+    "benefitAll": "Tout le site : Charts, Simulation et Models, en plus de GoogleSheet.",
+    "benefitTrial": "{days} jours d’essai gratuit : rien n’est débité avant la fin de l’essai.",
+    "benefitCancel": "Résiliable à tout moment dans « Gérer mon abonnement ».",
+    "benefitStripe": "Paiement sécurisé par Stripe : Overfolio ne voit jamais ta carte.",
+    "startTrial": "Commencer l’essai gratuit",
+    "subscribe": "S’abonner",
+    "opening": "Ouverture de Stripe…",
+    "priceOnStripe": "Le prix et les conditions s’affichent sur la page de paiement Stripe, avant tout paiement.",
+    "invoices": "Mes factures et moyens de paiement",
+    "manage": "Gérer mon abonnement",
+    "badUrl": "Adresse de paiement inattendue : rien n’a été ouvert.",
+    "activating": "Paiement reçu. Activation de ton abonnement…",
+    "activated": "C’est fait : ton abonnement est actif, tout le site t’est ouvert.",
+    "slow": "L’activation prend plus de temps que prévu. Recharge la page dans une minute.",
+    "canceled": "Paiement annulé : rien n’a été débité.",
+    "status": {
+      "trial": {
+        "title": "Essai gratuit en cours",
+        "text": "Ton essai dure jusqu’au {date}. Ensuite, l’abonnement annuel est payé automatiquement, sauf si tu le résilies avant."
+      },
+      "trialEnding": {
+        "title": "Essai gratuit, sans renouvellement",
+        "text": "Tu as résilié : tu gardes l’accès jusqu’au {date}, sans aucun paiement."
+      },
+      "active": {
+        "title": "Abonnement annuel actif",
+        "text": "Prochain renouvellement le {date}."
+      },
+      "ending": {
+        "title": "Abonnement résilié",
+        "text": "Tu gardes l’accès jusqu’au {date}. Il ne sera pas renouvelé."
+      },
+      "pastDue": {
+        "title": "Paiement refusé",
+        "text": "Le renouvellement n’a pas pu être payé. Tu gardes l’accès quelques jours : mets à jour ton moyen de paiement dans « Gérer mon abonnement »."
+      },
+      "unpaid": {
+        "title": "Paiement en attente",
+        "text": "Le renouvellement n’a pas été payé et l’accès à Charts, Simulation et Models est coupé. Mets à jour ton moyen de paiement dans « Gérer mon abonnement » pour le retrouver."
+      }
+    }
   }
 }

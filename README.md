@@ -107,7 +107,7 @@ overfolio/
 │       │   ├── ModelsClassicPage.vue # /models           Classic : portefeuilles modèles (lazy portfolios), comparés à ton patrimoine
 │       │   ├── ModelsTargetPage.vue #  /models/target    Target : ta répartition cible, l'écart avec aujourd'hui, le plan d'actions année par année
 │       │   ├── NotFoundPage.vue    #   toute autre adresse
-│       │   ├── SubscriptionPage.vue #  /abonnement         abonnement : ce qui est réservé, la page GoogleSheet en attendant
+│       │   ├── SubscriptionPage.vue #  /abonnement         abonnement : s'abonner (page Stripe), état de l'abonnement, portail client
 │       │   └── NewPage.vue         #   /newpage            connexion avec Google
 │       ├── components/
 │       │   ├── Header.vue, Footer.vue   # en-tête : titre, date des positions, menus, bouton du compte tout à droite (Connexion ou photo)
@@ -132,6 +132,7 @@ overfolio/
 │           ├── api.js              # appels /api/… (jeton CSRF ajouté aux requêtes qui modifient)
 │           ├── auth.js             # état de la connexion (session, niveau d'accès), se connecter, se déconnecter
 │           ├── access.js           # pages selon le niveau d'accès (publiques, membres, accès complet) : garde du routeur
+│           ├── subscription.js     # page /abonnement : situation de l'abonnement, adresses de Stripe, attente de l'activation
 │           ├── googlePicker.js     # sélecteur de fichiers de Google (mode compte Google de la page GoogleSheet)
 │           ├── profile.js          # profil en base au démarrage et après connexion : SETTINGS, la liste des réglages appliqués
 │           ├── profileSetting.js   # createProfileSetting : un réglage du profil (affiché tout de suite, enregistré, annulé si refusé)
@@ -326,7 +327,7 @@ HSTS (HTTPS obligatoire) est posé par Caddy (voir « HTTPS et nom de domaine »
 | http://localhost/charts | Rubrique Charts. Menu à gauche : Flow, Snapshot, Envelopes, Strategy, Volatility et Budget ; la page choisie s'affiche à droite (Flow par défaut) |
 | http://localhost/simulation | Rubrique Simulation (lien de l'en-tête). Menu à gauche : Monte Carlo (`/simulation`, simulation du patrimoine net), puis sept méthodes marquées « bientôt » : Backtesting (`/simulation/backtesting`), Stress testing (`/simulation/stress-testing`), Scenarios (`/simulation/scenarios`), Parametric (`/simulation/parametric`), Bootstrap (`/simulation/bootstrap`), Regimes (`/simulation/regimes`) et Macro factors (`/simulation/macro-factors`) |
 | http://localhost/models | Rubrique Models (lien de l'en-tête). Menu à gauche : Target (`/models/target` : ta répartition cible et le plan pour l'atteindre) et Classic (`/models` : portefeuilles modèles, ressemblance avec ton patrimoine, réplication en France) |
-| http://localhost/abonnement | Abonnement : là où mènent Charts, Simulation et Models pour un compte sans accès complet |
+| http://localhost/abonnement | Abonnement : s'abonner, état de l'abonnement, « Gérer mon abonnement ». Là où mènent Charts, Simulation et Models pour un compte sans accès complet |
 | http://localhost/newpage | Connexion avec un compte Google (bouton « Connexion » tout à droite de l'en-tête, puis « Se connecter avec Google ») |
 | http://localhost/admin/ | Admin Django, avec `ADMIN_ENABLED=True` dans `.env` seulement (sinon 404) |
 
@@ -459,7 +460,7 @@ En-tête « Connexion » ──► /newpage ──► « Continuer avec Google �
 - **Feuille et données** : chaque compte a sa configuration GoogleSheet et ses données synchronisées, invisibles pour les autres (voir « Par compte »).
 - **Déconnexion** : la page est rechargée et revient à `/newpage`, pour qu'aucune donnée du compte ne reste affichée. Une session expirée fait de même au premier appel refusé (`lib/api.js`).
 - **Administrateur** : une session ouverte sur `/admin/` vaut aussi pour le site (même domaine) : l'administrateur y voit son propre profil, pas celui du site. Se déconnecter de l'admin pour revenir au profil du site.
-- **Menu du compte** : le bouton tout à droite de l'en-tête (« Connexion », ou ta photo) ouvre un menu, connecté ou non : ton nom et ton e-mail, puis les réglages (devise, langue, mode sombre, Privacy, Tout le site en PDF), une phrase qui dit où ils sont gardés, et « Se connecter avec Google » ou « Se déconnecter » (`AccountMenu.vue`, `AccountSettings.vue`).
+- **Menu du compte** : le bouton tout à droite de l'en-tête (« Connexion », ou ta photo) ouvre un menu, connecté ou non : ton nom et ton e-mail, puis les réglages (devise, langue, mode sombre, Privacy, Tout le site en PDF), une phrase qui dit où ils sont gardés, « Mon abonnement » (connecté, vers `/abonnement`), et « Se connecter avec Google » ou « Se déconnecter » (`AccountMenu.vue`, `AccountSettings.vue`).
 - **Petits écrans** : le menu (GoogleSheet, Charts, Simulation, Models) est dans le menu burger sous 1024 px ; sous 640 px, le compte et ses réglages y passent aussi. Entre 1024 et 1280 px, le bouton Connexion ne garde que son icône ; la date des positions est cachée sous 400 px.
 
 ### Comptes et droits
@@ -522,7 +523,18 @@ sequenceDiagram
 - **Un seul prix** : `STRIPE_PRICE_ID` du serveur ; un prix ou un essai envoyés par le navigateur sont ignorés.
 - **Prudence** : une clé réelle (`sk_live_…`) avec `DEBUG=True` empêche le démarrage. Les erreurs de Stripe ne remontent ni au navigateur ni aux journaux (seul le type d'erreur est noté) ; le journal du webhook ne note que le type d'événement et le résultat.
 - **Suppression d'un compte** (`manage.py access delete`) : supprime d'abord le client chez Stripe, ce qui arrête son abonnement.
-- **Page `/abonnement`** : pour l'instant, elle dit ce qui est réservé aux abonnés ; le bouton qui ouvre la page de paiement Stripe et la gestion de l'abonnement s'y ajoutent ensuite.
+- **Pas de second abonnement** : avant d'ouvrir une page de paiement pour un compte déjà passé par Stripe, le serveur relit ses abonnements chez Stripe. Un abonnement encore ouvert (webhook pas encore arrivé, ou perdu) est recopié en base : 409 `already_subscribed`, ou 409 `payment_pending` si un renouvellement est impayé (la carte se change dans le portail, Stripe retente alors le paiement).
+- **Page `/abonnement`** (`views/SubscriptionPage.vue`, `lib/subscription.js`), aussi dans le menu du compte (« Mon abonnement ») :
+
+| Situation | Ce que montre la page |
+|---|---|
+| Membre, paiement configuré | Abonnement annuel : ce qu'il ouvre, l'essai (si le compte ne l'a pas déjà eu : `trial_days` de `/api/auth/me/`), bouton « Commencer l'essai gratuit » ou « S'abonner » vers la page Stripe. Le prix s'affiche sur la page Stripe |
+| Membre, paiement non configuré | « L'abonnement en ligne arrive bientôt » |
+| Essai, abonnement actif, résilié | Fin de l'essai, date du renouvellement ou fin de l'accès ; « Gérer mon abonnement » (portail) |
+| Renouvellement refusé | Accès gardé quelques jours (`past_due`), puis coupé : « Gérer mon abonnement » pour changer de carte, pas de bouton S'abonner |
+| Accès complet sans abonnement | Propriétaire ou accès gratuit : rien à faire |
+
+  Retour de Stripe : `?checkout=success` affiche « Activation de ton abonnement… » et relit `/api/auth/me/` toutes les 2 secondes, 30 secondes au plus, jusqu'à l'accès complet ; `?checkout=cancel` dit que rien n'a été débité. Le paramètre est ensuite retiré de l'adresse. Le site n'ouvre que des adresses de Stripe en `https` (`isStripeUrl`).
 
 **Essayer en local, en mode test** (aucun paiement réel) :
 
@@ -772,8 +784,8 @@ La base n'est **jamais mise à jour automatiquement**. Pour une mise à jour ré
 | GET | `/api/auth/google/drive/start/?next=/googlesheet` | Navigation, compte connecté : autorise l'accès aux feuilles choisies (`drive.file`, accès hors ligne, autorisation progressive). Retour sur `next` avec `?google=connected`, ou `?google_error=` `google_drive_not_configured`, `google_account_mismatch` (autre compte choisi chez Google), `google_drive_denied` (case décochée), `google_token_failed`… |
 | GET | `/api/auth/google/picker-token/` | Compte connecté et accès accordé : `{ access_token, expires_in, api_key, app_id }` pour le sélecteur de Google (jamais le jeton de rafraîchissement ; `Cache-Control: no-store`). 401 `login_required`, 409 `google_not_authorized` ou `google_access_revoked`, 503 `google_drive_not_configured` |
 | POST | `/api/auth/google/drive/revoke/` | Retire l'accès aux feuilles (chez Google et en base) |
-| GET | `/api/auth/me/` | `{ configured, authenticated, user?: { email, name, picture }, level?: "member" \| "full", first_login?, subscription?, billing }`. `subscription` (compte connecté) : `{ status, paid, current_period_end, trial_end, cancel_at_period_end }` ou `null`, sans aucun identifiant Stripe ; `billing` : paiement configuré sur ce serveur. Pose le cookie `csrftoken` |
-| POST | `/api/billing/checkout/` | Compte connecté (membre) : crée la session de paiement Stripe de l'abonnement annuel et renvoie `{ url }`, à ouvrir. Prix du serveur, essai la première fois seulement. 409 `already_subscribed`, 503 `billing_not_configured`, 502 `billing_unavailable` (Stripe injoignable) |
+| GET | `/api/auth/me/` | `{ configured, authenticated, user?: { email, name, picture }, level?: "member" \| "full", first_login?, subscription?, trial_days?, billing }`. `subscription` (compte connecté) : `{ status, paid, current_period_end, trial_end, cancel_at_period_end }` ou `null`, sans aucun identifiant Stripe ; `trial_days` : jours d'essai offerts au prochain abonnement (0 si le compte a déjà eu son essai) ; `billing` : paiement configuré sur ce serveur. Pose le cookie `csrftoken` |
+| POST | `/api/billing/checkout/` | Compte connecté (membre) : crée la session de paiement Stripe de l'abonnement annuel et renvoie `{ url }`, à ouvrir. Prix du serveur, essai la première fois seulement. 409 `already_subscribed` (y compris un abonnement ouvert chez Stripe mais pas encore en base) ou `payment_pending` (renouvellement impayé : passer par le portail), 503 `billing_not_configured`, 502 `billing_unavailable` (Stripe injoignable) |
 | POST | `/api/billing/portal/` | Compte connecté : ouvre le portail client Stripe (carte, factures, résiliation), `{ url }`. 409 `no_customer` (jamais passé par le paiement) |
 | POST | `/api/billing/webhook/` | Appelé par Stripe seulement : événements signés (`Stripe-Signature`), sans session ni CSRF. 400 sans signature valable, 503 sans réglages Stripe, 500 si Stripe ne répond pas pendant le traitement (il renverra l'événement) |
 | POST | `/api/auth/logout/` | Ferme la session (jeton CSRF exigé si une session est ouverte) |
@@ -1106,7 +1118,7 @@ Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-cl
 | `/models/target` | `views/ModelsTargetPage.vue`, `lib/target.js`, `lib/modelTarget.js`, `lib/charts/targetPie.js` | Target : ta répartition cible pour une année, l'écart avec aujourd'hui et le plan d'actions. Voir « Ta cible (Models > Target) » |
 | `/charts/snapshot` | `views/SnapshotPage.vue` et `lib/snapshot.js` | Le patrimoine d'aujourd'hui : variation de l'année, du mois et sur 24 h, anneau des types d'actifs, détail par type ; en mode Brut, la liste « Tes dettes ». Voir « Snapshot » |
 | `/charts/strategy` | `views/StrategyPage.vue`, `components/charts/StrategyCard.vue`, `components/charts/WorldMapCard.vue`, `lib/strategy.js`, `lib/charts/sunburst.js` et `lib/charts/worldMap.js` | Strategy : une carte du monde des pays de tes actions (colonne `Area`), puis tes actions en anneaux à deux niveaux (secteur, moat, localisation, note S&P, business, place de cotation, instruments), avec un choix d'enveloppe |
-| `/abonnement` | `views/SubscriptionPage.vue`, `lib/access.js` | Abonnement. Membre : Charts, Simulation et Models y mènent (garde du routeur, réponse 402) ; la page dit ce qui est réservé et renvoie vers GoogleSheet (le paiement en ligne viendra s'y ajouter). Accès complet : « Continuer » vers la page demandée |
+| `/abonnement` | `views/SubscriptionPage.vue`, `lib/subscription.js`, `lib/access.js` | Abonnement (voir « Abonnement Stripe »), aussi dans le menu du compte (« Mon abonnement »). Membre : Charts, Simulation et Models y mènent (garde du routeur, réponse 402) ; bouton vers la page de paiement Stripe, lien vers GoogleSheet. Abonné : état de l'abonnement et « Gérer mon abonnement » (portail Stripe). Accès complet : « Continuer » vers la page demandée |
 | autre adresse | `views/NotFoundPage.vue` | Page introuvable |
 | `/newpage` | `views/NewPage.vue`, `lib/auth.js` | Connexion avec un compte Google (seule méthode). Connecté : e-mail du compte, Ouvrir Charts, Se déconnecter. Affiche le message traduit d'un échec (`?error=`), et un bouton grisé si Google n'est pas réglé sur le serveur. `?next=/page` : page où revenir après la connexion |
 
@@ -1536,6 +1548,7 @@ t('nav.charts')     titre de l'onglet    nombres et dates       (menu de l'en-t�
 | pays / carte du monde | country / world map | ประเทศ / แผนที่โลก |
 | Connexion / se connecter / se déconnecter | Sign in / sign in / sign out | เข้าสู่ระบบ / เข้าสู่ระบบ / ออกจากระบบ |
 | compte / profil | account / profile | บัญชี / โปรไฟล์ |
+| abonnement / essai gratuit / résilier / moyen de paiement | subscription / free trial / cancel / payment method | การสมัครสมาชิก / ทดลองใช้ฟรี / ยกเลิก / วิธีการชำระเงิน |
 | sélecteur de fichiers (de Google) / autoriser l'accès | (Google) file picker / allow access | ตัวเลือกไฟล์ (ของ Google) / อนุญาตการเข้าถึง |
 | devise / taux de change / taux de la BCE | currency / exchange rate / ECB rate | สกุลเงิน / อัตราแลกเปลี่ยน / อัตรา ECB |
 | devise (menu du compte) / valeur d'aujourd'hui / valeur courante | currency / today's value / nominal value | สกุลเงิน / มูลค่าปัจจุบัน / มูลค่าในอนาคต |
@@ -1575,6 +1588,7 @@ cd frontend && npm run test:watch # relance à chaque modification
 | `echartsThemes.test.js` | `lib/echartsThemes.js`, `chartInk` | Thèmes clair et sombre faits des couleurs de `theme.js` ; aucune couleur claire dans le thème sombre |
 | `api.test.js` | `lib/api.js` | Les pages demandent les lignes lues par le serveur sans paramètre ; GoogleSheet demande `values=raw` ; une réponse 401 `login_required` ou 403 `email_not_allowed` renvoie vers `/newpage` ; 402 `subscription_required` renvoie vers `/abonnement` |
 | `access.test.js` | `lib/access.js` | Garde du routeur : pages publiques, membres (GoogleSheet, abonnement), accès complet ; retour sur la page demandée |
+| `subscription.test.js` | `lib/subscription.js` | Page `/abonnement` : situation selon l'abonnement (essai, actif, résilié, paiement refusé, accès gratuit, membre) ; seules les adresses de Stripe en https sont suivies ; attente de l'activation (accès ouvert, abandon, page quittée) |
 | `landing.test.js` | `lib/sample.js`, graphiques de la vitrine | Chaque graphique de la vitrine de la page de présentation se construit avec le portefeuille fictif : devises EUR, USD, CHF ; quatre types d'actifs ; mois en hausse et en baisse ; au moins cinq pays sur la carte ; volatilité, enveloppes, budget ; éventail de Monte Carlo dans l'ordre |
 | `redirects.test.js` | `router/legacyPaths.js`, `scripts/redirects.js` | Chaque ancienne adresse mène à une page ou un graphique qui existe ; périodes de Volatility gardées ; redirections nginx à jour |
 | `flow.test.js` | Graphiques de Flow, `columnNames`, `currencyColumn`, `monthsOf`, `filterByMonths`, `selectedCurrencies` | Graphiques construits à partir des lignes lues par le serveur ; messages avec les noms de la feuille ; mois sans trou, filtre des mois bornes comprises, « Patrimoine et tendance » hors curseur ; devise d'affichage toujours cochée |

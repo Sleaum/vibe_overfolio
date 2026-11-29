@@ -12,6 +12,13 @@ PAID_STATUSES = {"active", "trialing"}
 # des nouvelles tentatives. Ensuite Stripe arrête l'abonnement (réglage du tableau de bord) et le webhook le note.
 PAST_DUE_GRACE = timedelta(days=14)
 
+# Abonnement encore ouvert chez Stripe avec une facture impayée : le compte règle sa carte dans le portail (Stripe
+# retente alors le paiement) au lieu d'ouvrir un second abonnement.
+PAYMENT_PENDING_STATUSES = {"past_due", "unpaid"}
+
+# Abonnement terminé chez Stripe : un nouveau paiement peut en ouvrir un autre.
+CLOSED_STATUSES = {"canceled", "incomplete_expired"}
+
 
 class Subscription(models.Model):
     """

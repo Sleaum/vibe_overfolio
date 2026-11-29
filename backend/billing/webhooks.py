@@ -38,9 +38,14 @@ def _invoice_subscription(invoice: dict) -> str:
     return _ref(details.get("subscription")) or _ref(invoice.get("subscription"))
 
 
-def apply_subscription(subscription_id: str, expected_user_id=None) -> Subscription | None:
-    """Relit l'abonnement chez Stripe et l'enregistre sur la ligne du client. None si le client n'est pas connu."""
-    data = stripe_api.retrieve_subscription(subscription_id)
+def apply_subscription(subscription_id: str, expected_user_id=None, data=None) -> Subscription | None:
+    """
+    Relit l'abonnement chez Stripe et l'enregistre sur la ligne du client. None si le client n'est pas connu.
+    `data` : abonnement déjà lu chez Stripe par l'appelant (jamais un contenu reçu de l'extérieur).
+    À appeler dans une transaction (la ligne est verrouillée).
+    """
+    if data is None:
+        data = stripe_api.retrieve_subscription(subscription_id)
     customer_id = _ref(data.get("customer"))
     row = Subscription.objects.select_for_update().filter(stripe_customer_id=customer_id).first()
     if row is None:
