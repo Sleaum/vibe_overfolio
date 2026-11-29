@@ -176,7 +176,8 @@ class CheckoutTests(TestCase):
         self.assertEqual(Subscription.objects.get().stripe_customer_id, "cus_1")
         # Deuxième passage : même client, plus d'essai si l'essai a déjà servi
         Subscription.objects.update(trial_used=True, status="canceled")
-        self.client.post("/api/billing/checkout/")
+        with mock.patch.object(stripe_api, "list_subscriptions", return_value=[stripe_subscription(status="canceled")]):
+            self.client.post("/api/billing/checkout/")
         self.assertEqual(create_customer.call_count, 1)
         self.assertNotIn("trial_period_days", create_session.call_args.args[0]["subscription_data"])
 
@@ -190,6 +191,39 @@ class CheckoutTests(TestCase):
     def test_already_paid(self):
         Subscription.objects.create(user=self.user, stripe_customer_id="cus_1", status="active")
         self.assertEqual(self.client.post("/api/billing/checkout/").json()["code"], "already_subscribed")
+
+    def test_unpaid_renewal_goes_to_the_portal_not_a_second_subscription(self):
+        Subscription.objects.create(user=self.user, stripe_customer_id="cus_1", status="past_due")
+        late = stripe_subscription(status="past_due", period_start=NOW - 20 * 86400)
+        with mock.patch.object(stripe_api, "list_subscriptions", return_value=[late]):
+            response = self.client.post("/api/billing/checkout/")
+        self.assertEqual((response.status_code, response.json()["code"]), (409, "payment_pending"))
+        self.assertEqual(level_of(self.user), MEMBER)
+
+    @mock.patch.object(stripe_api, "create_checkout_session")
+    def test_paid_before_the_webhook_arrives_no_second_subscription(self, create_session):
+        """Retour de Stripe plus rapide que le webhook : l'abonnement ouvert chez Stripe est recopié, pas de second paiement."""
+        Subscription.objects.create(user=self.user, stripe_customer_id="cus_1")
+        with mock.patch.object(stripe_api, "list_subscriptions", return_value=[stripe_subscription(status="trialing")]) as listed:
+            response = self.client.post("/api/billing/checkout/")
+        listed.assert_called_once_with("cus_1")
+        self.assertEqual((response.status_code, response.json()["code"]), (409, "already_subscribed"))
+        create_session.assert_not_called()
+        self.assertEqual(level_of(self.user), FULL)
+
+    @mock.patch.object(stripe_api, "list_subscriptions", side_effect=stripe_api.StripeUnavailable("APIConnectionError"))
+    @mock.patch.object(stripe_api, "create_checkout_session")
+    def test_no_new_payment_when_stripe_cannot_be_checked(self, create_session, _listed):
+        Subscription.objects.create(user=self.user, stripe_customer_id="cus_1", status="canceled")
+        self.assertEqual(self.client.post("/api/billing/checkout/").json()["code"], "billing_unavailable")
+        create_session.assert_not_called()
+
+    @mock.patch.object(stripe_api, "list_subscriptions", return_value=[stripe_subscription(status="trialing", customer="cus_autre")])
+    @mock.patch.object(stripe_api, "create_checkout_session", return_value={"url": "u"})
+    def test_subscription_of_another_customer_is_not_copied(self, _session, _listed):
+        Subscription.objects.create(user=self.user, stripe_customer_id="cus_1")
+        self.assertEqual(self.client.post("/api/billing/checkout/").status_code, 200)
+        self.assertEqual(level_of(self.user), MEMBER)
 
     @mock.patch.dict("os.environ", {"STRIPE_PRICE_ID": ""})
     def test_not_configured(self):
@@ -218,7 +252,8 @@ class CheckoutTests(TestCase):
         self.assertEqual(create_portal.call_args.args[0], "cus_1")
 
     def test_me_tells_the_subscription(self):
-        self.assertIsNone(self.client.get("/api/auth/me/").json()["subscription"])
+        body = self.client.get("/api/auth/me/").json()
+        self.assertEqual((body["subscription"], body["trial_days"]), (None, 30))
         Subscription.objects.create(
             user=self.user, stripe_customer_id="cus_1", status="trialing", trial_end=timezone.now() + timedelta(days=30)
         )
@@ -226,6 +261,9 @@ class CheckoutTests(TestCase):
         self.assertTrue(body["billing"])
         self.assertEqual((body["level"], body["subscription"]["status"], body["subscription"]["paid"]), ("full", "trialing", True))
         self.assertNotIn("cus_1", json.dumps(body))  # aucun identifiant Stripe envoyé au navigateur
+        Subscription.objects.update(trial_used=True, status="canceled")
+        body = self.client.get("/api/auth/me/").json()
+        self.assertEqual((body["level"], body["subscription"]["paid"], body["trial_days"]), ("member", False, 0))
 
 
 @mock.patch.dict("os.environ", ENV)

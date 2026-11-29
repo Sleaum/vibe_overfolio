@@ -25,7 +25,7 @@ from core.errors import error_response
 from core.throttles import BILLING_THROTTLES
 
 from . import config, stripe_api, webhooks
-from .models import StripeEvent, Subscription
+from .models import CLOSED_STATUSES, PAYMENT_PENDING_STATUSES, StripeEvent, Subscription
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +42,18 @@ def _unavailable():
     return error_response("Stripe ne répond pas pour le moment.", "billing_unavailable", 502)
 
 
+def _refresh_from_stripe(row: Subscription) -> Subscription:
+    """
+    Avant un nouveau paiement : un abonnement encore ouvert chez Stripe (webhook pas encore arrivé, ou perdu) est
+    recopié en base. Évite un second abonnement, donc un double paiement, après un retour de Stripe trop rapide.
+    """
+    for data in stripe_api.list_subscriptions(row.stripe_customer_id):
+        if data.get("status") not in CLOSED_STATUSES:
+            with transaction.atomic():
+                return webhooks.apply_subscription(data.get("id", ""), data=data) or row
+    return row
+
+
 @api_view(["POST"])
 @permission_classes([SignedIn])  # membres : c'est pour eux
 @throttle_classes(BILLING_THROTTLES)
@@ -50,8 +62,17 @@ def checkout(request):
         return _not_configured()
     user = request.user
     row = Subscription.objects.filter(user=user).first()
+    if row is not None and not row.is_paid():
+        try:
+            row = _refresh_from_stripe(row)
+        except stripe_api.StripeUnavailable:
+            return _unavailable()
     if row is not None and row.is_paid():
         return error_response("Ton abonnement est déjà actif.", "already_subscribed", 409)
+    if row is not None and row.status in PAYMENT_PENDING_STATUSES:
+        return error_response(
+            "Un paiement de ton abonnement est en attente : mets à jour ton moyen de paiement.", "payment_pending", 409
+        )
     try:
         if row is None:
             customer = stripe_api.create_customer(user_email(user), user.pk)

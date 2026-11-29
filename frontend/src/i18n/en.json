@@ -129,7 +129,8 @@
     "invalid_values": "Invalid data shape (possible values: {values}).",
     "invalid_model_target": "Invalid target.",
     "invalid_privacy": "Invalid Privacy choice.",
-    "invalid_language": "Invalid language."
+    "invalid_language": "Invalid language.",
+    "payment_pending": "A payment for your subscription is pending: update your payment method in “Manage my subscription”."
   },
   "data": {
     "unknown": "Not specified",
@@ -1002,7 +1003,8 @@
     "signInGoogle": "Sign in with Google",
     "menuSignedOut": "Sign in and settings",
     "settings": "Settings",
-    "keptHere": "Settings kept by this browser. Sign in to find them on all your devices."
+    "keptHere": "Settings kept by this browser. Sign in to find them on all your devices.",
+    "subscription": "My subscription"
   },
   "syncTabs": {
     "label": "Tabs to sync",
@@ -1463,6 +1465,49 @@
     "soon": "Online subscription is coming soon to this page.",
     "openSheet": "Open GoogleSheet",
     "full": "Your account has access to the whole site.",
-    "continue": "Continue"
+    "continue": "Continue",
+    "ended": "Your subscription has ended. The Charts, Simulation and Models pages are for subscribers only.",
+    "plan": "Annual subscription",
+    "benefitAll": "The whole site: Charts, Simulation and Models, on top of GoogleSheet.",
+    "benefitTrial": "{days}-day free trial: nothing is charged before the trial ends.",
+    "benefitCancel": "Cancel anytime from “Manage my subscription”.",
+    "benefitStripe": "Secure payment with Stripe: Overfolio never sees your card.",
+    "startTrial": "Start the free trial",
+    "subscribe": "Subscribe",
+    "opening": "Opening Stripe…",
+    "priceOnStripe": "The price and terms are shown on the Stripe payment page, before any payment.",
+    "invoices": "My invoices and payment methods",
+    "manage": "Manage my subscription",
+    "badUrl": "Unexpected payment address: nothing was opened.",
+    "activating": "Payment received. Activating your subscription…",
+    "activated": "Done: your subscription is active and the whole site is open to you.",
+    "slow": "Activation is taking longer than expected. Reload the page in a minute.",
+    "canceled": "Payment canceled: nothing was charged.",
+    "status": {
+      "trial": {
+        "title": "Free trial in progress",
+        "text": "Your trial lasts until {date}. After that, the annual subscription is charged automatically unless you cancel before."
+      },
+      "trialEnding": {
+        "title": "Free trial, not renewed",
+        "text": "You canceled: you keep access until {date}, with no payment."
+      },
+      "active": {
+        "title": "Annual subscription active",
+        "text": "Next renewal on {date}."
+      },
+      "ending": {
+        "title": "Subscription canceled",
+        "text": "You keep access until {date}. It will not be renewed."
+      },
+      "pastDue": {
+        "title": "Payment declined",
+        "text": "The renewal could not be paid. You keep access for a few days: update your payment method in “Manage my subscription”."
+      },
+      "unpaid": {
+        "title": "Payment pending",
+        "text": "The renewal was not paid and access to Charts, Simulation and Models is closed. Update your payment method in “Manage my subscription” to get it back."
+      }
+    }
   }
 }

@@ -43,6 +43,12 @@ def retrieve_subscription(subscription_id: str) -> dict:
     return _call(_client().v1.subscriptions.retrieve, subscription_id)
 
 
+def list_subscriptions(customer_id: str) -> list[dict]:
+    """Abonnements du client chez Stripe, terminés compris (les plus récents d'abord)."""
+    page = _call(_client().v1.subscriptions.list, params={"customer": customer_id, "status": "all", "limit": 10})
+    return list(page.get("data") or [])
+
+
 def delete_customer(customer_id: str) -> dict:
     """Supprime le client chez Stripe : ses abonnements en cours sont résiliés aussitôt."""
     return _call(_client().v1.customers.delete, customer_id)

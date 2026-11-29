@@ -216,9 +216,8 @@ def _user_view(user):
     }
 
 
-def _subscription_view(user):
+def _subscription_view(row):
     """État de l'abonnement Stripe du compte (sans identifiant Stripe), ou None s'il n'en a jamais commencé."""
-    row = Subscription.objects.filter(user=user).first()
     if row is None or not row.status:
         return None
     iso = lambda value: value.isoformat() if value else None  # noqa: E731
@@ -240,7 +239,10 @@ def me(request):
     if body["authenticated"]:
         body["user"] = _user_view(user)
         body["level"] = level_of(user)  # « member » (GoogleSheet seulement) ou « full » (core/access.py)
-        body["subscription"] = _subscription_view(user)
+        subscription = Subscription.objects.filter(user=user).first()
+        body["subscription"] = _subscription_view(subscription)
+        # Jours d'essai offerts au prochain abonnement : 0 si le compte a déjà eu son essai
+        body["trial_days"] = 0 if subscription and subscription.trial_used else billing_config.trial_days()
         body["first_login"] = bool(request.session.pop("first_login", False))
     body["billing"] = billing_config.is_configured()  # paiement proposé sur la page /abonnement
     return JsonResponse(body)

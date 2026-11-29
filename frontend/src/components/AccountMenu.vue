@@ -5,6 +5,7 @@
   - connecté : nom et e-mail ;
   - les réglages (AccountSettings.vue) : devise, langue, mode sombre, Privacy, PDF de tout le site ;
   - une phrase sur l'endroit où ils sont gardés (sur le compte, ou par ce navigateur) ;
+  - connecté : « Mon abonnement » (page /abonnement : état, paiement, portail Stripe) ;
   - « Se connecter avec Google » (vers /newpage, retour ensuite sur la page en cours) ou « Se déconnecter ».
   Menu accessible : aria-expanded, Échap et clic à l'extérieur le ferment, le focus revient au bouton.
   variant="mobile" : le même contenu en liste, dans le menu burger des petits écrans (sous 640 px).
@@ -20,6 +21,15 @@
     <AccountSettings @pdf="startPdf" />
     <p class="px-3 pt-2 text-xs text-ink-3">{{ whereKept }}</p>
     <div class="mt-2 border-t border-line pt-2">
+      <router-link
+        v-if="session.authenticated"
+        :to="SUBSCRIPTION_PATH"
+        class="flex h-12 items-center rounded-lg px-3 text-base font-medium text-ink-2 hover:bg-wash hover:text-ink"
+        data-testid="account-subscription-mobile"
+        @click="emit('done')"
+      >
+        {{ t('account.subscription') }}
+      </router-link>
       <router-link
         v-if="session.loaded && !session.authenticated"
         :to="loginTarget"
@@ -100,6 +110,14 @@
       <p class="px-3 pb-2 text-xs text-ink-3">{{ whereKept }}</p>
       <div class="border-t border-line pt-1">
         <router-link
+          v-if="session.authenticated"
+          :to="SUBSCRIPTION_PATH"
+          class="flex h-10 w-full items-center rounded-lg px-3 text-sm font-medium text-ink-2 hover:bg-wash hover:text-ink"
+          data-testid="account-subscription"
+        >
+          {{ t('account.subscription') }}
+        </router-link>
+        <router-link
           v-if="session.loaded && !session.authenticated"
           :to="loginTarget"
           class="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-sm font-semibold text-accent hover:bg-wash hover:text-accent-hover"
@@ -128,6 +146,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { SUBSCRIPTION_PATH } from '../lib/access.js'
 import { session, signOut } from '../lib/auth.js'
 import { exportSite } from '../lib/pdfExport.js'
 import AccountSettings from './AccountSettings.vue'
