@@ -1,8 +1,8 @@
 // Connexion avec un compte Google (session Django, voir backend/accounts).
 //
 // `session` est réactif : l'en-tête (components/AccountMenu.vue) et la page /newpage s'y abonnent.
-// Le site est réservé aux comptes connectés et autorisés (ALLOWED_EMAILS du serveur) : sans session, toute page
-// renvoie vers /newpage (garde du routeur), et une réponse 401 de l'API aussi (lib/api.js).
+// Le site est réservé aux comptes connectés et autorisés (ALLOWED_EMAILS du serveur) : sans session, toute page sauf
+// la présentation renvoie vers /newpage (garde du routeur), et une réponse 401 de l'API aussi (lib/api.js).
 // Se connecter est une navigation (pas un fetch) : le serveur part chez Google, puis revient sur `next`.
 
 import { reactive } from 'vue'

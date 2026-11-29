@@ -95,13 +95,16 @@ const router = createRouter({
 })
 
 // Titre de l'onglet : meta.titleKey (clé de i18n/*.json), traduit dans la langue active et refait quand elle change
-// Site réservé aux comptes connectés : sans session, toute page renvoie vers la page de connexion, qui ramène
-// ensuite sur la page demandée (?next=). Le serveur refuse de toute façon l'API sans session (401).
+// Pages ouvertes sans session : la présentation (page d'arrivée, données fictives, aucun appel à l'API) et la
+// connexion. Toute autre page renvoie vers la connexion, qui ramène ensuite sur la page demandée (?next=).
+// Le serveur refuse de toute façon l'API sans session (401).
+const PUBLIC_PATHS = new Set(['/', LOGIN_PATH])
+
 router.beforeEach(async (to) => {
-  if (to.path === LOGIN_PATH) return true
+  if (PUBLIC_PATHS.has(to.path)) return true
   await sessionReady()
   if (session.authenticated) return true
-  return to.fullPath === '/' ? { path: LOGIN_PATH } : { path: LOGIN_PATH, query: { next: to.fullPath } }
+  return { path: LOGIN_PATH, query: { next: to.fullPath } }
 })
 
 function setTitle(route: RouteLocationNormalized) {
