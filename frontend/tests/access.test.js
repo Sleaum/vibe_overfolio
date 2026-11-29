@@ -21,6 +21,7 @@ describe("garde du routeur selon le niveau d'accès", () => {
 
   it('membre : GoogleSheet et abonnement ; le reste mène à l’abonnement, puis revient', () => {
     expect(guardTarget(route('/googlesheet'), member)).toBe(true)
+    expect(guardTarget(route('/googlesheet/tutorial'), member)).toBe(true)
     expect(guardTarget(route('/abonnement'), member)).toBe(true)
     for (const path of ['/charts/flow', '/simulation', '/models/target', '/page-inconnue']) {
       expect(guardTarget(route(path), member)).toEqual({ path: '/abonnement', query: { next: path } })
