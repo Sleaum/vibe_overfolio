@@ -1,5 +1,6 @@
 <!--
-  Page « GoogleSheet » (/googlesheet ; anciennes adresses /sheet et /source redirigées) : les cinq onglets de la feuille, tels que la base les contient.
+  Page « Connection » de la rubrique GoogleSheet (/googlesheet ; anciennes adresses /sheet et /source redirigées ; menu
+  à gauche : SheetLayout.vue) : les cinq onglets de la feuille, tels que la base les contient.
   - Menu déroulant des onglets (l'onglet choisi est aussi dans l'adresse : /googlesheet?onglet=budget).
   - Bouton Tout actualiser : relit tous les onglets de la liste dans Google Sheets (POST), puis recharge la liste et le tableau.
   - Connexion à Google Sheets : formulaire des paramètres d'accès (préremplis avec le .env), voir SheetSettings.vue.
@@ -7,10 +8,14 @@
   - Tableau : en-tête fixe, nombres alignés à droite, recherche, pagination par 50 lignes, défilement horizontal sur mobile.
 -->
 <template>
-  <div class="page-container py-12 sm:py-16">
+  <div>
     <header class="max-w-3xl">
       <h1 class="text-h2 text-ink">GoogleSheet</h1>
       <p class="mt-3 text-lead text-ink-2">{{ t('sheetPage.lead') }}</p>
+      <p class="mt-2 text-sm text-ink-2">
+        {{ t('sheetPage.tutorialHint') }}
+        <router-link to="/googlesheet/tutorial" class="font-medium text-accent hover:text-accent-hover hover:underline">{{ MENU_NAMES.tutorial }}</router-link>
+      </p>
     </header>
 
     <SheetSettings @loaded="applyConfig" @saved="onConfigSaved" />
@@ -245,6 +250,7 @@ import SheetSettings from '../components/SheetSettings.vue'
 import SyncTabs from '../components/SyncTabs.vue'
 import { useTable } from '../composables/useTable.js'
 import ConversionNote from '../components/ConversionNote.vue'
+import { MENU_NAMES } from '../i18n/menu.js'
 import { apiMessage, listTables, syncAll } from '../lib/api.js'
 import { loadPortfolioDate } from '../lib/portfolioDate.js'
 import { formatCell, formatDateTime, formatNumber } from '../lib/format.js'

@@ -20,10 +20,14 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'pages.subscription' },
   },
   {
+    // Rubrique GoogleSheet : menu à gauche (SheetLayout.vue), Connection (/googlesheet, brancher la feuille et
+    // Tout actualiser) et Tutorial (/googlesheet/tutorial, comment créer et remplir la feuille)
     path: '/googlesheet',
-    name: 'SheetPage',
-    component: () => import('../views/SourcePage.vue'),
-    meta: { titleKey: 'pages.sheet' },
+    component: () => import('../views/SheetLayout.vue'),
+    children: [
+      { path: '', name: 'SheetPage', component: () => import('../views/SourcePage.vue'), meta: { titleKey: 'pages.sheet' } },
+      { path: 'tutorial', name: 'SheetTutorial', component: () => import('../views/SheetTutorialPage.vue'), meta: { titleKey: 'pages.sheetTutorial' } },
+    ],
   },
   {
     // Rubrique Charts : menu à gauche, page choisie à droite (GraphiquesLayout.vue) ; /charts ouvre Flow.

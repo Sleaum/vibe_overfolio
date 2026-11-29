@@ -1,0 +1,120 @@
+// Page Tutorial de la rubrique GoogleSheet (/googlesheet/tutorial) : les onglets à créer dans la feuille, leurs colonnes
+// et un exemple de lignes. Les noms d'onglets et de colonnes sont ceux que lit le serveur (backend/googlesheet/schema.py,
+// qui accepte aussi d'autres noms : Enveloppe, Quantité, Secteur…) : ils ne se traduisent pas. Les explications sont
+// dans les fichiers de langue (rubrique sheetTutorial). Les exemples sont FICTIFS : jamais masqués par Privacy.
+
+/** Colonnes présentées : clé (pour les explications, sheetTutorial.columns.<clé>), nom dans la feuille, type de cellule. */
+export const COLUMNS = {
+  date: { name: 'Date', type: 'date' },
+  asset: { name: 'Asset', type: 'text' },
+  sub: { name: 'Sub Asset', type: 'text' },
+  instrument: { name: 'Instrument', type: 'text' },
+  ticker: { name: 'Ticker', type: 'text' },
+  envelope: { name: 'Envelope', type: 'text' },
+  area: { name: 'Area', type: 'text' },
+  quantity: { name: 'Quantity', type: 'number' },
+  assets: { name: 'Assets Master Currency', type: 'number' },
+  liabilities: { name: 'Liabilities Master Currency', type: 'number' },
+  in: { name: 'In', type: 'number' },
+  out: { name: 'Out', type: 'number' },
+  tax: { name: 'Tax', type: 'number' },
+  source: { name: 'Source', type: 'text' },
+  destination: { name: 'Destination', type: 'text' },
+  value: { name: 'Value', type: 'number' },
+  sector: { name: 'Sector', type: 'text' },
+  moat: { name: 'Moat', type: 'text' },
+  rating: { name: 'Rating', type: 'text' },
+  business: { name: 'Business', type: 'text' },
+  exchange: { name: 'Exchange', type: 'text' },
+}
+
+const POSITION_COLUMNS = ['date', 'asset', 'sub', 'instrument', 'envelope', 'area', 'quantity', 'assets', 'liabilities']
+
+/**
+ * Onglets de la feuille, dans l'ordre où les remplir.
+ * - name : nom exact de l'onglet ;
+ * - pages : menus qui le lisent (clés de MENU_NAMES) ;
+ * - essential : colonnes sans lesquelles ses pages ne s'affichent pas ; optional : colonnes qui en ajoutent ;
+ * - sameAs : onglet dont il reprend les colonnes (leurs explications ne sont pas répétées) ;
+ * - example : colonnes et lignes d'exemple (dates en AAAA-MM-JJ, nombres en nombres ; affichés dans la langue active).
+ */
+export const TUTORIAL_TABS = [
+  {
+    name: 'portfolio',
+    required: true,
+    pages: ['snapshot', 'envelopes', 'strategy', 'models', 'simulation'],
+    essential: ['date', 'asset', 'instrument', 'assets'],
+    optional: ['sub', 'envelope', 'area', 'quantity', 'liabilities', 'ticker'],
+    example: {
+      columns: POSITION_COLUMNS,
+      rows: [
+        ['2026-11-14', 'public equity', 'ETF', 'ETF MSCI World', 'PEA', 'World', 260, 27300, ''],
+        ['2026-11-14', 'public equity', 'Stocks', 'Apple', 'CTO', 'USA', 30, 6400, ''],
+        ['2026-11-14', 'real estate', 'Residence', 'Apartment', '', 'France', 1, 250000, -180000],
+        ['2026-11-14', 'fiat', 'Cash', 'Savings account', '', 'France', '', 18000, ''],
+      ],
+    },
+  },
+  {
+    name: 'history',
+    required: false,
+    pages: ['flow', 'performance', 'volatility', 'envelopes', 'snapshot', 'simulation'],
+    sameAs: 'portfolio',
+    essential: ['date', 'asset', 'instrument', 'assets'],
+    optional: ['sub', 'envelope', 'area', 'quantity', 'liabilities'],
+    example: {
+      columns: ['date', 'asset', 'instrument', 'quantity', 'assets', 'liabilities'],
+      rows: [
+        ['2026-10-01', 'public equity', 'ETF MSCI World', 254, 26200, ''],
+        ['2026-10-01', 'real estate', 'Apartment', 1, 250000, -181200],
+        ['2026-11-01', 'public equity', 'ETF MSCI World', 260, 27300, ''],
+        ['2026-11-01', 'real estate', 'Apartment', 1, 250000, -180000],
+      ],
+    },
+  },
+  {
+    name: 'inout',
+    required: false,
+    pages: ['performance', 'flow', 'simulation'],
+    essential: ['date', 'in'],
+    optional: ['out', 'tax'],
+    example: {
+      columns: ['date', 'in', 'out', 'tax'],
+      rows: [
+        ['2026-10-01', 600, 0, 0],
+        ['2026-11-01', 600, 200, 30],
+      ],
+    },
+  },
+  {
+    name: 'budget',
+    required: false,
+    pages: ['budget'],
+    essential: ['source', 'destination', 'value'],
+    optional: [],
+    example: {
+      columns: ['source', 'destination', 'value'],
+      rows: [
+        ['Salary', 'Housing', 1200],
+        ['Salary', 'Food', 500],
+        ['Salary', 'Savings', 600],
+      ],
+    },
+  },
+  {
+    name: 'stock',
+    required: false,
+    pages: ['strategy'],
+    essential: ['instrument'],
+    optional: ['ticker', 'sector', 'moat', 'rating', 'business', 'exchange', 'area'],
+    example: {
+      columns: ['instrument', 'ticker', 'sector', 'moat', 'rating', 'business', 'exchange', 'area'],
+      rows: [['Apple', 'AAPL', 'Technology', 'Wide', 'AA+', 'Hardware', 'NASDAQ', 'USA']],
+    },
+  },
+]
+
+/** Clés des colonnes dont l'onglet donne l'explication (celles d'un onglet `sameAs` sont déjà expliquées). */
+export function explainedColumns(tab) {
+  return tab.sameAs ? [] : [...tab.essential, ...tab.optional]
+}

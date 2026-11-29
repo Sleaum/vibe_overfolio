@@ -60,7 +60,8 @@
     "modelsTarget": "Target allocation",
     "notFound": "Page not found",
     "performance": "Wealth performance",
-    "subscription": "Subscription"
+    "subscription": "Subscription",
+    "sheetTutorial": "Create and fill in your sheet"
   },
   "apiErrors": {
     "unreachable": "Can’t reach the server. Check that the application is running.",
@@ -754,7 +755,8 @@
     "tabFailure": "{tab}: {message}",
     "error": "error",
     "removedNotice": "{count} tab from the previous document removed: {names}. | {count} tabs from the previous document removed: {names}.",
-    "computedColumns": "Columns calculated by the site (ECB rates): {columns}."
+    "computedColumns": "Columns calculated by the site (ECB rates): {columns}.",
+    "tutorialHint": "No sheet yet, or unsure about the columns? It’s all explained in"
   },
   "sheetSettings": {
     "title": "Google Sheets connection",
@@ -1522,5 +1524,91 @@
     },
     "cancelPending": "Cancellation received. Saving…",
     "cancelDone": "Your cancellation is saved."
+  },
+  "sheetTutorial": {
+    "lead": "Overfolio reads your own Google Sheets file. Here is how to create it, what to put in each tab, then how to connect it.",
+    "summary": "Contents",
+    "required": "required",
+    "optionalTab": "optional",
+    "usedBy": "Read by:",
+    "essential": "Required columns",
+    "optional": "Extra columns",
+    "example": "Example: the column names row, then a few rows",
+    "sameAs": "Same columns as {tab}, explained above. Write them the same way from one month to the next.",
+    "openConnection": "Open {menu}",
+    "steps": {
+      "create": {
+        "title": "Create the sheet",
+        "items": [
+          "Open Google Sheets with your Google account and create a blank sheet (type sheets.new in the address bar).",
+          "Add one tab per kind of data, named exactly like this, in lower case: portfolio, history, inout, budget, stock.",
+          "Only portfolio is required. Each other tab opens more pages: start simple, add more later.",
+          "In each tab, row 1 holds the column names, then one row per item."
+        ]
+      },
+      "tabs": {
+        "title": "Fill in the tabs",
+        "intro": "Write the column names as shown below. Case, accents and spaces don’t matter, and several French names are accepted too (Enveloppe, Quantité, Secteur…). Column order is free, and you can add other columns: they are kept without getting in the way."
+      },
+      "rules": {
+        "title": "Writing rules",
+        "items": [
+          "Dates: 14/11/2026 or 2026-11-14, or a real Google Sheets date.",
+          "Amounts: numbers, with or without spaces or symbols (1,234.56 € or 1234.56). An unreadable cell is not counted, and the page flags it in red.",
+          "Debts: negative, in Liabilities Master Currency.",
+          "Currency: euros by default. If your sheet uses another currency, write its code (USD, CHF…) in the cell just above the Assets Master Currency column name; the column names then move to row 2.",
+          "Formulas: allowed, Overfolio reads the calculated values.",
+          "Always write the same investment the same way (Apple, not Apple then Apple Inc.): that is what links the months together."
+        ]
+      },
+      "connect": {
+        "title": "Connect the sheet",
+        "items": [
+          "Open Connection, in the left menu.",
+          "Choose “2. Google account” (recommended: your sheet stays private and Overfolio only sees this file), click “Allow access to my sheet”, then “Choose my sheet”. Or “1. Public link”, if you accept that anyone with the link can see your sheet.",
+          "Check the tabs to sync (“Suggest the document’s tabs”), then click Refresh all.",
+          "Pick each tab in the drop-down menu: you see your rows as Overfolio read them."
+        ]
+      },
+      "monthly": {
+        "title": "Every month",
+        "items": [
+          "Update the values in portfolio, and its Date.",
+          "Copy these rows to the end of history, dated with the month: that is the month’s record.",
+          "Add a row to inout for the month’s contributions and withdrawals.",
+          "Click Refresh all in Connection: the charts follow."
+        ]
+      }
+    },
+    "tabs": {
+      "portfolio": "What you own today: one row per investment, account or asset, with its current value. It is today’s snapshot of your wealth.",
+      "history": "Your past records: every month, a copy of the portfolio rows, dated with the month. This is what draws the curves over time.",
+      "inout": "The money you add to or take out of your wealth, month by month. Without it, Performance counts your contributions as gains.",
+      "budget": "Your monthly budget as flows: where the money comes from (Source) and where it goes (Destination).",
+      "stock": "Information about your stocks, linked to portfolio by Instrument or Ticker, for the Strategy rings."
+    },
+    "columns": {
+      "date": "Record date (14/11/2026 or 2026-11-14). In portfolio, the day you noted the values; in history, a day of the month (the 1st, for example).",
+      "asset": "Asset type. The usual types have their own colour: public equity, real estate, fiat, crypto, commodity, managed futures, exotic, depreciating. You can create others.",
+      "sub": "Sub-type, for detail: ETF, Stocks, Funds, Cash, Bitcoin…",
+      "instrument": "Name of the investment or asset: ETF MSCI World, Apple, Savings account… The same name from one month to the next.",
+      "ticker": "Stock symbol (AAPL). It helps link the stock rows.",
+      "envelope": "Investment envelope or account that holds it: PEA, CTO, life insurance… Empty for what is in no envelope.",
+      "area": "Country or region: France, USA, World, Europe… For the Strategy world map.",
+      "quantity": "Number of units. With the value, Volatility works out the unit price.",
+      "assets": "Current value of the row, in the sheet’s currency (euros by default).",
+      "liabilities": "Debt linked to the row, as a negative number (-180000 for a loan). Empty if there is none.",
+      "in": "Money added to your wealth that month: contributions, savings.",
+      "out": "Money taken out that month.",
+      "tax": "Taxes paid on your investments that month.",
+      "source": "Where the money comes from: Salary, Rent received…",
+      "destination": "Where it goes: Housing, Food, Savings…",
+      "value": "Amount of the flow over the month.",
+      "sector": "Business sector: Technology, Health…",
+      "moat": "Lasting competitive advantage: Wide, Narrow, None.",
+      "rating": "S&P credit rating: AA+, BBB…",
+      "business": "Kind of business or business model.",
+      "exchange": "Stock exchange: NASDAQ, Euronext Paris…"
+    }
   }
 }

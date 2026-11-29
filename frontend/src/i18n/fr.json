@@ -60,7 +60,8 @@
     "modelsTarget": "Allocation cible",
     "notFound": "Page introuvable",
     "performance": "Performance du patrimoine",
-    "subscription": "Abonnement"
+    "subscription": "Abonnement",
+    "sheetTutorial": "Créer et remplir ta feuille"
   },
   "apiErrors": {
     "unreachable": "Impossible de joindre le serveur. Vérifie que l’application est démarrée.",
@@ -754,7 +755,8 @@
     "tabFailure": "{tab} : {message}",
     "error": "erreur",
     "removedNotice": "{count} onglet de l’ancien document retiré : {names}. | {count} onglets de l’ancien document retirés : {names}.",
-    "computedColumns": "Colonnes calculées par le site (taux BCE) : {columns}."
+    "computedColumns": "Colonnes calculées par le site (taux BCE) : {columns}.",
+    "tutorialHint": "Pas encore de feuille, ou un doute sur les colonnes ? Tout est expliqué dans"
   },
   "sheetSettings": {
     "title": "Connexion à Google Sheets",
@@ -1522,5 +1524,91 @@
     },
     "cancelPending": "Résiliation reçue. Enregistrement en cours…",
     "cancelDone": "Ta résiliation est enregistrée."
+  },
+  "sheetTutorial": {
+    "lead": "Overfolio lit ta propre feuille Google Sheets. Voici comment la créer, quoi mettre dans chaque onglet, puis comment la brancher.",
+    "summary": "Au sommaire",
+    "required": "indispensable",
+    "optionalTab": "facultatif",
+    "usedBy": "Lu par :",
+    "essential": "Colonnes indispensables",
+    "optional": "Colonnes en plus",
+    "example": "Exemple : la ligne des noms de colonnes, puis quelques lignes",
+    "sameAs": "Mêmes colonnes que {tab}, expliquées plus haut. Écris-les de la même façon d’un mois à l’autre.",
+    "openConnection": "Ouvrir {menu}",
+    "steps": {
+      "create": {
+        "title": "Créer la feuille",
+        "items": [
+          "Ouvre Google Sheets avec ton compte Google et crée une feuille vierge (tape sheets.new dans la barre d’adresse).",
+          "Ajoute un onglet par type de données, avec exactement ces noms, en minuscules : portfolio, history, inout, budget, stock.",
+          "Seul portfolio est indispensable. Chaque autre onglet ouvre des pages en plus : commence simple, complète plus tard.",
+          "Dans chaque onglet, la ligne 1 porte les noms de colonnes, puis une ligne par élément."
+        ]
+      },
+      "tabs": {
+        "title": "Remplir les onglets",
+        "intro": "Les noms de colonnes s’écrivent comme ci-dessous. Majuscules, accents et espaces ne comptent pas, et plusieurs noms français sont aussi acceptés (Enveloppe, Quantité, Secteur…). L’ordre des colonnes est libre, et tu peux en ajouter d’autres : elles sont gardées sans rien gêner."
+      },
+      "rules": {
+        "title": "Règles d’écriture",
+        "items": [
+          "Dates : 14/11/2026 ou 2026-11-14, ou une vraie date de Google Sheets.",
+          "Montants : des nombres, avec ou sans espaces ni symbole (1 234,56 € ou 1234.56). Une cellule illisible n’est pas comptée, et la page le signale en rouge.",
+          "Dettes : en négatif, dans Liabilities Master Currency.",
+          "Devise : euros par défaut. Si ta feuille est dans une autre devise, écris son code (USD, CHF…) dans la case juste au-dessus du nom de colonne Assets Master Currency ; les noms de colonnes passent alors en ligne 2.",
+          "Formules : permises, Overfolio lit les valeurs calculées.",
+          "Écris toujours un même placement de la même façon (Apple, pas Apple puis Apple Inc.) : c’est ce qui relie les mois entre eux."
+        ]
+      },
+      "connect": {
+        "title": "Brancher la feuille",
+        "items": [
+          "Ouvre Connection, dans le menu de gauche.",
+          "Choisis « 2. Compte Google » (conseillé : ta feuille reste privée et Overfolio ne voit que ce fichier), clique sur « Autoriser l’accès à ma feuille », puis « Choisir ma feuille ». Ou « 1. Lien public », si tu acceptes que quiconque a le lien voie ta feuille.",
+          "Vérifie les onglets à synchroniser (« Proposer les onglets du document »), puis clique sur Tout actualiser.",
+          "Choisis chaque onglet dans le menu déroulant : tu vois tes lignes telles qu’Overfolio les a lues."
+        ]
+      },
+      "monthly": {
+        "title": "Chaque mois",
+        "items": [
+          "Mets à jour les valeurs de portfolio, et sa Date.",
+          "Recopie ces lignes à la fin de history, datées du mois : c’est le relevé du mois.",
+          "Ajoute une ligne à inout pour tes versements et retraits du mois.",
+          "Clique sur Tout actualiser dans Connection : les graphiques suivent."
+        ]
+      }
+    },
+    "tabs": {
+      "portfolio": "Ce que tu possèdes aujourd’hui : une ligne par placement, compte ou bien, avec sa valeur actuelle. C’est la photo du jour de ton patrimoine.",
+      "history": "Tes relevés passés : chaque mois, une copie des lignes de portfolio, datée du mois. C’est ce qui trace les courbes dans le temps.",
+      "inout": "L’argent que tu ajoutes à ton patrimoine ou que tu en retires, mois par mois. Sans lui, Performance compte tes versements comme des gains.",
+      "budget": "Ton budget du mois en flux : d’où vient l’argent (Source) et où il va (Destination).",
+      "stock": "Des informations sur tes actions, rattachées à portfolio par Instrument ou Ticker, pour les anneaux de Strategy."
+    },
+    "columns": {
+      "date": "Date du relevé (14/11/2026 ou 2026-11-14). Dans portfolio, le jour où tu as noté les valeurs ; dans history, un jour du mois (le 1er, par exemple).",
+      "asset": "Type d’actif. Les types habituels ont leur couleur : public equity, real estate, fiat, crypto, commodity, managed futures, exotic, depreciating. Tu peux en créer d’autres.",
+      "sub": "Sous-type, pour le détail : ETF, Stocks, Funds, Cash, Bitcoin…",
+      "instrument": "Nom du placement ou du bien : ETF MSCI World, Apple, Savings account… Le même nom d’un mois à l’autre.",
+      "ticker": "Symbole boursier (AAPL). Il aide à rattacher les lignes de stock.",
+      "envelope": "Enveloppe ou compte qui le contient : PEA, CTO, assurance vie… Vide pour ce qui n’est dans aucune enveloppe.",
+      "area": "Pays ou zone : France, USA, World, Europe… Pour la carte du monde de Strategy.",
+      "quantity": "Nombre de parts. Avec la valeur, Volatility en tire le prix unitaire.",
+      "assets": "Valeur actuelle de la ligne, dans la devise de la feuille (euros par défaut).",
+      "liabilities": "Dette liée à la ligne, en négatif (-180000 pour un prêt). Vide s’il n’y en a pas.",
+      "in": "Argent ajouté ce mois-là à ton patrimoine : versements, épargne.",
+      "out": "Argent retiré ce mois-là.",
+      "tax": "Impôts et taxes payés sur tes placements ce mois-là.",
+      "source": "D’où vient l’argent : Salary, Rent received…",
+      "destination": "Où il va : Housing, Food, Savings…",
+      "value": "Montant du flux sur le mois.",
+      "sector": "Secteur d’activité : Technology, Health…",
+      "moat": "Avantage concurrentiel durable : Wide, Narrow, None.",
+      "rating": "Note de crédit S&P : AA+, BBB…",
+      "business": "Type d’activité ou modèle économique.",
+      "exchange": "Place de cotation : NASDAQ, Euronext Paris…"
+    }
   }
 }

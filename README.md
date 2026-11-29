@@ -93,7 +93,9 @@ overfolio/
 │       ├── assets/tailwind.css     # base : focus clavier, animations réduites, colonne de contenu (aucune couleur)
 │       ├── views/                  # une page par route
 │       │   ├── HeroSection.vue     #   /                   présentation et vente
-│       │   ├── SourcePage.vue      #   /googlesheet        onglets de la base, bouton Tout actualiser
+│       │   ├── SheetLayout.vue     #   /googlesheet        rubrique GoogleSheet : menu à gauche (Tutorial, Connection), page choisie à droite
+│       │   ├── SourcePage.vue      #   /googlesheet        Connection : brancher la feuille, onglets de la base, bouton Tout actualiser
+│       │   ├── SheetTutorialPage.vue # /googlesheet/tutorial Tutorial : créer et remplir la feuille (onglets, colonnes, exemples), la brancher
 │       │   ├── GraphiquesLayout.vue #  /charts             bouton Brut / Net, menu à gauche (7 entrées), couleurs des actifs, page choisie à droite
 │       │   ├── GraphiquePage.vue   #   /charts/<nom>       un graphique
 │       │   ├── PortfolioFlowPage.vue #  /charts/flow       l'historique mois par mois
@@ -360,7 +362,9 @@ En production, il reste coupé (`docker-compose.prod.yml`). Les droits des compt
 
 ## Google Sheets
 
-Sur la page **GoogleSheet**, le bloc « Connexion à Google Sheets » est toujours déplié. Il commence par le **mode de connexion**, deux cartes à choix unique toujours visibles ; seuls les champs du mode choisi s'affichent. Les onglets à synchroniser ne sont pas dans ce formulaire (voir « Onglets » ci-dessous) :
+La rubrique **GoogleSheet** a un menu à gauche : **Tutorial** (`/googlesheet/tutorial`) explique comment créer et remplir la feuille, onglet par onglet et colonne par colonne (onglets, colonnes et exemples dans `frontend/src/lib/sheetTutorial.js`, à tenir à jour avec `backend/googlesheet/schema.py`) ; **Connection** (`/googlesheet`) la branche.
+
+Sur la page **Connection**, le bloc « Connexion à Google Sheets » est toujours déplié. Il commence par le **mode de connexion**, deux cartes à choix unique toujours visibles ; seuls les champs du mode choisi s'affichent. Les onglets à synchroniser ne sont pas dans ce formulaire (voir « Onglets » ci-dessous) :
 
 | Carte | Champs affichés |
 |---|---|
@@ -472,7 +476,7 @@ Les droits sont **calculés à chaque requête** (`backend/core/access.py`), à 
 | Niveau | Qui | Accès |
 |---|---|---|
 | Aucun | pas connecté, compte bloqué, ou désactivé | présentation et connexion |
-| Membre | connecté, sans accès accordé ni abonnement payé (avec `OPEN_SIGNUP=True`, accès gratuit échu ou abonnement arrêté) | page GoogleSheet (brancher sa feuille, Tout actualiser, vérifier ses onglets) et `/abonnement` ; Charts, Simulation et Models mènent à `/abonnement` |
+| Membre | connecté, sans accès accordé ni abonnement payé (avec `OPEN_SIGNUP=True`, accès gratuit échu ou abonnement arrêté) | rubrique GoogleSheet (Tutorial ; Connection : brancher sa feuille, Tout actualiser, vérifier ses onglets) et `/abonnement` ; Charts, Simulation et Models mènent à `/abonnement` |
 | Complet | propriétaire (`OWNER_EMAILS` du `.env`), accès gratuit valable ou abonnement payé (voir « Abonnement Stripe ») | tout le site |
 
 - **Identité** : le compte Google, retrouvé par `sub` ; une autre personne qui reprend une adresse n'hérite pas du compte.
@@ -1167,7 +1171,8 @@ Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-cl
 | Adresse | Fichier | Contenu |
 |---|---|---|
 | `/` | `views/HeroSection.vue` et `components/landing/` | Présentation, ouverte sans connexion : promesse, bouton Commencer et courbe d'exemple, trois avantages, « Comment ça marche, page par page » (connexion, mode de connexion de GoogleSheet, Tout actualiser, puis les menus de gauche de Charts, Simulation et Models, posés l'un sur l'autre comme trois pages : chaque étape avec un aperçu dessiné de sa page), « Un graphique pour chaque question » (8 vrais graphiques du site, sous leur nom sur le site : Patrimoine par devise, Ton patrimoine, Performance par mois, Enveloppes et instruments, Carte du monde, Volatilité sur 1 an, Flux du budget et Patrimoine net simulé de Monte Carlo, construits avec le portefeuille fictif de `lib/sample.js`, chacun avec le nom de son menu et un lien vers sa page ; la carte charge ses frontières à part), questions fréquentes. Aucun appel à l'API |
-| `/googlesheet` | `views/SourcePage.vue` | Connexion (`SheetSettings.vue`), onglets à synchroniser (`SyncTabs.vue`), menu des onglets, tableau (en-tête fixe, recherche, 50 lignes par page), bouton Tout actualiser. `/googlesheet?onglet=budget` ouvre un onglet précis |
+| `/googlesheet/tutorial` | `views/SheetLayout.vue` et `views/SheetTutorialPage.vue`, `lib/sheetTutorial.js` | Rubrique GoogleSheet (lien de l'en-tête) : menu à gauche (Tutorial, Connection). Tutorial : comment créer la feuille, les cinq onglets (à quoi chacun sert, pages qui le lisent, colonnes indispensables et en plus, exemple de lignes, explication de chaque colonne), règles d'écriture, la brancher, quoi faire chaque mois. Ouverte aux membres ; aucun appel à l'API |
+| `/googlesheet` | `views/SheetLayout.vue` et `views/SourcePage.vue` | Connection, entrée par défaut de la rubrique : lien vers Tutorial sous le titre, connexion (`SheetSettings.vue`), onglets à synchroniser (`SyncTabs.vue`), menu des onglets, tableau (en-tête fixe, recherche, 50 lignes par page), bouton Tout actualiser. `/googlesheet?onglet=budget` ouvre un onglet précis |
 | `/charts` | `views/GraphiquesLayout.vue` | Mise en page de la rubrique : en haut à gauche le bouton Brut / Net (`lib/amounts.js`), puis le menu en colonne (liste `MENU` de `lib/charts/index.js` : Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget), puis « Couleurs des actifs » (`components/charts/AssetColorSettings.vue`, voir « Couleurs des graphiques »), page choisie à droite. `/charts` ouvre Flow. Les sept pages et `/charts/<nom>` s'affichent dans cette mise en page ; sur mobile, le menu devient une rangée d'onglets. Menu, onglets et largeurs : `components/SectionLayout.vue`, commun aux rubriques Charts, Models et Simulation (voir « Rubriques à menu ») |
 | `/charts/<nom>` | `views/GraphiquePage.vue` et `components/charts/ChartView.vue` | Un graphique : titre, date des données, explication, source des chiffres, vue tableau. `budget` ou l'un des graphiques de Flow, Envelopes ou Volatility (leur fil d'Ariane passe par leur page) |
 | `/charts/flow` | `views/PortfolioFlowPage.vue` et `components/charts/ChartGroup.vue` | L'historique mois par mois : les graphiques de Flow sur une seule page (« Tes dettes » en plus en mode Brut), avec, sous le titre, les réglages de toute la page : les devises de « Patrimoine par devise », puis la période. Choix d'année (`?annee=2026`), qui remplace les pages 2024, 2025 et 2026 de l'ancien rapport, et curseur des mois de début et de fin (`?de=2026-03&a=2026-09`, `components/ui/MonthRangeSlider.vue`), dans l'année choisie ou sur toute la période. Le curseur s'applique à tous les graphiques sauf « Patrimoine et tendance » (`allMonths` dans sa spécification), qui garde toute l'année ou toute la période. Changer d'année remet les mois à toute l'année ; la variation du premier mois affiché n'est pas calculée, faute de mois précédent dans la période |
@@ -1507,13 +1512,14 @@ Neuf réglages sont gardés sur le profil en base. Tous passent par `createProfi
 
 ### Rubriques à menu
 
-Charts, Models et Simulation partagent `components/SectionLayout.vue` : menu en colonne à gauche, page choisie à droite ; sur petit écran, une rangée d'onglets au-dessus de la page, qui défile, et l'onglet actif y est ramené au milieu à chaque changement de page. Chaque rubrique ne déclare que ce qui lui est propre :
+Charts, Models, Simulation et GoogleSheet partagent `components/SectionLayout.vue` : menu en colonne à gauche, page choisie à droite ; sur petit écran, une rangée d'onglets au-dessus de la page, qui défile, et l'onglet actif y est ramené au milieu à chaque changement de page. Chaque rubrique ne déclare que ce qui lui est propre :
 
 | Rubrique | Entrées | Entrée active | Largeurs (colonne, contenu) | Au-dessus / sous le menu |
 |---|---|---|---|---|
 | Charts (`views/GraphiquesLayout.vue`) | `MENU` de `lib/charts/index.js` | `menuKeyFor` : un graphique ouvert seul allume l'entrée de son groupe | `lg:w-56`, `page-container` | Brut / Net ; couleurs des actifs |
 | Models (`views/ModelsLayout.vue`) | Target, Classic | adresse de la page | `lg:w-48`, `max-w-[88rem]` (tableau de Classic) | Brut / Net |
 | Simulation (`views/SimulationLayout.vue`) | `SIMULATION_MENU` de `lib/simulationMenu.js` ; mention « bientôt » (`badge`) sur les méthodes à venir | adresse de la page | `lg:w-52`, `max-w-[88rem]` | — |
+| GoogleSheet (`views/SheetLayout.vue`) | Tutorial, Connection | adresse de la page | `lg:w-48`, `max-w-[88rem]` (tableau des onglets) | — |
 
 Le bouton Brut / Net est `components/AmountModeToggle.vue`. Pour une nouvelle rubrique : une vue qui passe `title` (nom de `MENU_NAMES`), `items` (`[{ key, to, title, badge? }]`), `width` (`{ column, content }`, classes Tailwind écrites en entier) et, si besoin, `active-key` et les emplacements `above-menu` / `below-menu`.
 
@@ -1585,7 +1591,7 @@ t('nav.charts')     titre de l'onglet    nombres et dates       (menu de l'en-t�
 
 **Couverture** : tout le site est traduit, pages, graphiques (titres, explications, légendes, infobulles, vues tableau, textes pour les lecteurs d'écran), messages d'erreur du serveur, nombres, dates et pourcentages. Restent tels quels : les données de ta feuille, les noms de colonnes et d'onglets, les noms des menus et les messages destinés aux développeurs (console, ligne de commande). Les traductions thaïes sont à faire relire par une personne qui parle thaï.
 
-**Menus** : leurs noms sont toujours en anglais, dans toutes les langues : en-tête et pied de page (GoogleSheet, Charts, Simulation, Models), menu de la rubrique Charts (Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget) menu de la rubrique Simulation (Monte Carlo, Backtesting, Stress testing, Scenarios, Parametric, Bootstrap, Regimes, Macro factors) et menu de la rubrique Models (Target, Classic). Ils sont dans `frontend/src/i18n/menu.js` (`MENU_NAMES`), pas dans les fichiers de langue. Tout le reste est traduit, titres des pages compris (« Historique du patrimoine » sous le menu Flow, « Patrimoine aujourd’hui » sous Snapshot…). Une phrase qui renvoie à un menu reprend son nom anglais (« la page Charts »).
+**Menus** : leurs noms sont toujours en anglais, dans toutes les langues : en-tête et pied de page (GoogleSheet, Charts, Simulation, Models), menu de la rubrique Charts (Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget) menu de la rubrique Simulation (Monte Carlo, Backtesting, Stress testing, Scenarios, Parametric, Bootstrap, Regimes, Macro factors) menu de la rubrique Models (Target, Classic) et menu de la rubrique GoogleSheet (Tutorial, Connection). Ils sont dans `frontend/src/i18n/menu.js` (`MENU_NAMES`), pas dans les fichiers de langue. Tout le reste est traduit, titres des pages compris (« Historique du patrimoine » sous le menu Flow, « Patrimoine aujourd’hui » sous Snapshot…). Une phrase qui renvoie à un menu reprend son nom anglais (« la page Charts »).
 
 **Dans le code** : un graphique déclare son titre, son résumé, son explication et sa source par des getters (`get title() { return t('charts.<nom>.title') }`), lus au moment de l'affichage ; les paragraphes sont des listes (`tList()`). Un texte au pluriel s'écrit « un | plusieurs » et s'appelle `t('cle', { count }, count)`. Un paragraphe qui contient un lien utilise `<i18n-t keypath="…">` avec un emplacement par lien, pour que le lien tombe au bon endroit dans chaque langue.
 
@@ -1649,7 +1655,8 @@ cd frontend && npm run test:watch # relance à chaque modification
 | `simulation.test.js` | `lib/simulation.js` | Monte Carlo : mêmes résultats avec la même graine, centiles ordonnés, rendement moyen égal à `mu`, cas sans hasard (versements, dette, frais, objectif, ruine) |
 | `echartsThemes.test.js` | `lib/echartsThemes.js`, `chartInk` | Thèmes clair et sombre faits des couleurs de `theme.js` ; aucune couleur claire dans le thème sombre |
 | `api.test.js` | `lib/api.js` | Les pages demandent les lignes lues par le serveur sans paramètre ; GoogleSheet demande `values=raw` ; une réponse 401 `login_required` ou 403 `email_not_allowed` renvoie vers `/newpage` ; 402 `subscription_required` renvoie vers `/abonnement` |
-| `access.test.js` | `lib/access.js` | Garde du routeur : pages publiques, membres (GoogleSheet, abonnement), accès complet ; retour sur la page demandée |
+| `access.test.js` | `lib/access.js` | Garde du routeur : pages publiques, membres (GoogleSheet, Tutorial, abonnement), accès complet ; retour sur la page demandée |
+| `sheetTutorial.test.js` | `lib/sheetTutorial.js` | Tutorial : les cinq onglets, portfolio seul indispensable ; colonnes connues et exemples complets ; menus cités existants ; chaque onglet et chaque colonne expliqués en français, anglais et thaï |
 | `subscription.test.js` | `lib/subscription.js` | Page `/abonnement` : situation selon l'abonnement (essai, actif, résilié, paiement refusé, accès gratuit, membre) ; seules les adresses de Stripe en https sont suivies ; attente de l'activation (accès ouvert, abandon, page quittée) ; résiliation proposée seulement pour un abonnement en cours, attente de son enregistrement |
 | `landing.test.js` | `lib/sample.js`, graphiques de la vitrine | Chaque graphique de la vitrine de la page de présentation se construit avec le portefeuille fictif : devises EUR, USD, CHF ; quatre types d'actifs ; mois en hausse et en baisse ; au moins cinq pays sur la carte ; volatilité, enveloppes, budget ; éventail de Monte Carlo dans l'ordre |
 | `redirects.test.js` | `router/legacyPaths.js`, `scripts/redirects.js` | Chaque ancienne adresse mène à une page ou un graphique qui existe ; périodes de Volatility gardées ; redirections nginx à jour |
