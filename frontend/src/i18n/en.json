@@ -1547,8 +1547,9 @@
         ],
         "copyTitle": "Copy the template sheet",
         "copyItems": [
-          "Click “Copy the template”: Google Sheets opens and offers “Make a copy”. Sign in to your Google account if needed.",
-          "The copy is yours, in your Google Drive, and stays private. You can rename it.",
+          "Click “Copy the template”: Google Sheets opens and offers “Make a copy”.",
+          "The copy is created in the Google Drive of your Overfolio account ({email}), even if another Google account is open in your browser. If Google asks you to sign in, use this account.",
+          "The copy is yours and stays private. You can rename it.",
           "It already has the five tabs (portfolio, history, inout, budget, stock), their columns, example rows and drop-down lists.",
           "Replace the example rows with your own, without renaming the tabs or the columns."
         ],

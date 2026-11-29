@@ -122,13 +122,19 @@ export function explainedColumns(tab) {
 /**
  * Lien de copie de la feuille modèle, s'il en vient bien un de Google Sheets (https://docs.google.com/…/copy) :
  * le site n'ouvre aucune autre adresse reçue. '' sinon : la page explique alors comment créer une feuille vierge.
+ * `email` : le compte Google connecté à Overfolio. Google fait la copie dans le Drive de ce compte (authuser), et pas
+ * dans celui d'un autre compte ouvert dans le navigateur ; s'il n'y est pas ouvert, Google demande de s'y connecter.
  */
-export function templateCopyUrl(value) {
+export function templateCopyUrl(value, email = '') {
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' && url.hostname === 'docs.google.com' && /^\/spreadsheets\/d\/[\w-]+\/copy$/.test(url.pathname)
-      ? url.href
-      : ''
+    if (url.protocol !== 'https:' || url.hostname !== 'docs.google.com' || !/^\/spreadsheets\/d\/[\w-]+\/copy$/.test(url.pathname)) {
+      return ''
+    }
+    url.search = ''
+    url.hash = ''
+    if (email) url.searchParams.set('authuser', email)
+    return url.href
   } catch {
     return ''
   }

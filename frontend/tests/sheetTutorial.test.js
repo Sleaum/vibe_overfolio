@@ -43,6 +43,9 @@ describe('Tutorial de la rubrique GoogleSheet', () => {
   it('ouvre seulement un lien de copie de Google Sheets', () => {
     const copy = 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz_0123456789-xy/copy'
     expect(templateCopyUrl(copy)).toBe(copy)
+    // Copie dans le Drive du compte connecté à Overfolio, pas d'un autre compte ouvert dans le navigateur
+    expect(templateCopyUrl(copy, 'alice+test@gmail.com')).toBe(`${copy}?authuser=alice%2Btest%40gmail.com`)
+    expect(templateCopyUrl(`${copy}?authuser=autre@gmail.com`, 'alice@gmail.com')).toBe(`${copy}?authuser=alice%40gmail.com`)
     for (const value of ['', null, 'http://docs.google.com/spreadsheets/d/abc/copy', 'https://docs.google.com.evil.org/spreadsheets/d/abc/copy',
       'https://docs.google.com/spreadsheets/d/abc/edit', 'javascript:alert(1)']) {
       expect(templateCopyUrl(value), String(value)).toBe('')

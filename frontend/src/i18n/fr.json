@@ -1547,8 +1547,9 @@
         ],
         "copyTitle": "Copier la feuille modèle",
         "copyItems": [
-          "Clique sur « Copier le modèle » : Google Sheets s’ouvre et propose « Créer une copie ». Connecte-toi à ton compte Google si besoin.",
-          "La copie est à toi, dans ton Google Drive, et reste privée. Tu peux la renommer.",
+          "Clique sur « Copier le modèle » : Google Sheets s’ouvre et propose « Créer une copie ».",
+          "La copie est créée dans le Google Drive de ton compte Overfolio ({email}), même si un autre compte Google est ouvert dans ton navigateur. Si Google te demande de te connecter, utilise ce compte.",
+          "La copie est à toi et reste privée. Tu peux la renommer.",
           "Elle a déjà les cinq onglets (portfolio, history, inout, budget, stock), leurs colonnes, des lignes d’exemple et des listes déroulantes.",
           "Remplace les lignes d’exemple par les tiennes, sans renommer les onglets ni les colonnes."
         ],
