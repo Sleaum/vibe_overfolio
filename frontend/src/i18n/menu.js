@@ -8,6 +8,7 @@ export const MENU_NAMES = {
   charts: 'Charts',
   simulation: 'Simulation',
   models: 'Models',
+  privacy: 'Privacy', // bouton de l'en-tête qui masque les montants (components/ui/PrivacyToggle.vue)
   // Menu de la rubrique Simulation (SimulationLayout.vue, lib/simulationMenu.js)
   monteCarlo: 'Monte Carlo',
   backtest: 'Backtesting',

@@ -1449,5 +1449,9 @@
       "La période commence au dernier relevé avant le premier mois choisi : 2026 part du relevé de fin décembre 2025. Sur moins d’un an, la performance n’est pas ramenée à un an."
     ],
     "footer": "Les chiffres viennent des onglets history et inout de ta feuille. Pour les mettre à jour, utilise le bouton Tout actualiser de la page {sheet}."
+  },
+  "privacy": {
+    "hide": "Masquer les montants (Privacy)",
+    "show": "Afficher les montants"
   }
 }

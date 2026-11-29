@@ -5,6 +5,7 @@
 import { intlLocale, locale, t } from '../i18n/index.js'
 import { isoToTimestamp, toIsoDate } from './dates.js'
 import { displayCurrency } from './displayCurrency.js'
+import { MASK, privacyMode } from './privacy.js'
 
 const NBSP = '\u00a0'
 
@@ -69,10 +70,27 @@ export function currencyLabel(code = displayCurrency.value) {
   return code === 'EUR' ? t('displayCurrency.euros') : code
 }
 
+/**
+ * Montant masqué (bouton Privacy) : les chiffres sont remplacés, le symbole reste à sa place dans la langue active
+ * ("••••• €", "€•••••", "฿•••••"). Le signe aussi disparaît : une perte ne se devine pas.
+ */
+function maskedMoney(code) {
+  try {
+    const parts = currencyFormat(code).formatToParts(1)
+    const symbol = parts.find((part) => part.type === 'currency')?.value ?? code
+    const before = parts.findIndex((part) => part.type === 'currency') < parts.findIndex((part) => part.type === 'integer')
+    const space = parts.find((part) => part.type === 'literal')?.value ?? ''
+    return before ? `${symbol}${space}${MASK}` : `${MASK}${space}${symbol}`
+  } catch {
+    return `${MASK} ${code}`
+  }
+}
+
 /** 12345 -> "12 345 CHF" / "12 345 $US" selon la devise ; devise inconnue : le code après le nombre. */
 export function money(value, code) {
   const n = Number(value)
   if (!Number.isFinite(n)) return '–'
+  if (privacyMode.value) return maskedMoney(code)
   let format = null
   try {
     format = currencyFormat(code)
@@ -86,6 +104,7 @@ export function money(value, code) {
 /** Étiquette d'axe sans symbole monétaire : 150000 -> "150 k". */
 export function compactNumber(value) {
   const n = Number(value)
+  if (privacyMode.value && Number.isFinite(n)) return MASK
   return Number.isFinite(n) ? number('compact', { notation: 'compact', maximumFractionDigits: 1 }).format(n) : ''
 }
 
@@ -124,11 +143,12 @@ export function formatNumber(value) {
  * en compact au-delà (0 / 10 k€ / 20 k€ ; €10K en anglais), un seul style par axe.
  * `code` : devise de l'axe ; par défaut celle d'affichage (la page de présentation passe 'EUR').
  */
-export function axisAmountFormatter(maxValue, code = displayCurrency.value) {
+export function axisAmountFormatter(maxValue, code = displayCurrency.value, { mask = true } = {}) {
   const compact = Math.abs(Number(maxValue)) >= 10_000
   return (value) => {
     const n = Number(value)
     if (!Number.isFinite(n)) return ''
+    if (mask && privacyMode.value) return n === 0 ? '0' : MASK // BaseChart redessine au changement du bouton Privacy
     try {
       if (!compact) return currencyFormat(code).format(n)
       // Français et euro : écriture habituelle « 12,5 k€ » ; sinon forme compacte d'Intl (« 12,5 k THB », « €10K »)
@@ -144,7 +164,7 @@ export function axisAmountFormatter(maxValue, code = displayCurrency.value) {
 }
 
 /** Axe de montants toujours en euros (page de présentation). */
-export const axisEuroFormatter = (maxValue) => axisAmountFormatter(maxValue, 'EUR')
+export const axisEuroFormatter = (maxValue) => axisAmountFormatter(maxValue, 'EUR', { mask: false }) // données fictives : jamais masquées
 
 /** Valeur "AAAA-MM-JJ" ou millisecondes UTC -> Date, ou null. */
 function asDate(value) {

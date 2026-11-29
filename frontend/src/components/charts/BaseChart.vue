@@ -1,6 +1,6 @@
 <!--
   Enveloppe d'un graphique ECharts : taille, texte alternatif, animations coupées si demandé, thème du mode actif
-  (clair ou sombre, lib/echartsThemes.js).
+  (clair ou sombre, lib/echartsThemes.js). Redessiné quand on bascule le bouton Privacy (montants masqués).
   `option` vient de lib/charts/*.js ; `label` décrit le graphique pour les lecteurs d'écran
   (la vue « Tableau » donne les mêmes chiffres en texte).
 -->
@@ -32,6 +32,7 @@ import '../../lib/echartsSetup.js'
 import { THEME_NAMES } from '../../lib/echartsThemes.js'
 import { useReducedMotion } from '../../composables/useReducedMotion.js'
 import { pdfExport } from '../../lib/pdfExport.js'
+import { privacyMode } from '../../lib/privacy.js'
 import { useTheme } from '../../composables/useTheme.js'
 
 const { t } = useI18n()
@@ -49,7 +50,10 @@ const reducedMotion = useReducedMotion()
 
 const { isDark } = useTheme()
 
-const finalOption = computed(() =>
-  reducedMotion.value || pdfExport.running ? { ...props.option, animation: false } : props.option,
-)
+// Bouton Privacy : les étiquettes d'axes et les infobulles lisent le mode au moment du dessin ; une nouvelle option
+// (copie) fait redessiner le graphique quand on bascule
+const finalOption = computed(() => {
+  const option = privacyMode.value ? { ...props.option } : props.option
+  return reducedMotion.value || pdfExport.running ? { ...option, animation: false } : option
+})
 </script>

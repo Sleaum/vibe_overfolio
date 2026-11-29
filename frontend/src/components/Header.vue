@@ -2,12 +2,12 @@
   En-tête fixe : à gauche, logo-texte (vers la page de présentation) et date des positions de la table portfolio
   (lib/portfolioDate.js) ; menu à droite.
   À droite du menu : devise d'affichage de Charts et Simulation (CurrencySelect.vue, lib/displayCurrency.js), bouton
-  PDF (tout le site en un PDF, lib/pdfExport.js), compte (connexion avec Google, AccountMenu.vue), langue, bouton
+  Privacy (montants masqués, PrivacyToggle.vue, lib/privacy.js), bouton PDF (tout le site en un PDF, lib/pdfExport.js), compte (connexion avec Google, AccountMenu.vue), langue, bouton
   soleil/lune du mode sombre.
   Mobile : bouton burger accessible (clavier, aria-expanded, libellé qui change, Échap, fermeture au clic extérieur).
   Le menu de l'ordinateur (GoogleSheet, Charts, Simulation, Models) n'apparaît qu'à partir de 1024 px ; en dessous, il est
-  dans le menu burger, avec la devise. Sous 640 px, le compte passe aussi dans le menu burger. Le bouton PDF et Connexion
-  ne gardent que leur icône sous 640 px et entre 1024 et 1280 px (place du menu) ; la date des positions est cachée sous 400 px.
+  dans le menu burger, avec la devise. Sous 640 px, le compte passe aussi dans le menu burger. Les boutons PDF et Connexion
+  ne gardent que leur icône sous 640 px et entre 1024 et 1280 px (place du menu), Privacy aussi entre 1280 et 1536 px ; la date des positions est cachée sous 400 px.
 -->
 <template>
   <header
@@ -51,9 +51,10 @@
       </nav>
 
       <div class="flex items-center gap-1 lg:ml-2">
-        <!-- Devise d'affichage (à la suite du menu Models), PDF de tout le site (une page web = une page PDF),
-             puis compte, langue, mode clair / sombre -->
+        <!-- Devise d'affichage (à la suite du menu Models), Privacy (montants masqués), PDF de tout le site
+             (une page web = une page PDF), puis compte, langue, mode clair / sombre -->
         <CurrencySelect class="hidden lg:inline-flex" />
+        <PrivacyToggle />
         <button
           type="button"
           class="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-ink-2 hover:bg-wash hover:text-ink disabled:opacity-50"
@@ -132,6 +133,7 @@ import { MENU_NAMES } from '../i18n/menu.js'
 import AccountMenu from './AccountMenu.vue'
 import LanguageSelect from './ui/LanguageSelect.vue'
 import CurrencySelect from './ui/CurrencySelect.vue'
+import PrivacyToggle from './ui/PrivacyToggle.vue'
 import ThemeToggle from './ui/ThemeToggle.vue'
 import { exportSite, pdfExport } from '../lib/pdfExport.js'
 import { formatDateShort } from '../lib/format.js'

@@ -1449,5 +1449,9 @@
       "The period starts at the last record before the first chosen month: 2026 starts from the end-of-December 2025 record. Over less than a year, performance isn’t annualized."
     ],
     "footer": "The figures come from the history and inout tabs of your sheet. To update them, use the Refresh all button on the {sheet} page."
+  },
+  "privacy": {
+    "hide": "Hide amounts (Privacy)",
+    "show": "Show amounts"
   }
 }
