@@ -131,18 +131,23 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.JSONRenderer',
     ],
     # Lecteurs (parsers) par défaut de DRF : JSON, formulaire, multipart (comportement inchangé)
-    # API publique pour l'instant : sans connexion, le site marche comme avant (profil et données du site).
-    # Aucune vue ne redéclare AllowAny ; pour réserver une route aux comptes connectés, poser
-    # @permission_classes([IsAuthenticated]) sur cette vue.
+    # Toute l'API exige un compte connecté et autorisé (ALLOWED_EMAILS, core/access.py), sauf les routes de
+    # connexion qui le disent elles-mêmes (accounts/views.py)
     'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.AllowAny',
+        'core.access.SignedIn',
     ],
+    'EXCEPTION_HANDLER': 'core.errors.api_exception_handler',
     # Session Django (connexion avec Google) : avec une session ouverte, les requêtes qui modifient
     # exigent le jeton CSRF (en-tête X-CSRFToken, envoyé par frontend/src/lib/api.js)
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.SessionAuthentication',
     ],
 }
+
+# Compte connecté exigé par l'API : toujours vrai, jamais lu dans le .env. Seul le lanceur de tests
+# (core/test_runner.py) le coupe, pour les tests de la configuration du site sans compte.
+API_LOGIN_REQUIRED = True
+TEST_RUNNER = 'core.test_runner.Runner'
 
 # Session et CSRF (connexion avec Google)
 # COOKIE_SECURE=True en production (site servi en HTTPS) : cookies envoyés seulement en HTTPS

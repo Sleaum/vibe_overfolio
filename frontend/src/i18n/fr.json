@@ -103,6 +103,8 @@
     "invalid_performance_days": "Périodes de Snapshot non valables : trop nombreuses, trop longues ou mal écrites.",
     "account_disabled": "Ce compte est désactivé. Contacte l’administrateur du site.",
     "login_required": "Connecte-toi d’abord.",
+    "email_not_allowed": "Cette adresse Google n’est pas autorisée sur ce site. Connecte-toi avec une autre adresse.",
+    "request_refused": "Requête refusée par le serveur.",
     "google_not_authorized": "Autorise d’abord l’accès à ta feuille avec ton compte Google.",
     "google_access_revoked": "L’accès Google a été retiré : autorise-le de nouveau.",
     "google_sheet_not_found": "Feuille introuvable ou plus autorisée : choisis-la de nouveau dans le sélecteur de Google.",
@@ -931,9 +933,9 @@
     }
   },
   "login": {
-    "lead": "Connecte-toi avec ton compte Google pour retrouver tes réglages sur tous tes appareils.",
+    "lead": "Connecte-toi avec ton compte Google pour accéder à Overfolio.",
     "google": "Continuer avec Google",
-    "notConfigured": "La connexion avec Google n’est pas encore configurée sur ce serveur. Le site reste utilisable sans compte.",
+    "notConfigured": "La connexion avec Google n’est pas encore configurée sur ce serveur : le site reste fermé.",
     "saved": "Une fois connecté, tes couleurs et ton mode clair ou sombre sont enregistrés sur ton compte.",
     "privacy": "Overfolio reçoit seulement ton nom, ton adresse e-mail et ta photo de profil Google. Aucun mot de passe n’est demandé ni enregistré.",
     "connected": "Tu es connecté avec {email}.",

@@ -1,6 +1,8 @@
 // Connexion avec un compte Google (session Django, voir backend/accounts).
 //
 // `session` est réactif : l'en-tête (components/AccountMenu.vue) et la page /newpage s'y abonnent.
+// Le site est réservé aux comptes connectés et autorisés (ALLOWED_EMAILS du serveur) : sans session, toute page
+// renvoie vers /newpage (garde du routeur), et une réponse 401 de l'API aussi (lib/api.js).
 // Se connecter est une navigation (pas un fetch) : le serveur part chez Google, puis revient sur `next`.
 
 import { reactive } from 'vue'
@@ -15,6 +17,16 @@ export const session = reactive({
 })
 
 let firstLogin = false
+let firstLoad = null
+
+/**
+ * Première lecture de l'état de la connexion, partagée : le démarrage (lib/profile.js) et la garde du routeur
+ * (router/index.ts) attendent la même réponse.
+ */
+export function sessionReady() {
+  firstLoad ??= loadSession()
+  return firstLoad
+}
 
 /** Demande au serveur l'état de la connexion (pose aussi le cookie CSRF). */
 export async function loadSession() {
@@ -41,6 +53,8 @@ export function takeFirstLogin() {
   return value
 }
 
+export const LOGIN_PATH = '/newpage'
+
 /** Page du site où revenir après la connexion : une adresse interne seulement. */
 export function safeNext(value) {
   return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\')
@@ -55,7 +69,7 @@ export function signIn(next = '/') {
 
 /**
  * Déconnexion, puis rechargement complet de la page : plus rien du compte (données, réglages) ne reste affiché,
- * et la page repart avec le profil et les données du site.
+ * et la garde du routeur renvoie vers la page de connexion.
  */
 export async function signOut() {
   const body = await logoutSession()

@@ -20,3 +20,28 @@ describe('getTable', () => {
     expect(await urlOf('budget', '', { raw: true })).toBe('/api/data/budget/?values=raw')
   })
 })
+
+describe('réponses qui renvoient vers la page de connexion', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const refusal = async (status, code, pathname = '/charts/flow', search = '?annee=2026') => {
+    const assign = vi.fn()
+    vi.stubGlobal('window', { location: { pathname, search, assign, reload: vi.fn() } })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'refusé', code }), { status })))
+    await expect(getTable('history')).rejects.toMatchObject({ status, code })
+    return assign
+  }
+
+  it('sans session (401), retourne à /newpage puis à la page en cours', async () => {
+    expect(await refusal(401, 'login_required')).toHaveBeenCalledWith('/newpage?next=%2Fcharts%2Fflow%3Fannee%3D2026')
+  })
+
+  it('adresse non autorisée (403) : /newpage avec le message', async () => {
+    expect(await refusal(403, 'email_not_allowed')).toHaveBeenCalledWith('/newpage?error=email_not_allowed')
+  })
+
+  it('rien ne bouge si on est déjà sur /newpage, ni pour une autre erreur', async () => {
+    expect(await refusal(401, 'login_required', '/newpage', '')).not.toHaveBeenCalled()
+    expect(await refusal(404, 'sheet_not_found')).not.toHaveBeenCalled()
+  })
+})

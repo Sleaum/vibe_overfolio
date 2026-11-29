@@ -13,7 +13,9 @@ overfolio/
 │   │   ├── settings.py
 │   │   └── urls.py                 # routage principal
 │   ├── core/                       # code partagé par les apps (app Django sans modèle)
-│   │   ├── errors.py               # forme commune des erreurs de l'API (message, code, params)
+│   │   ├── access.py               # accès à l'API : compte connecté et adresse dans ALLOWED_EMAILS (permission SignedIn)
+│   │   ├── errors.py               # forme commune des erreurs de l'API (message, code, params), y compris celles de DRF
+│   │   ├── test_runner.py          # lanceur des tests : ALLOWED_EMAILS=*, API ouverte pour les anciens tests du site
 │   │   ├── crypto.py               # chiffrement des secrets en base : FIELD_ENCRYPTION_KEY, sinon clé dérivée de SECRET_KEY
 │   │   ├── tests.py
 │   │   └── management/commands/rotate_encryption_key.py   # rechiffre les secrets avec la première clé
@@ -178,7 +180,8 @@ POSTGRES_PASSWORD=overfoliopwd
 # Google Sheet du site (lien public)
 GOOGLE_SHEET_ID=...            # lien ou identifiant d'une feuille partagée par lien (voir ci-dessous)
 
-# Connexion avec Google (facultatif : sans ces trois lignes, le site marche sans comptes)
+# Connexion avec Google (obligatoire : le site est réservé aux comptes connectés)
+ALLOWED_EMAILS=toi@gmail.com     # adresses autorisées, séparées par des virgules ; vide = personne
 GOOGLE_OAUTH_CLIENT_ID=...apps.googleusercontent.com
 GOOGLE_OAUTH_CLIENT_SECRET=...
 GOOGLE_OAUTH_REDIRECT_URI=http://localhost/api/auth/google/callback/
@@ -202,7 +205,8 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 | `GOOGLE_SHEET_ID` | vide | Feuille du site, lue par son lien : identifiant du document (partie de l'URL entre `/d/` et `/edit`) ou adresse complète. La feuille doit être partagée « Tous les utilisateurs disposant du lien » |
 | `SHEET_SYNC_TABS` | `portfolio,inout,stock,budget,history` | Onglets recopiés en base (modifiables sur la page GoogleSheet, au-dessus de Tout actualiser) |
 | `SYNC_COOLDOWN_SECONDS` | `10` | Délai minimal entre deux synchronisations d'une même table |
-| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | vide | Client OAuth « Application Web » de Google Cloud, pour la connexion avec Google (voir « Connexion avec Google »). Vides : bouton grisé, site utilisable sans compte |
+| `ALLOWED_EMAILS` | vide | Adresses Google autorisées à se connecter, séparées par des virgules (majuscules ignorées). `*` : tout compte Google. **Vide : personne, le site reste fermé.** Relu à chaque requête : retirer une adresse coupe l'accès de ce compte aussitôt, même avec une session ouverte |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | vide | Client OAuth « Application Web » de Google Cloud, pour la connexion avec Google (voir « Connexion avec Google »). Vides : bouton grisé, personne ne peut se connecter |
 | `GOOGLE_OAUTH_REDIRECT_URI` | vide | Adresse de retour après Google, **identique** à celle déclarée dans Google Cloud : `http://localhost/api/auth/google/callback/` (Docker), `http://localhost:5173/api/auth/google/callback/` (Vite en développement), `https://ton-domaine/api/auth/google/callback/` (production) |
 | `GOOGLE_PICKER_API_KEY`, `GOOGLE_CLOUD_PROJECT_NUMBER` | vide | Mode « Compte Google » de la page GoogleSheet : clé API du sélecteur de fichiers de Google et numéro du projet (voir « Mode compte Google »). Vides : mode indisponible |
 | `FIELD_ENCRYPTION_KEY` | vide | Clé de chiffrement des jetons du mode compte Google gardés en base (voir « Chiffrement des secrets »). À générer une fois : `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Plusieurs clés séparées par des virgules pendant une rotation. Vide : le mode compte Google est indisponible. **Secret** ; la changer sans garder l'ancienne oblige à autoriser de nouveau l'accès |
@@ -319,7 +323,7 @@ compte Google + feuille choisie ──► API Google Sheets (gspread) ───�
 
 ### Par compte
 
-Sans connexion, la page GoogleSheet règle la **feuille du site** (repli sur le `.env`) et montre les **données du site**. Connecté avec Google, chacun a **sa propre configuration et ses propres données** : sa ligne `googlesheet_sheetconfig`, ses tables `googlesheet_sheettable`, invisibles pour les autres comptes et pour les visiteurs. Un compte part de zéro : il n'hérite ni du `.env`, ni de la configuration ou des données du site (sinon tout compte pourrait lire la feuille du site). Côté serveur, tout passe par le propriétaire de la requête (`config.request_owner(request)` : l'utilisateur connecté, sinon `None` pour le site). Sa configuration est lue **une fois** par requête : `config.load_settings(owner)` renvoie un `SheetSettings` (valeurs en vigueur, `source` `page`/`env`/`none`, `mode`, `sheet_id`, `tabs`, `credentials`, propriétaire), en lecture seule, que `data_views.py` passe tel quel à `services.open_spreadsheet()` et à `sync.sync_sheets()`. La commande `sync_sheets` travaille pour le site (`--doc` change seulement le nom du document).
+Le site est réservé aux comptes connectés (voir « Connexion avec Google ») : chacun a **sa propre configuration et ses propres données** : sa ligne `googlesheet_sheetconfig`, ses tables `googlesheet_sheettable`, invisibles pour les autres comptes. Un compte part de zéro : il n'hérite ni du `.env`, ni de la configuration ou des données du site (sinon tout compte pourrait lire la feuille du site). Côté serveur, tout passe par le propriétaire de la requête (`config.request_owner(request)` : l'utilisateur connecté ; `None`, le site, n'arrive plus que dans les tests et la ligne de commande). Sa configuration est lue **une fois** par requête : `config.load_settings(owner)` renvoie un `SheetSettings` (valeurs en vigueur, `source` `page`/`env`/`none`, `mode`, `sheet_id`, `tabs`, `credentials`, propriétaire), en lecture seule, que `data_views.py` passe tel quel à `services.open_spreadsheet()` et à `sync.sync_sheets()`. La commande `sync_sheets` travaille pour le site (`--doc` change seulement le nom du document).
 
 **Session changée pendant que la page est ouverte** : chaque modification (enregistrer, effacer, onglets, Tout actualiser) porte l'en-tête `X-Sheet-Scope` (`account` ou `site`), la configuration que la page affiche. Si la session a expiré ou changé dans un autre onglet, le serveur refuse (`session_expired`, `scope_changed`) au lieu d'écrire dans une autre configuration — sinon une feuille privée pourrait finir dans celle du site, lisible par tous — et la page se recharge.
 
@@ -351,7 +355,7 @@ Les variables Google du `.env` (`GOOGLE_SHEET_ID`, `SHEET_SYNC_TABS`) se modifie
 
 API : `GET /api/sheet-config/` (valeurs), `PUT /api/sheet-config/` (enregistre ; 400 avec `fields` si la saisie est incomplète), `DELETE /api/sheet-config/` (retour au `.env`, ou rien pour un compte). Connecté : celles du compte.
 
-> ⚠️ Sans connexion, cette route est publique : toute personne qui atteint l'application peut changer le document lu **du site**. La configuration d'un compte n'est accessible qu'à ce compte. Ne pas exposer l'application sur Internet sans réserver l'API aux comptes.
+Sans session, cette route répond 401 comme toute l'API : la configuration d'un compte n'est accessible qu'à ce compte.
 
 Onglets utilisés :
 
@@ -369,7 +373,10 @@ La lecture détecte seule la ligne d'en-tête. Les nombres sont lus en valeurs b
 
 ## Connexion avec Google
 
-La connexion est **facultative** : sans compte, le site marche comme avant (profil du site, préférences du navigateur). Avec un compte Google, chacun a son **profil en base** : couleurs des types d'actifs, mode clair / sombre et devise d'affichage, retrouvés sur tous ses appareils.
+La connexion est **obligatoire** : le site est réservé aux comptes Google dont l'adresse figure dans `ALLOWED_EMAILS` (`.env`). Sans session, toute page renvoie vers `/newpage`, qui ramène ensuite sur la page demandée (garde du routeur, `frontend/src/router/index.ts`), et l'API répond 401 `login_required`. Chaque compte a son **profil en base** : couleurs des types d'actifs, mode clair / sombre et devise d'affichage, retrouvés sur tous ses appareils.
+
+- **Adresses autorisées** : vérifiées au retour de Google (une autre adresse revient sur `/newpage?error=email_not_allowed`, sans qu'aucun compte soit créé) puis à chaque requête (`core/access.py`, permission `SignedIn`, par défaut pour toute l'API). Retirer une adresse de `ALLOWED_EMAILS` (puis recréer le backend) coupe aussitôt l'accès de ce compte : l'API répond 403 `email_not_allowed` et le site revient à `/newpage`.
+- **Routes ouvertes sans session** : `GET /api/auth/me/`, `POST /api/auth/logout/`, `GET /api/auth/google/start/` et `/callback/`. Toute nouvelle route exige un compte sans rien ajouter.
 
 ### Ce qui se passe
 
@@ -387,8 +394,8 @@ En-tête « Connexion » ──► /newpage ──► « Continuer avec Google �
 - **Première connexion** : le nouveau profil reprend une fois les réglages du profil du site (couleurs), et le mode clair / sombre et la devise d'affichage de ce navigateur s'il en avait. Ensuite, chaque profil vit sa vie.
 - **Jetons Google** : la connexion ne demande que l'identité (`openid`, e-mail, profil), sans accès hors ligne ; aucun jeton n'est gardé. Seul le mode compte Google de la page GoogleSheet, s'il est autorisé, garde un jeton de rafraîchissement, chiffré (voir « Mode 3 : compte Google »).
 - **Session** : cookie `sessionid` (HttpOnly, SameSite=Lax, 30 jours, `Secure` avec `COOKIE_SECURE=True`). Avec une session ouverte, toute requête qui modifie exige le jeton CSRF : le site le lit dans le cookie `csrftoken` (posé par `GET /api/auth/me/`) et l'envoie dans l'en-tête `X-CSRFToken` (`frontend/src/lib/api.js`).
-- **Feuille et données** : chaque compte a sa configuration GoogleSheet et ses données synchronisées, invisibles pour les autres (voir « Par compte »). Sans compte, l'API reste publique, avec la feuille et les données du site.
-- **Déconnexion** : la page est rechargée, pour qu'aucune donnée du compte ne reste affichée.
+- **Feuille et données** : chaque compte a sa configuration GoogleSheet et ses données synchronisées, invisibles pour les autres (voir « Par compte »).
+- **Déconnexion** : la page est rechargée et revient à `/newpage`, pour qu'aucune donnée du compte ne reste affichée. Une session expirée fait de même au premier appel refusé (`lib/api.js`).
 - **Administrateur** : une session ouverte sur `/admin/` vaut aussi pour le site (même domaine) : l'administrateur y voit son propre profil, pas celui du site. Se déconnecter de l'admin pour revenir au profil du site.
 - **Menu du compte** : le bouton tout à droite de l'en-tête (« Connexion », ou ta photo) ouvre un menu, connecté ou non : ton nom et ton e-mail, puis les réglages (devise, langue, mode sombre, Privacy, Tout le site en PDF), une phrase qui dit où ils sont gardés, et « Se connecter avec Google » ou « Se déconnecter » (`AccountMenu.vue`, `AccountSettings.vue`).
 - **Petits écrans** : le menu (GoogleSheet, Charts, Simulation, Models) est dans le menu burger sous 1024 px ; sous 640 px, le compte et ses réglages y passent aussi. Entre 1024 et 1280 px, le bouton Connexion ne garde que son icône ; la date des positions est cachée sous 400 px.
@@ -490,7 +497,7 @@ Profil (réglages gardés en base, pas dans le navigateur)
   Navigateur ◄──► /api/profile/ ◄──► PostgreSQL (table profiles_profile)
   utilisé par : les couleurs des actifs (menu de Charts), les devises de « Patrimoine par devise » et, pour un compte connecté, le mode clair / sombre
 
-Connexion avec Google (facultative)
+Connexion avec Google (obligatoire, adresses de ALLOWED_EMAILS)
   Navigateur ──► /api/auth/google/start/ ──► Google ──► /api/auth/google/callback/ ──► session Django
 
 Synchronisation Google Sheets ──► PostgreSQL, puis devises recalculées (taux BCE)
@@ -513,7 +520,7 @@ La base n'est **jamais mise à jour automatiquement**. Pour une mise à jour ré
 | GET, PUT, DELETE | `/api/sheet-config/` | Paramètres d'accès au Google Sheet, avec le mode en vigueur (`mode` : `public_link`, `service_account` ou `none`) et le compte de service à proposer en mode 2 (`account` : `source` `page`/`env`, `values` sans la clé, `private_key_set`). `PUT` avec `clear_credentials: true` retire le compte de service (voir « Paramètres saisis sur la page GoogleSheet ») |
 | GET, PUT | `/api/profile/` | Profil gardé en base : celui du compte connecté, sinon celui du site. `GET` : `{ asset_colors: { type: "#rrggbb" }, theme, chart_currencies, display_currency, volatility_months, performance_days, model_target, privacy, language, updated_at }`. `PUT {"asset_colors": {"crypto": "#f9ab00"}}` : remplace les couleurs choisies (`{}` = couleurs par défaut ; mêmes règles que la route ci-dessous, 400 `invalid_asset_colors`). `PUT {"theme": "dark"}` : mode clair / sombre (`light`, `dark`, ou `""` pour suivre le système ; 400 `invalid_theme` sinon). `PUT {"chart_currencies": ["EUR", "THB"]}` : devises de « Patrimoine par devise » (codes ISO, `[]` = toutes ; 400 `invalid_currencies`). `PUT {"display_currency": "THB"}` : devise d'affichage de Charts et Simulation (`""` = euro ; 400 `invalid_currency`). `PUT {"volatility_months": [1, 3, 6]}` : périodes de Volatility en mois (1 à 240, 12 au plus, `[]` = 1, 3 et 12 ; 400 `invalid_volatility_months`). `PUT {"performance_days": [30, 90]}` : périodes de « Variation des prix par sous-type » de Snapshot, en jours (1 à 3650, 8 au plus, `[]` = 30, 90 et 365 ; 400 `invalid_performance_days`). `PUT {"model_target": {"year": 2040, "basis": "types", "types": {"public equity": 60}, "classes": {}, "monthly": null}}` : cible de Models > Target (année 2000 à 2200, `basis` `types` ou `classes`, pourcentages de 0 à 100, 60 lignes au plus, versement mensuel positif ou `null` ; `{}` l'efface ; 400 `invalid_model_target`). `PUT {"privacy": true}` : montants masqués (booléen ; 400 `invalid_privacy`). `PUT {"language": "en"}` : langue du site (`fr`, `en`, `th`, ou `""` pour celle du navigateur ; 400 `invalid_language`). Seul ce qui est envoyé change |
 | GET | `/api/auth/google/start/?next=/page` | Navigation (pas d'appel JSON) : part se connecter chez Google, puis revient sur `next` (une page du site seulement). Sans réglages Google : retour sur `/newpage?error=google_not_configured` |
-| GET | `/api/auth/google/callback/` | Retour de Google (adresse déclarée dans Google Cloud) : vérifie `state`, échange le code (PKCE), vérifie le jeton d'identité, ouvre la session. Échec : `/newpage?error=` `google_denied`, `google_state_invalid`, `google_token_failed`, `google_token_invalid`, `google_email_unverified`, `account_disabled` (compte désactivé dans l'admin) |
+| GET | `/api/auth/google/callback/` | Retour de Google (adresse déclarée dans Google Cloud) : vérifie `state`, échange le code (PKCE), vérifie le jeton d'identité, ouvre la session. Échec : `/newpage?error=` `google_denied`, `google_state_invalid`, `google_token_failed`, `google_token_invalid`, `google_email_unverified`, `email_not_allowed` (adresse hors de `ALLOWED_EMAILS`), `account_disabled` (compte désactivé dans l'admin) |
 | GET | `/api/auth/google/drive/start/?next=/googlesheet` | Navigation, compte connecté : autorise l'accès aux feuilles choisies (`drive.file`, accès hors ligne, autorisation progressive). Retour sur `next` avec `?google=connected`, ou `?google_error=` `google_drive_not_configured`, `google_account_mismatch` (autre compte choisi chez Google), `google_drive_denied` (case décochée), `google_token_failed`… |
 | GET | `/api/auth/google/picker-token/` | Compte connecté et accès accordé : `{ access_token, expires_in, api_key, app_id }` pour le sélecteur de Google (jamais le jeton de rafraîchissement ; `Cache-Control: no-store`). 401 `login_required`, 409 `google_not_authorized` ou `google_access_revoked`, 503 `google_drive_not_configured` |
 | POST | `/api/auth/google/drive/revoke/` | Retire l'accès aux feuilles (chez Google et en base) |
@@ -525,7 +532,7 @@ Les erreurs sont renvoyées en JSON `{"error": "message en français", "code": "
 
 **Ajouter une erreur** : choisir un code, le passer à `error_response` (ou à `SheetError(message, code, **params)`), puis ajouter `apiErrors.<code>` dans les trois fichiers de langue. Un oubli fait échouer les tests du serveur : `core/tests_error_codes.py` cherche dans le code chaque code passé à `error_response` ou à une erreur, et vérifie qu'il est traduit.
 
-> Sans connexion, ces routes restent publiques (choix assumé : le site marche sans compte). Avec une session ouverte, les requêtes qui modifient exigent le jeton CSRF. Avant d'exposer le site sur Internet, réserve les données aux comptes connectés.
+> Toutes ces routes exigent un compte connecté dont l'adresse figure dans `ALLOWED_EMAILS`, sauf `/api/auth/me/`, `/api/auth/logout/` et la connexion avec Google : sinon 401 `login_required` (pas de session) ou 403 `email_not_allowed`. Les requêtes qui modifient exigent aussi le jeton CSRF.
 
 ## Base de données
 
@@ -1260,7 +1267,7 @@ cd frontend && npm run test:watch # relance à chaque modification
 | `target.test.js` | `lib/target.js` | Plan « versements puis ventes » de Models > Target : cible déjà atteinte, versements suffisants, ventes la dernière année ; bases types et classes |
 | `simulation.test.js` | `lib/simulation.js` | Monte Carlo : mêmes résultats avec la même graine, centiles ordonnés, rendement moyen égal à `mu`, cas sans hasard (versements, dette, frais, objectif, ruine) |
 | `echartsThemes.test.js` | `lib/echartsThemes.js`, `chartInk` | Thèmes clair et sombre faits des couleurs de `theme.js` ; aucune couleur claire dans le thème sombre |
-| `api.test.js` | `lib/api.js` | Les pages demandent les lignes lues par le serveur sans paramètre ; GoogleSheet demande `values=raw` |
+| `api.test.js` | `lib/api.js` | Les pages demandent les lignes lues par le serveur sans paramètre ; GoogleSheet demande `values=raw` ; une réponse 401 `login_required` ou 403 `email_not_allowed` renvoie vers `/newpage` |
 | `redirects.test.js` | `router/legacyPaths.js`, `scripts/redirects.js` | Chaque ancienne adresse mène à une page ou un graphique qui existe ; périodes de Volatility gardées ; redirections nginx à jour |
 | `flow.test.js` | Graphiques de Flow, `columnNames`, `currencyColumn`, `monthsOf`, `filterByMonths`, `selectedCurrencies` | Graphiques construits à partir des lignes lues par le serveur ; messages avec les noms de la feuille ; mois sans trou, filtre des mois bornes comprises, « Patrimoine et tendance » hors curseur ; devise d'affichage toujours cochée |
 | `cleanPages.test.js` | Snapshot, Envelopes, Volatility, Strategy, Simulation, Models, Target | Pages construites à partir des lignes lues par le serveur ; Snapshot et Strategy citent les colonnes sous le nom de la feuille |
@@ -1358,7 +1365,6 @@ cd frontend && npm audit && npm outdated
 ## À venir
 
 - **Synchronisation automatique des comptes** : la commande `sync_sheets` (et donc sa planification) ne synchronise que le site ; chaque compte synchronise avec Tout actualiser.
-- **API réservée aux comptes** : aujourd'hui l'API reste publique sans connexion ; la réserver aux comptes connectés permettra d'exposer le site sur Internet.
 
 ## Sécurité
 
@@ -1369,7 +1375,7 @@ cd frontend && npm audit && npm outdated
 - Passer à `DEBUG=False` (lu dans `.env`) et restreindre `ALLOWED_HOSTS` en production : en mode debug, une page d'erreur montre des valeurs internes.
 - Paquets du backend : toutes les versions sont fixées dans `backend/requirements.txt` (Django 5.2, version à support long jusqu'en avril 2028). Vérifier régulièrement les failles connues avec `pip-audit` (voir « Commandes utiles »), puis monter les versions et reconstruire l'image (`./init.sh`).
 - Paquets du frontend : les versions installées sont celles de `frontend/package-lock.json` (l'image les installe avec `npm ci`). Vérifier avec `npm audit` ; `npm audit fix` corrige ce qui ne demande pas de changer de version majeure. Après une mise à jour, refaire `npm run build` et tester le bouton PDF et quelques graphiques.
-- Les routes `/api/data/` et `/api/sheet-config/` sont publiques sans connexion : les restreindre avant toute exposition sur Internet.
+- L'API est réservée aux comptes connectés dont l'adresse figure dans `ALLOWED_EMAILS` (`core/access.py`) ; vide, personne n'entre. Les tests coupent cette règle (`API_LOGIN_REQUIRED`, jamais lu dans le `.env`) seulement dans `core/test_runner.py`.
 - Connexion avec Google : flux « authorization code » côté serveur avec `state` (à usage unique) et PKCE, jeton d'identité vérifié (signature, destinataire, e-mail vérifié), compte retrouvé par `sub`, nouvelle clé de session à la connexion, adresse de retour limitée aux pages du site. Aucun mot de passe n'est gardé ; le seul jeton Google gardé (mode 3) est chiffré avec `FIELD_ENCRYPTION_KEY` et limité au scope `drive.file`. `GOOGLE_OAUTH_CLIENT_SECRET` et `FIELD_ENCRYPTION_KEY` sont des secrets : `.env` seulement. Chaque compte ne voit que sa configuration et ses données ; un compte n'hérite jamais du `.env` ni du compte de service du site. En production : `COOKIE_SECURE=True`, `CSRF_TRUSTED_ORIGINS=https://ton-domaine`.
 - Les logs du serveur ne gardent d'une erreur de Google que son type et son code HTTP : le texte de Google, qui peut nommer le document ou le compte, ne va qu'à la page (`google_errors` de `googlesheet/services.py`).
 - Le PDF du bouton PDF est fabriqué dans le navigateur et contient tout ton patrimoine : rien n'est envoyé au serveur, mais le fichier téléchargé est à garder comme une donnée sensible.

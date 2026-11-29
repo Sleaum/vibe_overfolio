@@ -2,7 +2,9 @@
   Page de connexion (/newpage). Connexion avec un compte Google seulement (backend/accounts, lib/auth.js) :
   le bouton part chez Google, qui revient ensuite sur la page demandée (?next=/page).
   En cas d'échec, Google renvoie ici avec ?error=<code> : le message est traduit (rubrique apiErrors).
-  Sans réglages Google sur le serveur (.env), le bouton est grisé et le site reste utilisable sans compte.
+  Seule page ouverte sans session : la garde du routeur y renvoie toute autre page (router/index.ts). Sans réglages
+  Google sur le serveur (.env), le bouton est grisé et le site reste fermé. Adresse hors de ALLOWED_EMAILS :
+  retour ici avec ?error=email_not_allowed.
 -->
 <template>
   <div class="page-container py-12 sm:py-16">

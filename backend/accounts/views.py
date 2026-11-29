@@ -7,6 +7,10 @@ Connexion avec Google, par session Django.
   GET  /api/auth/me/                      : état de la connexion ; pose aussi le cookie CSRF du site
   POST /api/auth/logout/                  : déconnexion (jeton CSRF exigé si une session est ouverte)
 
+Seules ces routes de connexion sont ouvertes sans session ; le reste de l'API exige un compte connecté dont
+l'adresse figure dans ALLOWED_EMAILS (core/access.py). Une autre adresse est refusée au retour de Google
+(/newpage?error=email_not_allowed), sans créer de compte.
+
 Mode 3 de la page GoogleSheet (compte connecté) :
   GET  /api/auth/google/drive/start/?next=/sheet : autorise l'accès aux feuilles choisies (scope drive.file) ;
                                                    retour sur `next` avec ?google=connected ou ?google_error=<code>
@@ -22,8 +26,10 @@ from django.middleware.csrf import get_token
 from django.shortcuts import redirect
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_GET
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 
+from core.access import email_allowed, user_allowed
 from core.errors import error_response
 
 from . import drive, google
@@ -101,6 +107,8 @@ def google_callback(request):
     except google.GoogleAuthError as exc:
         return _fail(exc.code)
 
+    if not email_allowed(claims.get("email", "")):  # ALLOWED_EMAILS : aucun compte créé pour une autre adresse
+        return _fail("email_not_allowed")
     user, created = user_for_google(claims)
     if not user.is_active:  # compte désactivé dans l'admin
         return _fail("account_disabled")
@@ -116,6 +124,8 @@ def drive_start(request):
     next_url = safe_next(request.GET.get("next") or "/sheet")
     if not request.user.is_authenticated:
         return redirect(f"{LOGIN_PAGE}?next={quote(next_url)}")
+    if not user_allowed(request.user):
+        return _fail("email_not_allowed")
     if not drive.is_configured():
         return redirect(with_param(next_url, "google_error", "google_drive_not_configured"))
     account = getattr(request.user, "google_account", None)
@@ -196,6 +206,7 @@ def _user_view(user):
 
 
 @api_view(["GET"])
+@permission_classes([AllowAny])  # état de la connexion : la page de connexion en a besoin avant toute session
 def me(request):
     get_token(request)  # cookie csrftoken : le site le renvoie dans l'en-tête X-CSRFToken
     user = request.user
@@ -207,6 +218,7 @@ def me(request):
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
 def logout_view(request):
     logout(request)  # vide la session
     get_token(request)

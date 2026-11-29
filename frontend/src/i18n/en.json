@@ -103,6 +103,8 @@
     "invalid_performance_days": "Invalid Snapshot periods: too many, too long or malformed.",
     "account_disabled": "This account is disabled. Contact the site administrator.",
     "login_required": "Please sign in first.",
+    "email_not_allowed": "This Google address is not allowed on this site. Sign in with another address.",
+    "request_refused": "The server refused the request.",
     "google_not_authorized": "First allow access to your sheet with your Google account.",
     "google_access_revoked": "Google access was removed: please allow it again.",
     "google_sheet_not_found": "Sheet not found or no longer allowed: choose it again in Google’s file picker.",
@@ -931,9 +933,9 @@
     }
   },
   "login": {
-    "lead": "Sign in with your Google account to get your settings back on all your devices.",
+    "lead": "Sign in with your Google account to use Overfolio.",
     "google": "Continue with Google",
-    "notConfigured": "Google sign-in is not set up on this server yet. You can still use the site without an account.",
+    "notConfigured": "Google sign-in is not set up on this server yet, so the site stays closed.",
     "saved": "Once signed in, your colours and your light or dark mode are saved to your account.",
     "privacy": "Overfolio only receives your name, email address and Google profile picture. No password is asked for or stored.",
     "connected": "You are signed in as {email}.",
