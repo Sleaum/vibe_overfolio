@@ -8,7 +8,7 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db import connection
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 
 from . import config
@@ -20,6 +20,8 @@ def config_reads(queries):
     return sum(1 for q in queries if q["sql"].lstrip().upper().startswith("SELECT") and "googlesheet_sheetconfig" in q["sql"])
 
 
+# Cache en mémoire : le cache partagé (table django_cache) ajouterait ses requêtes, celles des limites de requêtes
+@override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
 @mock.patch.dict("os.environ", PUBLIC_ENV, clear=False)
 class OneConfigReadTests(TestCase):
     def setUp(self):

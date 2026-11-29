@@ -67,6 +67,7 @@
     "table_not_found": "Table « {name} » introuvable en base. Lance la synchronisation (bouton Tout actualiser de la page GoogleSheet).",
     "tab_not_syncable": "Onglet « {name} » non synchronisable.",
     "sync_too_soon": "Synchronisation déjà faite à l’instant, réessaie dans {seconds} secondes.",
+    "throttled": "Trop de requêtes en peu de temps : attends un peu, puis réessaie.",
     "sync_failed": "Synchronisation impossible.",
     "no_tab_saved": "Aucun onglet n’a pu être actualisé.",
     "invalid_json": "Corps JSON attendu.",
