@@ -457,21 +457,6 @@
         "text": "Chaque graphique indique la table et les colonnes dont il vient, et s’affiche aussi sous forme de tableau."
       }
     },
-    "steps": {
-      "title": "Comment ça marche",
-      "connect": {
-        "title": "Connecte ta feuille",
-        "text": "Partage ton Google Sheet, en lecture seule, avec l’adresse d’Overfolio. Les onglets portfolio, inout, stock, budget et history sont repérés par leur nom."
-      },
-      "sync": {
-        "title": "Synchronise",
-        "text": "Sur la page GoogleSheet, un clic sur Tout actualiser relit tous tes onglets et met la base à jour. La date de la dernière synchronisation reste affichée."
-      },
-      "follow": {
-        "title": "Suis ton patrimoine",
-        "text": "Ouvre les graphiques : l’historique mois par mois, ton patrimoine d’aujourd’hui, ta stratégie sur les actions et le flux de ton budget."
-      }
-    },
     "faq": {
       "title": "Questions fréquentes",
       "sheet": {
@@ -480,7 +465,7 @@
       },
       "access": {
         "q": "Overfolio peut-il modifier ma feuille ou voir mes comptes bancaires ?",
-        "a": "Non. Overfolio ne se connecte à aucune banque : il lit uniquement la feuille que tu partages avec lui, sans rien y écrire. Les lignes lues sont copiées dans sa base de données pour que les pages s’affichent vite. Si tu retires le partage dans Google Sheets, Overfolio ne peut plus la lire."
+        "a": "Non. Overfolio ne se connecte à aucune banque : il lit uniquement la feuille que tu lui indiques (par son lien public, ou choisie dans ton Google Drive), sans rien y écrire. Les lignes lues sont copiées dans sa base de données pour que les pages s’affichent vite. Si tu retires le partage ou l’accès, Overfolio ne peut plus la lire."
       },
       "update": {
         "q": "Comment les chiffres sont-ils mis à jour ?",
@@ -492,20 +477,73 @@
       }
     },
     "product": {
-      "title": "Tes données d’un côté, tes graphiques de l’autre",
-      "lead": "La page GoogleSheet montre ce qu’Overfolio a lu, ligne par ligne. Les pages Charts en tirent la courbe et les répartitions.",
       "refreshAll": "Tout actualiser",
-      "sheetLink": "Page GoogleSheet",
-      "sheetCaption": " : tes cinq onglets en tableau, avec recherche, pagination et un bouton Tout actualiser pour relire ta feuille.",
-      "donutTitle": "Répartition par type d’actif",
-      "chartsLink": "Pages Charts",
-      "chartsCaption": " : six pages, chacune avec son explication et d’où viennent les chiffres.",
-      "samples": "Exemples avec des données fictives.",
-      "donutA11y": "Exemple d’anneau : {total} répartis en {count} types d’actifs, avec des données fictives."
+      "samples": "Exemples avec des données fictives."
     },
     "sample": {
       "worldEtf": "ETF actions monde",
-      "savings": "Livret"
+      "savings": "Livret",
+      "lifeInsurance": "Assurance vie",
+      "fund": "Fonds actions",
+      "salary": "Salaire",
+      "otherIncome": "Autres revenus",
+      "budget": "Budget",
+      "housing": "Logement",
+      "living": "Vie courante",
+      "leisure": "Loisirs",
+      "saving": "Épargne",
+      "etf": "ETF"
+    },
+    "procedure": {
+      "title": "Comment ça marche, page par page",
+      "lead": "Quatre étapes la première fois. Ensuite, un clic sur Tout actualiser suffit pour suivre ta feuille.",
+      "login": {
+        "title": "Connecte-toi",
+        "text": "Avec ton compte Google, sur la page de connexion. Aucun mot de passe à créer."
+      },
+      "connect": {
+        "title": "Branche ta feuille",
+        "text": "Sur la page GoogleSheet : le lien d’une feuille partagée, ou ta feuille privée choisie dans ton Google Drive. Overfolio n’a accès qu’à elle."
+      },
+      "sync": {
+        "title": "Tout actualiser",
+        "text": "Overfolio relit tes onglets (portfolio, inout, stock, budget, history) et te les montre ligne par ligne, tels qu’il les a lus."
+      },
+      "explore": {
+        "title": "Explore",
+        "text": "Charts pour l’historique et la répartition, Simulation pour projeter ton patrimoine, Models pour te comparer et viser une cible."
+      }
+    },
+    "gallery": {
+      "title": "Un graphique pour chaque question",
+      "lead": "Quelques-uns des graphiques du site, avec des données fictives. Ce sont les vrais : survole-les pour lire les chiffres.",
+      "open": "Ouvrir",
+      "more": "Et aussi : ton patrimoine d’aujourd’hui (Snapshot), tes devises et tes dettes, ta stratégie actions (Strategy), la volatilité de chaque placement (Volatility) et les portefeuilles modèles (Models). Chaque graphique a sa vue tableau et sa page d’explication.",
+      "a11y": "Exemple de graphique « {title} », avec des données fictives.",
+      "allocation": {
+        "title": "Comment ta répartition évolue",
+        "text": "La part de chaque type d’actif, mois après mois."
+      },
+      "performance": {
+        "title": "Ce que tes placements ont rapporté",
+        "text": "Ton patrimoine face à ce que tu as versé : l’écart, c’est le gain."
+      },
+      "budget": {
+        "title": "Où va ton argent chaque mois",
+        "text": "De tes revenus jusqu’à ton épargne, en un seul flux."
+      },
+      "variation": {
+        "title": "Ton patrimoine mois après mois",
+        "text": "La variation de chaque mois, en hausse ou en baisse."
+      },
+      "envelopes": {
+        "title": "Ce que contient chaque enveloppe",
+        "text": "ETF, actions ou fonds, dans ton PEA, ton CTO ou ton assurance vie."
+      },
+      "simulation": {
+        "title": "Où pourrait aller ton patrimoine",
+        "text": "Des milliers d’avenirs possibles, et la chance d’atteindre ton objectif."
+      }
     }
   },
   "chartUi": {

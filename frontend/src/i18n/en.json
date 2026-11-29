@@ -457,21 +457,6 @@
         "text": "Every chart says which table and columns it comes from, and can also be shown as a table."
       }
     },
-    "steps": {
-      "title": "How it works",
-      "connect": {
-        "title": "Connect your sheet",
-        "text": "Share your Google Sheet, read-only, with Overfolio’s address. The portfolio, inout, stock, budget and history tabs are found by name."
-      },
-      "sync": {
-        "title": "Sync",
-        "text": "On the GoogleSheet page, one click on Refresh all rereads all your tabs and updates the database. The date of the last sync stays on screen."
-      },
-      "follow": {
-        "title": "Follow your wealth",
-        "text": "Open the charts: your month-by-month history, your wealth today, your share strategy and your budget flows."
-      }
-    },
     "faq": {
       "title": "Frequently asked questions",
       "sheet": {
@@ -480,7 +465,7 @@
       },
       "access": {
         "q": "Can Overfolio change my sheet or see my bank accounts?",
-        "a": "No. Overfolio connects to no bank: it only reads the sheet you share with it, without writing anything. The rows it reads are copied into its database so the pages load fast. If you stop sharing in Google Sheets, Overfolio can no longer read it."
+        "a": "No. Overfolio connects to no bank: it only reads the sheet you point it to (through its public link, or picked from your Google Drive), without writing anything to it. The rows it reads are copied to its database so that pages load quickly. If you remove the sharing or the access, Overfolio can no longer read it."
       },
       "update": {
         "q": "How are the numbers updated?",
@@ -492,20 +477,73 @@
       }
     },
     "product": {
-      "title": "Your data on one side, your charts on the other",
-      "lead": "The GoogleSheet page shows what Overfolio has read, row by row. The Charts pages turn it into the curve and the breakdowns.",
       "refreshAll": "Refresh all",
-      "sheetLink": "GoogleSheet page",
-      "sheetCaption": ": your five tabs as tables, with search, pagination and a Refresh all button to reread your sheet.",
-      "donutTitle": "Breakdown by asset type",
-      "chartsLink": "Charts pages",
-      "chartsCaption": ": six pages, each with its explanation and where the numbers come from.",
-      "samples": "Examples with made-up data.",
-      "donutA11y": "Sample ring: {total} spread across {count} asset types, with made-up data."
+      "samples": "Examples with made-up data."
     },
     "sample": {
       "worldEtf": "World equity ETF",
-      "savings": "Savings account"
+      "savings": "Savings account",
+      "lifeInsurance": "Life insurance",
+      "fund": "Equity fund",
+      "salary": "Salary",
+      "otherIncome": "Other income",
+      "budget": "Budget",
+      "housing": "Housing",
+      "living": "Daily life",
+      "leisure": "Leisure",
+      "saving": "Savings",
+      "etf": "ETF"
+    },
+    "procedure": {
+      "title": "How it works, page by page",
+      "lead": "Four steps the first time. After that, one click on Refresh all keeps up with your sheet.",
+      "login": {
+        "title": "Sign in",
+        "text": "With your Google account, on the sign-in page. No password to create."
+      },
+      "connect": {
+        "title": "Connect your sheet",
+        "text": "On the GoogleSheet page: the link to a shared sheet, or your private sheet picked from your Google Drive. Overfolio can only access that sheet."
+      },
+      "sync": {
+        "title": "Refresh all",
+        "text": "Overfolio reads your tabs again (portfolio, inout, stock, budget, history) and shows them row by row, as it read them."
+      },
+      "explore": {
+        "title": "Explore",
+        "text": "Charts for your history and breakdown, Simulation to project your wealth, Models to compare yourself and aim for a target."
+      }
+    },
+    "gallery": {
+      "title": "A chart for every question",
+      "lead": "A few of the site’s charts, with made-up data. They are the real ones: hover over them to read the figures.",
+      "open": "Open",
+      "more": "And also: your wealth today (Snapshot), your currencies and debts, your equity strategy (Strategy), each investment’s volatility (Volatility) and model portfolios (Models). Every chart has a table view and an explanation page.",
+      "a11y": "Example chart “{title}”, with made-up data.",
+      "allocation": {
+        "title": "How your allocation changes",
+        "text": "The share of each asset type, month after month."
+      },
+      "performance": {
+        "title": "What your investments earned",
+        "text": "Your wealth against what you paid in: the gap is your gain."
+      },
+      "budget": {
+        "title": "Where your money goes each month",
+        "text": "From your income to your savings, in a single flow."
+      },
+      "variation": {
+        "title": "Your wealth month by month",
+        "text": "Each month’s change, up or down."
+      },
+      "envelopes": {
+        "title": "What each account holds",
+        "text": "ETFs, shares or funds, in your PEA, your brokerage account or your life insurance."
+      },
+      "simulation": {
+        "title": "Where your wealth could go",
+        "text": "Thousands of possible futures, and the chance of reaching your goal."
+      }
     }
   },
   "chartUi": {
