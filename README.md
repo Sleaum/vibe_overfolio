@@ -94,7 +94,7 @@ overfolio/
 │       │   ├── NotFoundPage.vue    #   toute autre adresse
 │       │   └── NewPage.vue         #   /newpage            connexion avec Google
 │       ├── components/
-│       │   ├── Header.vue, Footer.vue   # en-tête : titre, date des positions, menus, devise, bouton Privacy, bouton PDF, compte, langue, clair / sombre
+│       │   ├── Header.vue, Footer.vue   # en-tête : titre, date des positions, menus, devise, bouton Privacy, bouton PDF, langue, clair / sombre, compte (tout à droite)
 │       │   ├── ConversionNote.vue  # phrase « montants convertis de … en … » sous le titre d'une page
 │       │   ├── PageState.vue       # états d'une page ou d'un graphique : chargement, table illisible, données inadaptées, rien à afficher
 │       │   ├── SectionLayout.vue   # rubriques à menu (Charts, Models, Simulation) : menu à gauche, onglets défilants sur mobile
@@ -1035,7 +1035,7 @@ La page `/charts/strategy` reprend la page « Strategy » de Looker Studio : une
 
 ### Le PDF
 
-Le bouton **PDF** de l'en-tête (entre Privacy et Connexion) fabrique un PDF de **tout le site** : une page web = une page PDF, à sa taille réelle, sans découpage en A4. Tout est dans `frontend/src/lib/pdfExport.js` :
+Le bouton **PDF** de l'en-tête (entre Privacy et la langue) fabrique un PDF de **tout le site** : une page web = une page PDF, à sa taille réelle, sans découpage en A4. Tout est dans `frontend/src/lib/pdfExport.js` :
 
 - le site parcourt lui-même chaque page (`sitePages()`) : accueil, GoogleSheet, Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, la page de chaque graphique (`/charts/<nom>`, Budget compris, Volatility pour les périodes choisies), Simulation (Monte Carlo ; les méthodes encore « bientôt » n'y sont pas), Models (Target, puis Classic) et la page de connexion. Une nouvelle page du site y est à ajouter ;
 - pour chaque page, il attend la fin du chargement (plus aucun élément `role="status"` dans le contenu pendant près d'une seconde, 25 s au plus), puis la photographie en entier telle qu'elle s'affiche (`html2canvas`) : mise en page, largeur de la fenêtre, mode clair ou sombre, brut ou net, langue, en-tête et pied de page compris ;

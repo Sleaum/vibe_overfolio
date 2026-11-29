@@ -2,8 +2,8 @@
   En-tête fixe : à gauche, logo-texte (vers la page de présentation) et date des positions de la table portfolio
   (lib/portfolioDate.js) ; menu à droite.
   À droite du menu : devise d'affichage de Charts et Simulation (CurrencySelect.vue, lib/displayCurrency.js), bouton
-  Privacy (montants masqués, PrivacyToggle.vue, lib/privacy.js), bouton PDF (tout le site en un PDF, lib/pdfExport.js), compte (connexion avec Google, AccountMenu.vue), langue, bouton
-  soleil/lune du mode sombre.
+  Privacy (montants masqués, PrivacyToggle.vue, lib/privacy.js), bouton PDF (tout le site en un PDF, lib/pdfExport.js), langue, bouton
+  soleil/lune du mode sombre, puis, tout à droite, compte (connexion avec Google, AccountMenu.vue).
   Mobile : bouton burger accessible (clavier, aria-expanded, libellé qui change, Échap, fermeture au clic extérieur).
   Le menu de l'ordinateur (GoogleSheet, Charts, Simulation, Models) n'apparaît qu'à partir de 1024 px ; en dessous, il est
   dans le menu burger, avec la devise. Sous 640 px, le compte passe aussi dans le menu burger. Les boutons PDF et Connexion
@@ -52,7 +52,7 @@
 
       <div class="flex items-center gap-1 lg:ml-2">
         <!-- Devise d'affichage (à la suite du menu Models), Privacy (montants masqués), PDF de tout le site
-             (une page web = une page PDF), puis compte, langue, mode clair / sombre -->
+             (une page web = une page PDF), puis langue, mode clair / sombre et, tout à droite, compte -->
         <CurrencySelect class="hidden lg:inline-flex" />
         <PrivacyToggle />
         <button
@@ -70,9 +70,9 @@
           </svg>
           <span class="hidden sm:inline lg:hidden xl:inline">{{ t('nav.pdf') }}</span>
         </button>
-        <AccountMenu class="hidden sm:block" />
         <LanguageSelect />
         <ThemeToggle />
+        <AccountMenu class="hidden sm:block" />
 
         <!-- Bouton burger (mobile) -->
         <button
