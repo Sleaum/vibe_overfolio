@@ -30,6 +30,8 @@ from django.views.decorators.http import require_GET
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 
+from billing import config as billing_config
+from billing.models import Subscription
 from core.access import NONE, SignedIn, claim_pending_access, level_of, sign_in_refusal
 from core.errors import error_response
 
@@ -214,6 +216,21 @@ def _user_view(user):
     }
 
 
+def _subscription_view(user):
+    """État de l'abonnement Stripe du compte (sans identifiant Stripe), ou None s'il n'en a jamais commencé."""
+    row = Subscription.objects.filter(user=user).first()
+    if row is None or not row.status:
+        return None
+    iso = lambda value: value.isoformat() if value else None  # noqa: E731
+    return {
+        "status": row.status,
+        "paid": row.is_paid(),
+        "current_period_end": iso(row.current_period_end),
+        "trial_end": iso(row.trial_end),
+        "cancel_at_period_end": row.cancel_at_period_end,
+    }
+
+
 @api_view(["GET"])
 @permission_classes([AllowAny])  # état de la connexion : la page de connexion en a besoin avant toute session
 def me(request):
@@ -223,7 +240,9 @@ def me(request):
     if body["authenticated"]:
         body["user"] = _user_view(user)
         body["level"] = level_of(user)  # « member » (GoogleSheet seulement) ou « full » (core/access.py)
+        body["subscription"] = _subscription_view(user)
         body["first_login"] = bool(request.session.pop("first_login", False))
+    body["billing"] = billing_config.is_configured()  # paiement proposé sur la page /abonnement
     return JsonResponse(body)
 
 

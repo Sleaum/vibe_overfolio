@@ -4,8 +4,9 @@ Droits d'accès au site, calculés à chaque requête (rien n'est gardé dans la
 Niveaux d'un compte :
   « none »    pas connecté, compte désactivé, ou bloqué (accounts.Access, status blocked) ;
   « member »  connecté, sans rien de plus : la page GoogleSheet seulement (brancher et vérifier sa feuille) ;
-  « full »    propriétaire (OWNER_EMAILS du .env) ou accès gratuit valable (accounts.Access, status free,
-              jusqu'à `until` inclus) : tout le site.
+  « full »    propriétaire (OWNER_EMAILS du .env), accès gratuit valable (accounts.Access, status free,
+              jusqu'à `until` inclus) ou abonnement Stripe payé (billing.Subscription : actif, en essai, ou paiement
+              en échec que Stripe retente, jusqu'à la fin de la période payée) : tout le site.
 
 Côté API, deux permissions :
   FullAccess  par défaut pour toute l'API (settings.REST_FRAMEWORK) : accès complet. Un membre reçoit
@@ -55,6 +56,13 @@ def _override(user):
     return Access.objects.filter(user=user).first()
 
 
+def _paid_subscription(user) -> bool:
+    from billing.models import Subscription  # écrite seulement par le webhook Stripe (billing/webhooks.py)
+
+    row = Subscription.objects.filter(user=user).first()
+    return bool(row and row.is_paid())
+
+
 def _free_until_ok(access, today) -> bool:
     return access.until is None or access.until >= today
 
@@ -72,6 +80,8 @@ def level_of(user, today=None) -> str:
     if getattr(settings, "ACCESS_EVERYONE_FOR_TESTS", False):
         return FULL  # tests seulement (core/test_runner.py)
     if access is not None and access.status == access.FREE and _free_until_ok(access, today or timezone.localdate()):
+        return FULL
+    if _paid_subscription(user):
         return FULL
     return MEMBER
 

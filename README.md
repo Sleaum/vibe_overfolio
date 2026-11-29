@@ -13,7 +13,7 @@ overfolio/
 │   │   ├── settings.py
 │   │   └── urls.py                 # routage principal
 │   ├── core/                       # code partagé par les apps (app Django sans modèle)
-│   │   ├── access.py               # droits : niveau d'un compte (aucun, membre, complet), propriétaire OWNER_EMAILS, permission SignedIn
+│   │   ├── access.py               # droits : niveau d'un compte (aucun, membre, complet : propriétaire, accès gratuit ou abonnement payé), permissions FullAccess et SignedIn
 │   │   ├── checks.py               # contrôles au démarrage : ALLOWED_EMAILS n'est plus lu
 │   │   ├── errors.py               # forme commune des erreurs de l'API (message, code, params), y compris celles de DRF
 │   │   ├── test_runner.py          # lanceur des tests : accès complet pour tout compte de test, API ouverte pour les anciens tests du site
@@ -58,6 +58,14 @@ overfolio/
 │   │   ├── models.py               # Profile (utilisateur facultatif, asset_colors, theme, chart_currencies, display_currency)
 │   │   ├── services.py             # current_profile : profil du compte connecté, sinon celui du site
 │   │   ├── views.py, urls.py       # /api/profile/
+│   │   ├── admin.py, tests.py
+│   │   └── migrations/
+│   ├── billing/                    # app : abonnement annuel payé avec Stripe (voir « Abonnement Stripe »)
+│   │   ├── config.py               # clés et prix Stripe (STRIPE_*), essai, SITE_URL ; refus d'une clé réelle avec DEBUG
+│   │   ├── stripe_api.py           # seuls appels à Stripe : client, session de paiement, portail, abonnement relu, client supprimé
+│   │   ├── models.py               # Subscription (client et abonnement Stripe d'un compte) ; StripeEvent (événements déjà traités)
+│   │   ├── webhooks.py             # événements Stripe : abonnement relu chez Stripe puis recopié en base
+│   │   ├── views.py, urls.py       # /api/billing/ (checkout, portal, webhook)
 │   │   ├── admin.py, tests.py
 │   │   └── migrations/
 │   ├── fx/                         # app : taux de change de l'euro publiés par la BCE (voir « Devises et taux de change »)
@@ -234,7 +242,12 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 | `COOKIE_SECURE` | `False` | `True` en production (HTTPS) : cookies de session et CSRF envoyés seulement en HTTPS |
 | `CSRF_TRUSTED_ORIGINS` | celles de `CORS_ALLOWED_ORIGINS` (`http://localhost:5173,http://127.0.0.1:5173`) | Origines acceptées pour les requêtes qui modifient quand l'hôte reçu par Django diffère (proxy de Vite). En production derrière HTTPS : `https://ton-domaine`. En Docker seul (sans Vite), `CSRF_TRUSTED_ORIGINS=http://localhost` évite de faire confiance au port 5173, où une autre application pourrait tourner |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Noms et adresses par lesquels on ouvre le site. Pour y accéder depuis un téléphone du même Wi-Fi, ajouter l'adresse IP locale du PC (`ipconfig` sous Windows), par exemple `localhost,127.0.0.1,192.168.1.20`, puis ouvrir `http://192.168.1.20` sur le téléphone |
-| `THROTTLE_USER`, `THROTTLE_ANON`, `THROTTLE_SYNC` | `600/min`, `60/min`, `30/hour` | Limites de requêtes de l'API (`core/throttles.py`) : par compte connecté, par adresse IP sans session, et synchronisations par compte. Au-delà : 429 `throttled`. Format `nombre/période` (`s`, `min`, `hour`, `day`) |
+| `THROTTLE_USER`, `THROTTLE_ANON`, `THROTTLE_SYNC`, `THROTTLE_BILLING` | `600/min`, `60/min`, `30/hour`, `20/hour` | Limites de requêtes de l'API (`core/throttles.py`) : par compte connecté, par adresse IP sans session, synchronisations par compte, et ouvertures de la page de paiement ou du portail Stripe par compte. Au-delà : 429 `throttled`. Format `nombre/période` (`s`, `min`, `hour`, `day`) |
+| `STRIPE_SECRET_KEY` | vide | Clé secrète Stripe (`sk_test_…` pour les essais, `sk_live_…` en ligne ; une clé restreinte `rk_…` marche aussi). Vide : abonnement indisponible (503 `billing_not_configured`). Une clé réelle avec `DEBUG=True` empêche le démarrage. **Secret** |
+| `STRIPE_WEBHOOK_SECRET` | vide | Secret de signature de l'endpoint webhook (`whsec_…`), donné par Stripe à la création de l'endpoint (ou par `stripe listen` en local). Sans lui, aucun événement n'est accepté. **Secret** |
+| `STRIPE_PRICE_ID` | vide | Prix annuel de l'abonnement (`price_…`), créé dans le tableau de bord Stripe. Seul prix accepté : celui envoyé par le navigateur est ignoré |
+| `STRIPE_TRIAL_DAYS` | `30` | Jours d'essai gratuit au premier abonnement d'un compte (un seul essai par compte). `0` : pas d'essai |
+| `SITE_URL` | vide | Adresse publique du site, pour les retours depuis Stripe (`/abonnement?checkout=success`). Mise d'office à `https://${DOMAIN}` par `docker-compose.https.yml`. Vide : l'adresse de la requête (développement) |
 | `TRUSTED_PROXIES` | `1` | Nombre de proxys devant Django (nginx). L'adresse du client utilisée par les limites est celle ajoutée par le dernier proxy dans `X-Forwarded-For`, jamais une valeur envoyée par le client |
 
 Règles à respecter :
@@ -456,8 +469,8 @@ Les droits sont **calculés à chaque requête** (`backend/core/access.py`), à 
 | Niveau | Qui | Accès |
 |---|---|---|
 | Aucun | pas connecté, compte bloqué, ou désactivé | présentation et connexion |
-| Membre | connecté, sans accès accordé (avec `OPEN_SIGNUP=True`, ou accès gratuit échu) | page GoogleSheet (brancher sa feuille, Tout actualiser, vérifier ses onglets) et `/abonnement` ; Charts, Simulation et Models mènent à `/abonnement` |
-| Complet | propriétaire (`OWNER_EMAILS` du `.env`) ou accès gratuit valable | tout le site |
+| Membre | connecté, sans accès accordé ni abonnement payé (avec `OPEN_SIGNUP=True`, accès gratuit échu ou abonnement arrêté) | page GoogleSheet (brancher sa feuille, Tout actualiser, vérifier ses onglets) et `/abonnement` ; Charts, Simulation et Models mènent à `/abonnement` |
+| Complet | propriétaire (`OWNER_EMAILS` du `.env`), accès gratuit valable ou abonnement payé (voir « Abonnement Stripe ») | tout le site |
 
 - **Identité** : le compte Google, retrouvé par `sub` ; une autre personne qui reprend une adresse n'hérite pas du compte.
 - **Décisions** : table `accounts_access` (accès gratuit avec ou sans date de fin, ou blocage). Pour une adresse qui ne s'est jamais connectée, la décision attend sous son adresse et se rattache au compte à sa première connexion (adresse vérifiée par Google).
@@ -477,9 +490,46 @@ docker compose exec backend python manage.py access log [adresse]             # 
 docker compose exec backend python manage.py access delete x@gmail.com        # supprime le compte et toutes ses données (RGPD), après « oui »
 ```
 
-`delete` retire aussi l'accès Google Drive chez Google, ferme les sessions et efface l'adresse de l'historique (les dates restent). Le propriétaire ne peut être ni bloqué ni supprimé : le retirer d'abord de `OWNER_EMAILS`.
+`delete` supprime d'abord le client chez Stripe (ce qui arrête tout de suite son abonnement, sans remboursement automatique) ; si Stripe ne répond pas, rien n'est supprimé, il suffit de relancer. Il retire aussi l'accès Google Drive chez Google, ferme les sessions et efface l'adresse de l'historique (les dates restent). Le propriétaire ne peut être ni bloqué ni supprimé : le retirer d'abord de `OWNER_EMAILS`.
 
 **Mise à jour depuis `ALLOWED_EMAILS`** : la migration `accounts 0003` fait de chaque adresse de l'ancienne liste un accès gratuit sans fin (`*` n'est pas repris). Ajoute ensuite `OWNER_EMAILS=ton@gmail.com` au `.env`, retire la ligne `ALLOWED_EMAILS`, puis recrée le backend.
+
+### Abonnement Stripe
+
+Un abonnement annuel, payé sur la page de paiement hébergée par Stripe (Checkout), donne l'accès complet. Le premier abonnement d'un compte commence par un essai gratuit (`STRIPE_TRIAL_DAYS`, 30 jours). Overfolio ne voit jamais de carte : il garde seulement les identifiants Stripe du client et de l'abonnement (app `backend/billing`).
+
+```mermaid
+sequenceDiagram
+  participant M as Membre (navigateur)
+  participant O as Overfolio
+  participant S as Stripe
+  M->>O: POST /api/billing/checkout/
+  O->>S: client (une fois) + session de paiement (prix du serveur, essai si jamais utilisé)
+  O-->>M: { url }
+  M->>S: paie sur la page Stripe
+  S-->>M: retour sur /abonnement?checkout=success
+  S->>O: webhook signé (checkout.session.completed…)
+  O->>S: relit l'abonnement
+  O->>O: billing_subscription mis à jour : accès complet
+```
+
+- **Seul le webhook écrit l'état** : le retour du navigateur (`?checkout=success`) n'ouvre rien. À chaque événement, l'abonnement est **relu chez Stripe** ; le contenu reçu ne sert qu'à savoir quoi relire.
+- **Événements traités** : `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`. Les autres reçoivent 200 sans rien faire.
+- **Webhook** (`POST /api/billing/webhook/`) : sans session ni jeton CSRF, la **signature** `Stripe-Signature` (secret `STRIPE_WEBHOOK_SECRET`, horodatage de moins de 5 minutes) les remplace ; sans elle, 400. Un événement déjà reçu (table `billing_stripeevent`) n'est appliqué qu'une fois. Si Stripe ne répond pas pendant le traitement, rien n'est gardé et la réponse 500 fait renvoyer l'événement par Stripe.
+- **Compte** : retrouvé par le client Stripe créé à la première session de paiement ; `client_reference_id` (identifiant interne du compte) doit lui correspondre, sinon l'événement est ignoré. Un client Stripe inconnu est ignoré.
+- **Statuts** : `active` et `trialing` donnent l'accès complet. `past_due` (renouvellement refusé, Stripe retente) le garde **14 jours** après le début de la période impayée, puis le compte redevient membre, même si Stripe n'a pas encore arrêté l'abonnement. Tout autre statut (`canceled`, `unpaid`, `incomplete`, `paused`…) : membre. Une résiliation (portail) laisse l'accès jusqu'à la fin de la période payée.
+- **Portail client** (`POST /api/billing/portal/`) : page Stripe pour changer de carte, voir les factures ou résilier ; retour sur `/abonnement`.
+- **Un seul prix** : `STRIPE_PRICE_ID` du serveur ; un prix ou un essai envoyés par le navigateur sont ignorés.
+- **Prudence** : une clé réelle (`sk_live_…`) avec `DEBUG=True` empêche le démarrage. Les erreurs de Stripe ne remontent ni au navigateur ni aux journaux (seul le type d'erreur est noté) ; le journal du webhook ne note que le type d'événement et le résultat.
+- **Suppression d'un compte** (`manage.py access delete`) : supprime d'abord le client chez Stripe, ce qui arrête son abonnement.
+- **Page `/abonnement`** : pour l'instant, elle dit ce qui est réservé aux abonnés ; le bouton qui ouvre la page de paiement Stripe et la gestion de l'abonnement s'y ajoutent ensuite.
+
+**Essayer en local, en mode test** (aucun paiement réel) :
+
+1. Dans le tableau de bord Stripe, en **mode test** : un produit « Overfolio » avec un prix **annuel** récurrent (`price_…`), puis **Paramètres → Facturation → Portail client** activé (résiliation, moyen de paiement, factures).
+2. Dans `.env` : `STRIPE_SECRET_KEY=sk_test_…`, `STRIPE_PRICE_ID=price_…`.
+3. Faire suivre les événements au backend avec la [CLI Stripe](https://docs.stripe.com/stripe-cli) : `stripe listen --forward-to localhost/api/billing/webhook/`. Elle affiche un secret `whsec_…` à mettre dans `STRIPE_WEBHOOK_SECRET`, puis `docker compose up -d --force-recreate backend`.
+4. Payer avec la carte de test `4242 4242 4242 4242` (date future, n'importe quel code).
 
 ### Créer le client OAuth dans Google Cloud
 
@@ -671,6 +721,7 @@ frontend (build, exit 0) ──────────────────�
 | `googlesheet` | Accès à Google (lien public ou compte Google), configuration par propriétaire, copie brute des onglets en base, colonnes connues (`schema.py`). Liste et synchronisation des onglets (`/api/data/`, `/api/data/sync/`, `/api/data/<onglet>/sync/`), `/api/sheet-config/` |
 | `wealth` | Ce que le site calcule à partir de cette copie : devises (taux BCE), devise d'affichage, mois prochain de `history`, total du jour de `portfolio`. Lecture d'un onglet (`GET /api/data/<onglet>/`) |
 | `fx` | Taux de l'euro publiés par la BCE, sans rien savoir de la feuille |
+| `billing` | Abonnement Stripe : session de paiement, portail client, webhook (`/api/billing/`). Lu par `core/access.py` pour le niveau d'un compte ; n'importe ni `googlesheet` ni `wealth` |
 | `profiles`, `accounts`, `core` | Profil, connexion avec Google, code commun |
 
 ```
@@ -721,7 +772,10 @@ La base n'est **jamais mise à jour automatiquement**. Pour une mise à jour ré
 | GET | `/api/auth/google/drive/start/?next=/googlesheet` | Navigation, compte connecté : autorise l'accès aux feuilles choisies (`drive.file`, accès hors ligne, autorisation progressive). Retour sur `next` avec `?google=connected`, ou `?google_error=` `google_drive_not_configured`, `google_account_mismatch` (autre compte choisi chez Google), `google_drive_denied` (case décochée), `google_token_failed`… |
 | GET | `/api/auth/google/picker-token/` | Compte connecté et accès accordé : `{ access_token, expires_in, api_key, app_id }` pour le sélecteur de Google (jamais le jeton de rafraîchissement ; `Cache-Control: no-store`). 401 `login_required`, 409 `google_not_authorized` ou `google_access_revoked`, 503 `google_drive_not_configured` |
 | POST | `/api/auth/google/drive/revoke/` | Retire l'accès aux feuilles (chez Google et en base) |
-| GET | `/api/auth/me/` | `{ configured, authenticated, user?: { email, name, picture }, level?: "member" \| "full", first_login? }`. Pose le cookie `csrftoken` |
+| GET | `/api/auth/me/` | `{ configured, authenticated, user?: { email, name, picture }, level?: "member" \| "full", first_login?, subscription?, billing }`. `subscription` (compte connecté) : `{ status, paid, current_period_end, trial_end, cancel_at_period_end }` ou `null`, sans aucun identifiant Stripe ; `billing` : paiement configuré sur ce serveur. Pose le cookie `csrftoken` |
+| POST | `/api/billing/checkout/` | Compte connecté (membre) : crée la session de paiement Stripe de l'abonnement annuel et renvoie `{ url }`, à ouvrir. Prix du serveur, essai la première fois seulement. 409 `already_subscribed`, 503 `billing_not_configured`, 502 `billing_unavailable` (Stripe injoignable) |
+| POST | `/api/billing/portal/` | Compte connecté : ouvre le portail client Stripe (carte, factures, résiliation), `{ url }`. 409 `no_customer` (jamais passé par le paiement) |
+| POST | `/api/billing/webhook/` | Appelé par Stripe seulement : événements signés (`Stripe-Signature`), sans session ni CSRF. 400 sans signature valable, 503 sans réglages Stripe, 500 si Stripe ne répond pas pendant le traitement (il renverra l'événement) |
 | POST | `/api/auth/logout/` | Ferme la session (jeton CSRF exigé si une session est ouverte) |
 | GET, PUT | `/api/sheet-config/tabs/` | `GET` : onglets du document, `{ mode, tabs, selected }`, dans les deux modes. `PUT {"sync_tabs": "portfolio, budget"}` : enregistre seulement la liste des onglets à synchroniser et renvoie les paramètres comme `/api/sheet-config/` (400 `sync_tabs_required` si la liste est vide) |
 
@@ -729,7 +783,7 @@ Les erreurs sont renvoyées en JSON `{"error": "message en français", "code": "
 
 **Ajouter une erreur** : choisir un code, le passer à `error_response` (ou à `SheetError(message, code, **params)`), puis ajouter `apiErrors.<code>` dans les trois fichiers de langue. Un oubli fait échouer les tests du serveur : `core/tests_error_codes.py` cherche dans le code chaque code passé à `error_response` ou à une erreur, et vérifie qu'il est traduit.
 
-> Toutes ces routes exigent un compte connecté avec un accès complet (`core/access.py`), sauf `/api/auth/me/`, `/api/auth/logout/` et la connexion avec Google, et sauf celles de la page GoogleSheet, ouvertes aux membres (voir « Comptes et droits ») : sinon 401 `login_required` (pas de session), 402 `subscription_required` (membre), 403 `email_not_allowed` (pas d'accès) ou 403 `account_blocked` (compte bloqué). Les requêtes qui modifient exigent aussi le jeton CSRF.
+> Toutes ces routes exigent un compte connecté avec un accès complet (`core/access.py`), sauf `/api/auth/me/`, `/api/auth/logout/`, la connexion avec Google et le webhook Stripe, et sauf celles de la page GoogleSheet et de l'abonnement, ouvertes aux membres (voir « Comptes et droits ») : sinon 401 `login_required` (pas de session), 402 `subscription_required` (membre), 403 `email_not_allowed` (pas d'accès) ou 403 `account_blocked` (compte bloqué). Les requêtes qui modifient exigent aussi le jeton CSRF.
 
 ## Base de données
 
@@ -744,6 +798,7 @@ erDiagram
   auth_user ||--o| accounts_googleaccount : "compte Google"
   auth_user |o--o| accounts_access : "accès gratuit ou blocage"
   auth_user |o--o{ accounts_accesslog : "historique des droits"
+  auth_user ||--o| billing_subscription : "abonnement Stripe"
   auth_user |o--o{ googlesheet_sheettable : "tables du compte"
   auth_user |o--o| googlesheet_sheetconfig : "feuille du compte"
   auth_user |o--o{ googlesheet_portfolioday : "totaux du compte"
@@ -816,6 +871,27 @@ erDiagram
     varchar note
     timestamp created_at
   }
+  billing_subscription {
+    bigint id PK
+    int user_id FK, UK
+    varchar stripe_customer_id UK "client Stripe (cus_)"
+    varchar stripe_subscription_id "abonnement Stripe (sub_)"
+    varchar status "active | trialing | past_due | canceled…"
+    varchar price_id
+    timestamp current_period_start
+    timestamp current_period_end
+    timestamp trial_end
+    boolean trial_used "un seul essai par compte"
+    boolean cancel_at_period_end
+    timestamp created_at
+    timestamp updated_at
+  }
+  billing_stripeevent {
+    bigint id PK
+    varchar event_id UK "événement Stripe (evt_)"
+    varchar type
+    timestamp received_at
+  }
   accounts_googleaccount {
     bigint id PK
     int user_id FK, UK
@@ -856,6 +932,8 @@ Le schéma ne montre que les tables du projet ; Django ajoute les siennes (sessi
 | `accounts_googleaccount` | `GoogleAccount` | Compte Google d'un utilisateur : identifiant Google `sub` (unique), e-mail, nom, photo. Mode compte Google : jeton de rafraîchissement Google **chiffré** (`drive_refresh_token`, vide si l'accès n'est pas accordé) |
 | `accounts_access` | `Access` | Exceptions décidées par le propriétaire (`manage.py access`) : accès gratuit complet (`free`, jusqu'à `until` inclus ou sans fin) ou blocage (`blocked`). Rattachée au compte ; pour une adresse jamais connectée, en attente sous son `email` et rattachée à sa première connexion |
 | `accounts_accesslog` | `AccessLog` | Historique des droits : action, origine (commande, migration, connexion), note, date. L'adresse est effacée quand le compte est supprimé |
+| `billing_subscription` | `Subscription` | Abonnement Stripe d'un compte : identifiants du client et de l'abonnement, statut, période, essai. Créée à la première session de paiement, puis **écrite seulement par le webhook**, d'après l'abonnement relu chez Stripe. Aucune donnée de carte |
+| `billing_stripeevent` | `StripeEvent` | Événements Stripe déjà traités : un événement renvoyé n'est appliqué qu'une fois |
 | `fx_exchangerate` | `ExchangeRate` | Taux de référence de l'euro publiés par la BCE : une ligne par jour de cotation et par devise (unique), taux = unités de la devise pour 1 EUR. Communs à tous |
 | `auth_user` | `User` (Django) | Comptes Django : l'administrateur (`createsuperuser`) et un utilisateur par compte Google connecté (`google-<sub>`, sans mot de passe) |
 
@@ -1632,6 +1710,7 @@ cd frontend && npm audit && npm outdated
 - L'API est réservée aux comptes connectés avec un accès complet (`core/access.py`) : propriétaire (`OWNER_EMAILS`) ou accès gratuit en base ; un membre n'a que ce dont la page GoogleSheet a besoin (liste explicite, tout le reste est fermé). Les inscriptions restent fermées tant que `OPEN_SIGNUP` n'est pas à `True`. Les droits se changent seulement en ligne de commande sur le serveur (`manage.py access`), jamais depuis le site, et chaque changement est écrit dans l'historique. Les tests coupent ces règles (`API_LOGIN_REQUIRED`, `ACCESS_EVERYONE_FOR_TESTS`, jamais lus dans le `.env`) seulement dans `core/test_runner.py`.
 - Connexion avec Google : flux « authorization code » côté serveur avec `state` (à usage unique) et PKCE, jeton d'identité vérifié (signature, destinataire, e-mail vérifié), compte retrouvé par `sub`, nouvelle clé de session à la connexion, adresse de retour limitée aux pages du site. Aucun mot de passe n'est gardé ; le seul jeton Google gardé (mode 3) est chiffré avec `FIELD_ENCRYPTION_KEY` et limité au scope `drive.file`. `GOOGLE_OAUTH_CLIENT_SECRET` et `FIELD_ENCRYPTION_KEY` sont des secrets : `.env` seulement. Chaque compte ne voit que sa configuration et ses données ; un compte n'hérite jamais du `.env` ni du compte de service du site. En production : `COOKIE_SECURE=True`, `CSRF_TRUSTED_ORIGINS=https://ton-domaine`.
 - Les logs du serveur ne gardent d'une erreur de Google que son type et son code HTTP : le texte de Google, qui peut nommer le document ou le compte, ne va qu'à la page (`google_errors` de `googlesheet/services.py`).
+- **Paiement (Stripe)** : aucune donnée de carte ne passe par Overfolio (page de paiement et portail hébergés par Stripe). L'accès vient seulement du webhook, signé (`STRIPE_WEBHOOK_SECRET`), une fois par événement, avec l'abonnement relu chez Stripe ; jamais du retour du navigateur ni d'un prix envoyé par lui. `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET` sont des secrets (`.env` seulement) ; une clé réelle avec `DEBUG=True` empêche le démarrage. Les erreurs de Stripe, qui peuvent citer une clé, ne sont ni montrées ni écrites dans les logs (voir « Abonnement Stripe »).
 - Le PDF du bouton PDF est fabriqué dans le navigateur et contient tout ton patrimoine : rien n'est envoyé au serveur, mais le fichier téléchargé est à garder comme une donnée sensible.
 - **Limites de requêtes** : nginx limite chaque adresse IP (API : 20 requêtes par seconde, rafale de 100 ; connexion avec Google et `/admin/` : 10 par minute), puis Django chaque compte et chaque adresse (`THROTTLE_*`, voir « Variables d'environnement »), avec en plus 30 synchronisations par heure et par compte. Au-delà : 429, message traduit (`throttled`). Les compteurs de Django sont dans le cache partagé, la table `django_cache` (créée au démarrage par `createcachetable`), commun aux trois processus de gunicorn : le verrou de 10 secondes de Tout actualiser l'est donc aussi.
 - **Journaux** : nginx écrit l'adresse sans ses paramètres (`log_format sans_parametres`), pour qu'un code OAuth (`/api/auth/google/callback/?code=…`) n'y figure jamais, ni Referer ni cookie ; `server_tokens off` cache sa version. Côté serveur, aucun jeton, secret ni code n'est écrit dans les logs (voir aussi « google_errors » ci-dessus).

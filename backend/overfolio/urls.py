@@ -12,6 +12,7 @@ urlpatterns = [
     path('api/profile/', include('profiles.urls')),
     path('api/fx/', include('fx.urls')),
     path('api/auth/', include('accounts.urls')),
+    path('api/billing/', include('billing.urls')),  # abonnement Stripe : checkout, portal, webhook
 ]
 
 # Admin Django seulement avec ADMIN_ENABLED=True (.env) : sinon /admin/ répond 404

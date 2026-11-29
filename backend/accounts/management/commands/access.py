@@ -7,7 +7,8 @@ Droits des comptes (core/access.py), en ligne de commande sur le serveur : il n'
     python manage.py access block x@gmail.com --note "abus"       bloque (coupe aussi ses sessions ouvertes)
     python manage.py access unblock x@gmail.com                   débloque
     python manage.py access log [adresse]                         historique (30 dernières lignes, --limit pour plus)
-    python manage.py access delete x@gmail.com                    supprime le compte et ses données (RGPD), après confirmation
+    python manage.py access delete x@gmail.com                    supprime le compte et ses données (RGPD), après confirmation ;
+                                                                  résilie d'abord son abonnement chez Stripe
 
 Une adresse qui ne s'est jamais connectée reçoit une décision « en attente », rattachée à son compte à sa première
 connexion avec Google (adresse vérifiée). Chaque changement est écrit dans l'historique (accounts_accesslog).
@@ -23,6 +24,8 @@ from django.db.models import Q
 from django.utils import timezone
 
 from accounts import drive
+from billing import stripe_api
+from billing.models import Subscription
 from accounts.models import Access, AccessLog
 from core.access import FULL, MEMBER, NONE, level_of, owner_emails, user_email
 
@@ -96,11 +99,12 @@ class Command(BaseCommand):
     def do_list(self, options):
         today = timezone.localdate()
         owners = owner_emails()
-        users = get_user_model().objects.select_related("google_account", "access_override").order_by("pk")
+        users = get_user_model().objects.select_related("google_account", "access_override", "subscription").order_by("pk")
         rows = []
         for user in users:
             email = user_email(user) or user.get_username()
             access = getattr(user, "access_override", None)
+            subscription = getattr(user, "subscription", None)
             if email in owners:
                 origin = "propriétaire (OWNER_EMAILS)"
             elif access and access.status == Access.BLOCKED:
@@ -109,6 +113,9 @@ class Command(BaseCommand):
                 origin = "accès gratuit" + (f" jusqu'au {access.until:%Y-%m-%d}" if access.until else " sans fin")
                 if access.until and access.until < today:
                     origin += " (échu)"
+            elif subscription is not None and subscription.status:
+                end = f" jusqu'au {subscription.current_period_end:%Y-%m-%d}" if subscription.current_period_end else ""
+                origin = f"abonnement Stripe : {subscription.status}{end}" + (" (résilié)" if subscription.cancel_at_period_end else "")
             else:
                 origin = "—"
             note = f"  « {access.note} »" if access and access.note else ""
@@ -197,13 +204,21 @@ class Command(BaseCommand):
             raise CommandError(f"Aucun compte pour {address}.")
         self.stdout.write(
             f"Suppression définitive de {address} : compte, configuration GoogleSheet, tables synchronisées, "
-            "historique de portfolio, profil, accès Google Drive."
+            "historique de portfolio, profil, accès Google Drive, et abonnement Stripe (résilié)."
         )
         if not options["noinput"]:
             answer = input("Tape « oui » pour supprimer : ")
             if answer.strip().lower() != "oui":
                 self.stdout.write("Annulé : rien n'a été supprimé.")
                 return
+        # Abonnement : le client est supprimé chez Stripe d'abord (ses abonnements sont résiliés aussitôt). Si Stripe
+        # ne répond pas, rien n'est supprimé ici : sinon la personne pourrait continuer à payer sans compte.
+        subscription = Subscription.objects.filter(user=user).first()
+        if subscription is not None:
+            try:
+                stripe_api.delete_customer(subscription.stripe_customer_id)
+            except stripe_api.StripeUnavailable:
+                raise CommandError("Stripe ne répond pas : abonnement non résilié, rien n'a été supprimé. Réessaie plus tard.")
         drive.revoke(user)  # retire aussi l'accès chez Google (au mieux)
         end_sessions(user)
         with transaction.atomic():
