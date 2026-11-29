@@ -105,6 +105,7 @@
     "account_disabled": "This account is disabled. Contact the site administrator.",
     "login_required": "Please sign in first.",
     "email_not_allowed": "This Google address is not allowed on this site. Sign in with another address.",
+    "account_blocked": "This account is blocked. Contact the site owner if you think this is a mistake.",
     "request_refused": "The server refused the request.",
     "google_not_authorized": "First allow access to your sheet with your Google account.",
     "google_access_revoked": "Google access was removed: please allow it again.",

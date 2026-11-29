@@ -24,7 +24,7 @@ SECRET_KEY_FALLBACKS = [key.strip() for key in os.getenv('SECRET_KEY_FALLBACKS',
 DEBUG = os.getenv('DEBUG', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
 
 # Admin Django (/admin/) : coupé sauf ADMIN_ENABLED=True. En ligne, le laisser coupé : il a sa propre connexion
-# par mot de passe, en dehors de la connexion Google et de ALLOWED_EMAILS.
+# par mot de passe, en dehors de la connexion Google et des droits (core/access.py).
 ADMIN_ENABLED = os.getenv('ADMIN_ENABLED', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
 
 USE_X_FORWARDED_HOST = True
@@ -136,7 +136,7 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.JSONRenderer',
     ],
     # Lecteurs (parsers) par défaut de DRF : JSON, formulaire, multipart (comportement inchangé)
-    # Toute l'API exige un compte connecté et autorisé (ALLOWED_EMAILS, core/access.py), sauf les routes de
+    # Toute l'API exige un compte connecté avec un accès complet (core/access.py), sauf les routes de
     # connexion qui le disent elles-mêmes (accounts/views.py)
     'DEFAULT_PERMISSION_CLASSES': [
         'core.access.SignedIn',
@@ -152,6 +152,9 @@ REST_FRAMEWORK = {
 # Compte connecté exigé par l'API : toujours vrai, jamais lu dans le .env. Seul le lanceur de tests
 # (core/test_runner.py) le coupe, pour les tests de la configuration du site sans compte.
 API_LOGIN_REQUIRED = True
+# Tous les comptes connectés ont un accès complet (sauf bloqués) : tests seulement, jamais lu dans le .env
+# (core/test_runner.py). Les tests des droits (core/tests_access.py) le coupent.
+ACCESS_EVERYONE_FOR_TESTS = False
 TEST_RUNNER = 'core.test_runner.Runner'
 
 # Session et CSRF (connexion avec Google)

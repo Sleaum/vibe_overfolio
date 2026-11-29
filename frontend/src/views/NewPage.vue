@@ -3,7 +3,7 @@
   le bouton part chez Google, qui revient ensuite sur la page demandée (?next=/page).
   En cas d'échec, Google renvoie ici avec ?error=<code> : le message est traduit (rubrique apiErrors).
   Ouverte sans session, comme la présentation : la garde du routeur y renvoie toute autre page (router/index.ts). Sans réglages
-  Google sur le serveur (.env), le bouton est grisé et le site reste fermé. Adresse hors de ALLOWED_EMAILS :
+  Google sur le serveur (.env), le bouton est grisé et le site reste fermé. Adresse sans accès (core/access.py du serveur) :
   retour ici avec ?error=email_not_allowed.
 -->
 <template>
