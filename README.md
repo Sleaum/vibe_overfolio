@@ -17,7 +17,8 @@ overfolio/
 │   │   ├── errors.py               # forme commune des erreurs de l'API (message, code, params), y compris celles de DRF
 │   │   ├── test_runner.py          # lanceur des tests : ALLOWED_EMAILS=*, API ouverte pour les anciens tests du site
 │   │   ├── crypto.py               # chiffrement des secrets en base : FIELD_ENCRYPTION_KEY, sinon clé dérivée de SECRET_KEY
-│   │   ├── tests.py
+│   │   ├── throttles.py            # limites de requêtes de l'API (THROTTLE_*), dont celle des synchronisations
+│   │   ├── tests.py, tests_access.py, tests_throttles.py, tests_production.py, tests_error_codes.py
 │   │   └── management/commands/
 │   │       ├── rotate_encryption_key.py   # rechiffre les secrets avec la première clé
 │   │       └── delete_site_data.py        # supprime les données du site sans compte (une fois, à la mise en ligne)
@@ -148,15 +149,19 @@ overfolio/
 │           ├── modelTarget.js      # Models > Target : ta cible, chargée et enregistrée sur le profil
 │           ├── sample.js           # données FICTIVES de la page de présentation
 │           └── charts/             # une spécification par graphique, index.js (liste et cartes) ; aides : sunburst, worldMap, assetDonut, evolution ; returns.js : graphiques de Performance
+├── backup/
+│   └── backup.sh                   # sauvegarde quotidienne de la base (service backup), 14 jours gardés
+├── backups/                        # sauvegardes (créé par le service backup), NE PAS COMMITER
 ├── caddy/
 │   └── Caddyfile                   # HTTPS : domaine (DOMAIN), certificat Let's Encrypt automatique, HSTS
 ├── nginx/
 │   ├── default.conf
 │   └── behind-caddy.conf           # derrière Caddy : adresse réelle du client (real_ip)
 ├── .env                            # secrets, NE PAS COMMITER
-├── .gitignore                      # exclut .env, clés SSH et fichiers de compte de service
+├── .gitignore                      # exclut .env, backups/, clés SSH et fichiers de compte de service
 ├── docker-compose.yml              # les services (développement et base de la production)
 ├── docker-compose.prod.yml         # production : code de l'image, DEBUG et admin coupés, redémarrage automatique
+├── docker-compose.https.yml        # en ligne : Caddy (HTTPS) devant nginx, DuckDNS (voir « Mise en ligne »)
 ├── init.sh
 ├── CLAUDE.md                       # consignes pour Claude : façon de travailler, couleurs, fonctions à venir
 └── README.md
@@ -183,9 +188,6 @@ POSTGRES_DB=overfoliodb
 POSTGRES_USER=overfoliouser
 POSTGRES_PASSWORD=overfoliopwd
 
-# Google Sheet du site (lien public)
-GOOGLE_SHEET_ID=...            # lien ou identifiant d'une feuille partagée par lien (voir ci-dessous)
-
 # Connexion avec Google (obligatoire : le site est réservé aux comptes connectés)
 ALLOWED_EMAILS=toi@gmail.com     # adresses autorisées, séparées par des virgules ; vide = personne
 GOOGLE_OAUTH_CLIENT_ID=...apps.googleusercontent.com
@@ -211,8 +213,8 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 | `DEBUG` | `False` | `True` seulement sur ton PC : pages d'erreur détaillées. Absente : désactivé. `docker-compose.prod.yml` la force à `False` |
 | `ADMIN_ENABLED` | `False` | `True` : ouvre l'admin Django (`/admin/`). Coupé par défaut, et toujours en production : sa connexion par mot de passe ne passe pas par Google ni par `ALLOWED_EMAILS` |
 | `COMPOSE_FILE` | vide | Lu par Docker Compose. `docker-compose.yml:docker-compose.prod.yml` sur le serveur : chaque `docker compose …` et `./init.sh` prennent alors les réglages de production (voir « Production ») |
-| `GOOGLE_SHEET_ID` | vide | Feuille du site, lue par son lien : identifiant du document (partie de l'URL entre `/d/` et `/edit`) ou adresse complète. La feuille doit être partagée « Tous les utilisateurs disposant du lien » |
-| `SHEET_SYNC_TABS` | `portfolio,inout,stock,budget,history` | Onglets recopiés en base (modifiables sur la page GoogleSheet, au-dessus de Tout actualiser) |
+| `GOOGLE_SHEET_ID` | vide | **Ne sert plus** : feuille de l'ancien mode sans compte. Chaque compte enregistre sa feuille sur la page GoogleSheet. À retirer du `.env` |
+| `SHEET_SYNC_TABS` | `portfolio,inout,stock,budget,history` | **Ne sert plus** (ancien mode sans compte) : un compte part de la liste par défaut, puis règle ses onglets sur la page GoogleSheet, au-dessus de Tout actualiser |
 | `SYNC_COOLDOWN_SECONDS` | `10` | Délai minimal entre deux synchronisations d'une même table |
 | `ALLOWED_EMAILS` | vide | Adresses Google autorisées à se connecter, séparées par des virgules (majuscules ignorées). `*` : tout compte Google. **Vide : personne, le site reste fermé.** Relu à chaque requête : retirer une adresse coupe l'accès de ce compte aussitôt, même avec une session ouverte |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | vide | Client OAuth « Application Web » de Google Cloud, pour la connexion avec Google (voir « Connexion avec Google »). Vides : bouton grisé, personne ne peut se connecter |
@@ -294,13 +296,13 @@ nginx ajoute à chaque réponse les en-têtes de sécurité :
 - `Referrer-Policy: strict-origin-when-cross-origin` : un autre site ne reçoit que l'origine, ce qui suffit à la clé du Picker ;
 - `Permissions-Policy` : caméra, micro, position et paiement coupés.
 
-HSTS (HTTPS obligatoire) est posé par le serveur HTTPS.
+HSTS (HTTPS obligatoire) est posé par Caddy (voir « HTTPS et nom de domaine »). Pour ouvrir le site sur Internet, suis « Mise en ligne ».
 
 ### Accès
 
 | URL | Contenu |
 |---|---|
-| http://localhost | Page de présentation : promesse, aperçu, étapes, questions |
+| http://localhost | Page de présentation : promesse, aperçu, étapes, questions (connecté ; sinon, comme toute page, renvoie vers `/newpage`) |
 | http://localhost/googlesheet | GoogleSheet : les onglets de la base (menu déroulant, recherche, pagination, bouton Tout actualiser) |
 | http://localhost/charts | Rubrique Charts. Menu à gauche : Flow, Snapshot, Envelopes, Strategy, Volatility et Budget ; la page choisie s'affiche à droite (Flow par défaut) |
 | http://localhost/simulation | Rubrique Simulation (lien de l'en-tête). Menu à gauche : Monte Carlo (`/simulation`, simulation du patrimoine net), puis sept méthodes marquées « bientôt » : Backtesting (`/simulation/backtesting`), Stress testing (`/simulation/stress-testing`), Scenarios (`/simulation/scenarios`), Parametric (`/simulation/parametric`), Bootstrap (`/simulation/bootstrap`), Regimes (`/simulation/regimes`) et Macro factors (`/simulation/macro-factors`) |
@@ -312,14 +314,14 @@ Le port 8000 du backend n'est **pas** exposé sur l'hôte : tout passe par nginx
 
 ### Utilisation
 
-1. **Brancher le Google Sheet** : page GoogleSheet (`/googlesheet`), bloc « Connexion à Google Sheets » (ou `.env`, voir « Google Sheets »).
+1. **Brancher le Google Sheet** : une fois connecté, page GoogleSheet (`/googlesheet`), bloc « Connexion à Google Sheets » (voir « Google Sheets »).
 2. **Copier les données en base** : bouton **Tout actualiser** de la même page (ou `./init.sh --sync`). Les graphiques lisent la base, pas le Google Sheet : sans cette étape, ils restent vides. Recommencer après chaque mise à jour de la feuille, ou automatiser (« Synchronisation automatique »).
 3. **Lire les graphiques** : rubrique **Charts**, menu à gauche (Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget). Chaque graphique a une vue Tableau et une page d'explication (source des chiffres).
 4. **Brut ou net** : le bouton **Brut / Net** en haut du menu de Charts (et du menu de Models) choisit les montants de Flow, Snapshot, Envelopes et Models : tes actifs seuls, ou actifs moins dettes (voir « Brut ou net »).
 5. **Projeter** : rubrique **Simulation**, page Monte Carlo, réglages dans la page (d'autres méthodes arrivent dans le même menu : Backtesting, Stress testing…). **Comparer** : rubrique **Models**, page Classic, les grands portefeuilles modèles et ceux qui ressemblent le plus au tien. **Viser** : page Target, ta répartition cible pour une année et le plan pour l'atteindre.
 6. **Exporter en PDF** : « Tout le site en PDF », dans le menu du compte (bouton tout à droite de l'en-tête). Tout le site, une page web par page PDF, avec tes réglages du moment (voir « Le PDF »).
 7. **Mode clair / sombre** : le site suit le réglage du système ; l'interrupteur « Mode sombre » du menu du compte force l'un ou l'autre, et le choix est gardé par le navigateur (et sur ton compte si tu es connecté).
-8. **Se connecter** (facultatif) : bouton **Connexion** tout à droite de l'en-tête, puis « Se connecter avec Google ». Tes couleurs, ton mode clair / sombre, ta devise, ta langue et Privacy sont alors enregistrés sur ton compte et retrouvés sur tous tes appareils (voir « Connexion avec Google »).
+8. **Se connecter** (obligatoire) : sans session, toute page mène à `/newpage`, « Continuer avec Google », avec une adresse de `ALLOWED_EMAILS`. Tes couleurs, ton mode clair / sombre, ta devise, ta langue et Privacy sont enregistrés sur ton compte et retrouvés sur tous tes appareils (voir « Connexion avec Google »).
 9. **Devise** : la ligne « Devise » du menu du compte choisit la devise des pages Charts et Simulation : l'euro par défaut, ou une des devises de la BCE. Les montants sont convertis au taux du jour de chaque relevé ; la page GoogleSheet reste en euros. Le choix est gardé par le navigateur, et sur ton compte si tu es connecté (voir « Devise d'affichage »).
 10. **Langue** : français, anglais ou thaï, avec la ligne « Langue » du menu du compte. Au premier passage, le site prend la langue du navigateur si elle est proposée, sinon le français ; le choix est gardé par le navigateur, et sur ton compte si tu es connecté. Tout le site suit la langue : textes, graphiques, messages d'erreur, nombres et dates (voir « Langues »).
 
@@ -363,7 +365,7 @@ compte Google + feuille choisie ──► API Google Sheets (gspread) ───�
 
 ### Par compte
 
-Le site est réservé aux comptes connectés (voir « Connexion avec Google ») : chacun a **sa propre configuration et ses propres données** : sa ligne `googlesheet_sheetconfig`, ses tables `googlesheet_sheettable`, invisibles pour les autres comptes. Un compte part de zéro : il n'hérite ni du `.env`, ni de la configuration ou des données du site (sinon tout compte pourrait lire la feuille du site). Côté serveur, tout passe par le propriétaire de la requête (`config.request_owner(request)` : l'utilisateur connecté ; `None`, le site, n'arrive plus que dans les tests et la ligne de commande). Sa configuration est lue **une fois** par requête : `config.load_settings(owner)` renvoie un `SheetSettings` (valeurs en vigueur, `source` `page`/`env`/`none`, `mode`, `sheet_id`, `tabs`, `credentials`, propriétaire), en lecture seule, que `data_views.py` passe tel quel à `services.open_spreadsheet()` et à `sync.sync_sheets()`. La commande `sync_sheets` travaille pour le site (`--doc` change seulement le nom du document).
+Le site est réservé aux comptes connectés (voir « Connexion avec Google ») : chacun a **sa propre configuration et ses propres données** : sa ligne `googlesheet_sheetconfig`, ses tables `googlesheet_sheettable`, invisibles pour les autres comptes. Un compte part de zéro : il n'hérite ni du `.env`, ni de la configuration ou des données du site (sinon tout compte pourrait lire la feuille du site). Côté serveur, tout passe par le propriétaire de la requête (`config.request_owner(request)` : l'utilisateur connecté ; `None`, le site, n'arrive plus que dans les tests et la ligne de commande). Sa configuration est lue **une fois** par requête : `config.load_settings(owner)` renvoie un `SheetSettings` (valeurs en vigueur, `source` `page`/`env`/`none`, `mode`, `sheet_id`, `tabs`, `credentials`, propriétaire), en lecture seule, que `data_views.py` passe tel quel à `services.open_spreadsheet()` et à `sync.sync_sheets()`. La commande `sync_sheets` travaille pour un compte (`--email`) ou pour tous (`--all`).
 
 **Session changée pendant que la page est ouverte** : chaque modification (enregistrer, effacer, onglets, Tout actualiser) porte l'en-tête `X-Sheet-Scope` (`account` ou `site`), la configuration que la page affiche. Si la session a expiré ou changé dans un autre onglet, le serveur refuse (`session_expired`, `scope_changed`) au lieu d'écrire dans une autre configuration — sinon une feuille privée pourrait finir dans celle du site, lisible par tous — et la page se recharge.
 
@@ -385,13 +387,13 @@ Le site est réservé aux comptes connectés (voir « Connexion avec Google ») 
 
 ### Paramètres saisis sur la page GoogleSheet
 
-Les variables Google du `.env` (`GOOGLE_SHEET_ID`, `SHEET_SYNC_TABS`) se modifient aussi depuis la page GoogleSheet :
+Chaque compte règle sa feuille sur la page GoogleSheet ; le `.env` n'y est pour rien (`GOOGLE_SHEET_ID` et `SHEET_SYNC_TABS` ne servent plus) :
 
-- Les champs sont préremplis avec les valeurs en vigueur. Tant que rien n'a été enregistré, ce sont celles du `.env`.
-- **Enregistrer** les écrit en base (table `googlesheet_sheetconfig`, une ligne pour le site, une par compte connecté). Elles remplacent alors le `.env` pour la synchronisation et la commande `sync_sheets`, sans redémarrer le backend.
-- **Revenir aux valeurs du .env** efface la ligne enregistrée (connecté : **Effacer ces paramètres**, qui efface celle du compte).
+- Les champs sont préremplis avec les valeurs enregistrées ; un nouveau compte part de zéro.
+- **Enregistrer** les écrit en base (table `googlesheet_sheetconfig`, une ligne par compte). Elles servent aussitôt à Tout actualiser et à la commande `sync_sheets`, sans redémarrer le backend.
+- **Effacer ces paramètres** efface la ligne du compte.
 - Le lien accepte l'adresse complète du Google Sheet ou son seul identifiant.
-- Les **onglets à synchroniser** (`SHEET_SYNC_TABS`) ne font pas partie du formulaire de connexion : ils s'enregistrent seuls, au-dessus de Tout actualiser (`PUT /api/sheet-config/tabs/`). Le formulaire de connexion garde la liste enregistrée. Enregistrer les onglets alors que rien n'était enregistré recopie les valeurs du `.env` en base, comme le formulaire.
+- Les **onglets à synchroniser** (`SHEET_SYNC_TABS`) ne font pas partie du formulaire de connexion : ils s'enregistrent seuls, au-dessus de Tout actualiser (`PUT /api/sheet-config/tabs/`). Le formulaire de connexion garde la liste enregistrée. Enregistrer les onglets alors que rien n'était enregistré crée la ligne du compte.
 
 API : `GET /api/sheet-config/` (valeurs), `PUT /api/sheet-config/` (enregistre ; 400 avec `fields` si la saisie est incomplète), `DELETE /api/sheet-config/` (retour au `.env`, ou rien pour un compte). Connecté : celles du compte.
 
@@ -431,7 +433,7 @@ En-tête « Connexion » ──► /newpage ──► « Continuer avec Google �
 ```
 
 - **Compte** : un utilisateur Django par compte Google, retrouvé par `sub` (jamais par l'e-mail, qui peut changer). Pas de mot de passe. E-mail, nom et photo sont remis à jour à chaque connexion (`accounts_googleaccount`).
-- **Première connexion** : le nouveau profil reprend une fois les réglages du profil du site (couleurs), et le mode clair / sombre et la devise d'affichage de ce navigateur s'il en avait. Ensuite, chaque profil vit sa vie.
+- **Première connexion** : le nouveau profil reprend une fois les réglages de ce navigateur s'il en avait (mode clair / sombre, devise d'affichage, langue, Privacy), et ceux du profil du site s'il en reste un (avant `delete_site_data`). Ensuite, chaque profil vit sa vie.
 - **Jetons Google** : la connexion ne demande que l'identité (`openid`, e-mail, profil), sans accès hors ligne ; aucun jeton n'est gardé. Seul le mode compte Google de la page GoogleSheet, s'il est autorisé, garde un jeton de rafraîchissement, chiffré (voir « Mode 3 : compte Google »).
 - **Session** : cookie `sessionid` (HttpOnly, SameSite=Lax, 30 jours, `Secure` avec `COOKIE_SECURE=True`). Avec une session ouverte, toute requête qui modifie exige le jeton CSRF : le site le lit dans le cookie `csrftoken` (posé par `GET /api/auth/me/`) et l'envoie dans l'en-tête `X-CSRFToken` (`frontend/src/lib/api.js`).
 - **Feuille et données** : chaque compte a sa configuration GoogleSheet et ses données synchronisées, invisibles pour les autres (voir « Par compte »).
@@ -450,6 +452,88 @@ En-tête « Connexion » ──► /newpage ──► « Continuer avec Google �
 4. Copier l'ID client et le code secret dans `.env` (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`), et l'URI de retour de l'environnement dans `GOOGLE_OAUTH_REDIRECT_URI`, puis `docker compose up -d --force-recreate backend`.
 
 L'URI de retour doit être **exactement** la même dans Google Cloud et dans `.env` (protocole, port, barre finale), sinon Google affiche `redirect_uri_mismatch`.
+
+## Mise en ligne
+
+Le pas-à-pas pour ouvrir Overfolio sur Internet depuis ta machine, derrière ta box. Les détails sont dans les sections citées. Ce que tu fais toi-même (box, DNS, Google Cloud) est marqué 👤.
+
+### 1. Avant de commencer
+
+- **Machine** allumée en permanence, sans mise en veille. Docker Compose **2.24 ou plus** (`docker compose version`).
+- **Windows avec WSL** :
+  - **Docker Desktop** publie lui-même les ports 80 et 443 sur Windows. La box vise alors l'adresse locale du PC Windows (`ipconfig`), et le pare-feu Windows doit les laisser entrer.
+  - **Docker installé dans WSL, sans Docker Desktop** : WSL est derrière une traduction d'adresses. Passe WSL en réseau « mirrored » (`networkingMode=mirrored` dans `%UserProfile%\.wslconfig`, Windows 11), ou relaie les ports de Windows vers WSL (`netsh interface portproxy`). WSL doit rester lancé.
+- **Sauvegarde** de la base actuelle avant tout : `docker compose run --rm backup --once` (voir « Sauvegardes »).
+
+### 2. 👤 Nom de domaine et box
+
+1. Crée un sous-domaine gratuit sur duckdns.org (`overfolio-toi.duckdns.org`) et note le jeton du compte (voir « HTTPS et nom de domaine »).
+2. Dans la box : adresse locale **fixe** (bail DHCP réservé) pour la machine, puis redirige les ports **TCP 80 et 443** (et UDP 443 pour HTTP/3) vers cette adresse. Le port 80 sert à Let's Encrypt et à la redirection vers https.
+
+### 3. `.env` de production
+
+Pars de ton `.env` actuel et ajoute ou change :
+
+```env
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.https.yml
+DOMAIN=overfolio-toi.duckdns.org
+COMPOSE_PROFILES=duckdns
+DUCKDNS_SUBDOMAIN=overfolio-toi
+DUCKDNS_TOKEN=...
+ALLOWED_EMAILS=toi@gmail.com            # seules adresses qui peuvent entrer
+```
+
+- `DEBUG`, `ADMIN_ENABLED`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `COOKIE_SECURE` et `GOOGLE_OAUTH_REDIRECT_URI` sont réglés par les fichiers de production et HTTPS : inutile de les changer.
+- Retire `GOOGLE_SHEET_ID` et `SHEET_SYNC_TABS`, qui ne servent plus.
+- Garde une copie du `.env` en lieu sûr, hors de la machine.
+
+### 4. 👤 Google Cloud
+
+1. **Client OAuth** (Identifiants → ton client) : ajoute l'origine `https://<domaine>` et l'URI de redirection `https://<domaine>/api/auth/google/callback/`. Garde celles de `localhost` pour ton PC.
+2. **Clé du Picker** : dans « Sites web », ajoute `https://<domaine>/*` et `https://docs.google.com/*`. Limite-la à **Google Picker API** (voir « HTTPS et nom de domaine »).
+3. **Écran de consentement** (Audience) : passe l'application **en production**. En mode « Testing », Google coupe l'accès du mode compte Google au bout de 7 jours et n'accepte que les utilisateurs de test. Les scopes demandés (`openid`, e-mail, profil, `drive.file`) ne sont en principe pas classés sensibles par Google : pas de vérification à demander.
+
+### 5. 👤 Secrets à régénérer
+
+Tout secret déjà apparu ailleurs que dans le `.env` (capture d'écran, message, dépôt) est à changer :
+
+| Secret | Comment |
+|---|---|
+| `SECRET_KEY` | En générer une nouvelle (voir « Configuration »). Les sessions ouvertes sont fermées ; sinon, voir « Chiffrement des secrets » pour la garder un temps dans `SECRET_KEY_FALLBACKS` |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | Google Cloud → ton client → « Add secret », nouveau secret dans le `.env`, backend recréé, puis désactiver l'ancien |
+| `FIELD_ENCRYPTION_KEY` | Rotation en 4 étapes, avec `rotate_encryption_key` (voir « Chiffrement des secrets ») |
+| `POSTGRES_PASSWORD` | Lu seulement à la création de la base : `docker compose exec db psql -U overfoliouser -d overfoliodb -c "ALTER USER overfoliouser WITH PASSWORD 'nouveau'"`, puis le même dans le `.env` et `docker compose up -d --force-recreate backend backup` |
+| `DUCKDNS_TOKEN` | Page du compte DuckDNS, si le jeton a été montré |
+
+### 6. Lancer
+
+```bash
+docker compose up -d --build                  # les trois fichiers, grâce à COMPOSE_FILE
+docker compose logs -f caddy                  # attendre « certificate obtained successfully »
+docker compose logs duckdns                   # « OK »
+docker compose exec backend python manage.py delete_site_data   # une fois : données de l'ancien mode sans compte
+```
+
+Puis ouvre `https://<domaine>`, connecte-toi, enregistre ta feuille sur la page GoogleSheet (si ce n'est pas déjà fait sur ton compte) et clique sur **Tout actualiser**.
+
+### 7. Vérifier
+
+Depuis un téléphone **en 4G** (hors du Wi-Fi de la box) :
+
+- `http://<domaine>` redirige vers `https://<domaine>`, avec un cadenas valable ;
+- sans session, toute page mène à `/newpage` ;
+- `https://<domaine>/api/data/` répond 401 `login_required` ;
+- connexion avec ton adresse : ça marche ; avec une autre adresse Google : « Cette adresse Google n'est pas autorisée » ;
+- `https://<domaine>/admin/` répond 404 ;
+- le lendemain, `ls backups/` montre la sauvegarde du jour.
+
+### 8. Ensuite
+
+- **Mise à jour du code** : `git pull`, puis `docker compose up -d --build` (le backend tourne sur le code de son image).
+- **Synchronisation automatique** : cron avec `sync_sheets --all` (voir « Synchronisation automatique »).
+- **Sauvegardes** : copie régulière de `backups/` hors de la machine (voir « Sauvegardes »).
+- **Failles connues** : `pip-audit` et `npm audit` de temps en temps (voir « Sécurité »).
+- **Ajouter ou retirer quelqu'un** : `ALLOWED_EMAILS`, puis `docker compose up -d --force-recreate backend`. Une adresse retirée perd l'accès aussitôt, même avec une session ouverte.
 
 ## HTTPS et nom de domaine
 
@@ -591,8 +675,8 @@ La base n'est **jamais mise à jour automatiquement**. Pour une mise à jour ré
 | GET | `/api/fx/currencies/` | Devises proposées dans le menu du compte : `{ date, currencies: [{ code, rate }] }`, l'euro puis celles cotées par la BCE le dernier jour publié, avec ce taux (unités pour 1 EUR). Communes à tous |
 | POST | `/api/data/sync/` | Relit tous les onglets de la liste et met la base à jour. Un onglet en erreur garde ses anciennes données s'il vient du même document. Les tables d'un **autre document** (feuille changée sur la page GoogleSheet), ou d'origine inconnue et non relues, sont retirées et listées dans `removed`. 502 si aucun onglet n'a pu être enregistré. Rien n'est retiré si le document ne s'ouvre pas. `fx` : taux BCE mis à jour et devises recalculées (`rates_latest`, `error` : `fx_unreachable` ou `fx_invalid`, `tables`) |
 | POST | `/api/data/<onglet>/sync/` | Relit l'onglet dans Google Sheets et met la base à jour |
-| GET, PUT, DELETE | `/api/sheet-config/` | Paramètres d'accès au Google Sheet, avec le mode en vigueur (`mode` : `public_link`, `service_account` ou `none`) et le compte de service à proposer en mode 2 (`account` : `source` `page`/`env`, `values` sans la clé, `private_key_set`). `PUT` avec `clear_credentials: true` retire le compte de service (voir « Paramètres saisis sur la page GoogleSheet ») |
-| GET, PUT | `/api/profile/` | Profil gardé en base : celui du compte connecté, sinon celui du site. `GET` : `{ asset_colors: { type: "#rrggbb" }, theme, chart_currencies, display_currency, volatility_months, performance_days, model_target, privacy, language, updated_at }`. `PUT {"asset_colors": {"crypto": "#f9ab00"}}` : remplace les couleurs choisies (`{}` = couleurs par défaut ; mêmes règles que la route ci-dessous, 400 `invalid_asset_colors`). `PUT {"theme": "dark"}` : mode clair / sombre (`light`, `dark`, ou `""` pour suivre le système ; 400 `invalid_theme` sinon). `PUT {"chart_currencies": ["EUR", "THB"]}` : devises de « Patrimoine par devise » (codes ISO, `[]` = toutes ; 400 `invalid_currencies`). `PUT {"display_currency": "THB"}` : devise d'affichage de Charts et Simulation (`""` = euro ; 400 `invalid_currency`). `PUT {"volatility_months": [1, 3, 6]}` : périodes de Volatility en mois (1 à 240, 12 au plus, `[]` = 1, 3 et 12 ; 400 `invalid_volatility_months`). `PUT {"performance_days": [30, 90]}` : périodes de « Variation des prix par sous-type » de Snapshot, en jours (1 à 3650, 8 au plus, `[]` = 30, 90 et 365 ; 400 `invalid_performance_days`). `PUT {"model_target": {"year": 2040, "basis": "types", "types": {"public equity": 60}, "classes": {}, "monthly": null}}` : cible de Models > Target (année 2000 à 2200, `basis` `types` ou `classes`, pourcentages de 0 à 100, 60 lignes au plus, versement mensuel positif ou `null` ; `{}` l'efface ; 400 `invalid_model_target`). `PUT {"privacy": true}` : montants masqués (booléen ; 400 `invalid_privacy`). `PUT {"language": "en"}` : langue du site (`fr`, `en`, `th`, ou `""` pour celle du navigateur ; 400 `invalid_language`). Seul ce qui est envoyé change |
+| GET, PUT, DELETE | `/api/sheet-config/` | Paramètres d'accès au Google Sheet du compte : `{ scope, source, mode, method, values, google, updated_at }` (`mode` : `public_link`, `google` ou `none` ; `google` : mode compte Google disponible, autorisé, adresse). `PUT` enregistre (400 avec `fields` si la saisie est incomplète), `DELETE` efface la ligne du compte (voir « Paramètres saisis sur la page GoogleSheet ») |
+| GET, PUT | `/api/profile/` | Profil gardé en base, celui du compte connecté. `GET` : `{ asset_colors: { type: "#rrggbb" }, theme, chart_currencies, display_currency, volatility_months, performance_days, model_target, privacy, language, updated_at }`. `PUT {"asset_colors": {"crypto": "#f9ab00"}}` : remplace les couleurs choisies (`{}` = couleurs par défaut ; mêmes règles que la route ci-dessous, 400 `invalid_asset_colors`). `PUT {"theme": "dark"}` : mode clair / sombre (`light`, `dark`, ou `""` pour suivre le système ; 400 `invalid_theme` sinon). `PUT {"chart_currencies": ["EUR", "THB"]}` : devises de « Patrimoine par devise » (codes ISO, `[]` = toutes ; 400 `invalid_currencies`). `PUT {"display_currency": "THB"}` : devise d'affichage de Charts et Simulation (`""` = euro ; 400 `invalid_currency`). `PUT {"volatility_months": [1, 3, 6]}` : périodes de Volatility en mois (1 à 240, 12 au plus, `[]` = 1, 3 et 12 ; 400 `invalid_volatility_months`). `PUT {"performance_days": [30, 90]}` : périodes de « Variation des prix par sous-type » de Snapshot, en jours (1 à 3650, 8 au plus, `[]` = 30, 90 et 365 ; 400 `invalid_performance_days`). `PUT {"model_target": {"year": 2040, "basis": "types", "types": {"public equity": 60}, "classes": {}, "monthly": null}}` : cible de Models > Target (année 2000 à 2200, `basis` `types` ou `classes`, pourcentages de 0 à 100, 60 lignes au plus, versement mensuel positif ou `null` ; `{}` l'efface ; 400 `invalid_model_target`). `PUT {"privacy": true}` : montants masqués (booléen ; 400 `invalid_privacy`). `PUT {"language": "en"}` : langue du site (`fr`, `en`, `th`, ou `""` pour celle du navigateur ; 400 `invalid_language`). Seul ce qui est envoyé change |
 | GET | `/api/auth/google/start/?next=/page` | Navigation (pas d'appel JSON) : part se connecter chez Google, puis revient sur `next` (une page du site seulement). Sans réglages Google : retour sur `/newpage?error=google_not_configured` |
 | GET | `/api/auth/google/callback/` | Retour de Google (adresse déclarée dans Google Cloud) : vérifie `state`, échange le code (PKCE), vérifie le jeton d'identité, ouvre la session. Échec : `/newpage?error=` `google_denied`, `google_state_invalid`, `google_token_failed`, `google_token_invalid`, `google_email_unverified`, `email_not_allowed` (adresse hors de `ALLOWED_EMAILS`), `account_disabled` (compte désactivé dans l'admin) |
 | GET | `/api/auth/google/drive/start/?next=/googlesheet` | Navigation, compte connecté : autorise l'accès aux feuilles choisies (`drive.file`, accès hors ligne, autorisation progressive). Retour sur `next` avec `?google=connected`, ou `?google_error=` `google_drive_not_configured`, `google_account_mismatch` (autre compte choisi chez Google), `google_drive_denied` (case décochée), `google_token_failed`… |
@@ -698,7 +782,7 @@ erDiagram
   }
 ```
 
-Le schéma ne montre que les tables du projet ; Django ajoute les siennes (sessions, admin, permissions, migrations). Une ligne sans utilisateur (`user_id` vide) appartient au site : visiteurs non connectés. Pour `auth_user`, seules les colonnes utiles ici sont montrées. `fx_exchangerate` n'est liée à aucune table : les taux sont communs au site et à tous les comptes.
+Le schéma ne montre que les tables du projet ; Django ajoute les siennes (sessions, admin, permissions, migrations). Une ligne sans utilisateur (`user_id` vide) vient de l'ancien mode sans compte : plus personne ne la voit, `delete_site_data` la supprime (voir « Synchronisation »). Pour `auth_user`, seules les colonnes utiles ici sont montrées. `fx_exchangerate` n'est liée à aucune table : les taux sont communs au site et à tous les comptes.
 
 ### Tables
 
@@ -1234,7 +1318,7 @@ Deux cas particuliers : un type ECharts encore inutilisé (par exemple `radar`) 
 Toutes dans `frontend/src/lib/palette.js`, dans l'esprit des couleurs Google :
 
 - **Types d'actifs** (colonne `Asset`) : une teinte vive par type, la même dans tous les graphiques (anneau, barres empilées, volatilité, Snapshot). Les teintes proposées sont `ASSET_SWATCHES` : 8 teintes Google (bleu, rouge, jaune, vert, orange, rose, violet, cyan), en vif et en clair. Par défaut : public equity bleu, real estate orange, fiat vert, crypto jaune, commodity cyan, managed futures violet, exotic rose, depreciating rouge ; un autre type prend une teinte restée libre. Dans le menu de Charts, « Couleurs des actifs » liste les types habituels et ceux de la feuille (table `portfolio`) : un clic sur un type ouvre ses teintes. Si la teinte est déjà prise, les deux types échangent leurs couleurs. Le choix est **enregistré en base, sur le profil** (`GET /api/profile/`, `PUT /api/profile/ {"asset_colors"}`, app `backend/profiles`) : il se retrouve sur tous les navigateurs et appareils. Les couleurs sont chargées au démarrage et à chaque connexion ou déconnexion (`lib/profile.js`, puis `applyProfileAssetColors` de `lib/palette.js`), affichées tout de suite à chaque clic, et remises comme avant avec un message si l'enregistrement échoue. « Couleurs par défaut » efface le choix. Les couleurs gardées par le navigateur avant ce changement sont recopiées une fois sur le profil, puis effacées du navigateur.
-- **Profil et comptes** : sans connexion, le profil du site (sans utilisateur) s'applique. Connecté avec Google, chacun a son propre profil (`current_profile` dans `backend/profiles/services.py`) ; à la création du compte, il reprend une fois les couleurs du profil du site.
+- **Profil et comptes** : chaque compte a son propre profil (`current_profile` dans `backend/profiles/services.py`) ; à la création du compte, il reprend une fois les couleurs du profil du site s'il en reste un.
 - **Tout le reste** (devises, enveloppes, catégories de Strategy, courbes du patrimoine, simulation, carte, budget) : des nuances de bleu (`BLUES`, du bleu nuit au bleu pâle). `blues(n)` donne `n` nuances bien séparées, la plus foncée pour la plus grosse catégorie ; `BLUE` est le bleu principal, `NAVY` le repère posé sur du bleu (tendance, objectif).
 - **Montants négatifs** (baisse d'un mois sur l'autre, sorties d'argent, dettes) : rouge `NEGATIVE`, et orange `NEGATIVE_2` pour un second montant négatif (impôts).
 - « Autres » reste gris (`CONTEXT`), « Non renseigné » gris clair.
@@ -1467,7 +1551,9 @@ cd frontend && npm audit && npm outdated
 
 ## À venir
 
-- **Synchronisation automatique des comptes** : la commande `sync_sheets` (et donc sa planification) ne synchronise que le site ; chaque compte synchronise avec Tout actualiser.
+- **Politique de sécurité du contenu (CSP)** : limiter les scripts et cadres autorisés (ceux du site et de Google pour le Picker). À régler avec soin : `index.html` a un script en ligne (thème).
+- **Backend sans droits root** dans son conteneur (utilisateur dédié), en reprenant les droits du volume `static_data`.
+- **Nettoyage du mode « site »** : le code de la configuration sans propriétaire (`request_owner` → `None`, repli sur le `.env`, en-tête `X-Sheet-Scope`) ne sert plus qu'aux anciens tests ; le retirer simplifiera `googlesheet/config.py`.
 
 ## Sécurité
 
