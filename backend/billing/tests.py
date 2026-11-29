@@ -310,3 +310,82 @@ class SafeModeTests(TestCase):
         with self.assertRaises(stripe_api.StripeUnavailable) as raised:
             stripe_api._call(boom)
         self.assertNotIn("sk_test", str(raised.exception))
+
+
+PRICE = {"id": "price_annual", "active": True, "type": "recurring", "livemode": False, "unit_amount": 4900,
+         "currency": "eur", "recurring": {"interval": "year", "interval_count": 1}}
+ENDPOINT = {"url": "https://overfolio.example.org/api/billing/webhook/", "status": "enabled",
+            "enabled_events": sorted(__import__("billing.webhooks", fromlist=["HANDLED"]).HANDLED)}
+PORTAL = {"active": True, "features": {name: {"enabled": True} for name in ("subscription_cancel", "payment_method_update", "invoice_history")}}
+
+
+@mock.patch.dict("os.environ", {**ENV, "SITE_URL": "https://overfolio.example.org"})
+class BillingCheckTests(TestCase):
+    def run_check(self, price=PRICE, endpoints=(ENDPOINT,), portal=PORTAL):
+        out = io.StringIO()
+        with mock.patch.object(stripe_api, "retrieve_price", return_value=price), \
+                mock.patch.object(stripe_api, "list_webhook_endpoints", return_value=list(endpoints)), \
+                mock.patch.object(stripe_api, "default_portal_configuration", return_value=portal):
+            try:
+                call_command("billing_check", stdout=out)
+            except CommandError as exc:
+                return False, out.getvalue() + str(exc)
+        return True, out.getvalue()
+
+    def test_ready(self):
+        ok, out = self.run_check()
+        self.assertTrue(ok, out)
+        self.assertIn("49.00 EUR par an", out)
+        self.assertNotIn("sk_test", out)
+        self.assertNotIn(SECRET, out)
+
+    def test_each_problem_is_reported(self):
+        cases = [
+            ({"price": {**PRICE, "recurring": {"interval": "month", "interval_count": 1}}}, "pas un abonnement annuel"),
+            ({"price": {**PRICE, "active": False}}, "archivé"),
+            ({"price": {**PRICE, "livemode": True}}, "même mode"),
+            ({"endpoints": ()}, "aucun endpoint"),
+            ({"endpoints": ({**ENDPOINT, "enabled_events": ["invoice.paid"]},)}, "checkout.session.completed"),
+            ({"endpoints": ({**ENDPOINT, "status": "disabled"},)}, "désactivé"),
+            ({"portal": None}, "jamais enregistré"),
+            ({"portal": {**PORTAL, "features": {}}}, "résiliation"),
+        ]
+        for kwargs, expected in cases:
+            ok, out = self.run_check(**kwargs)
+            self.assertFalse(ok, expected)
+            self.assertIn(expected, out)
+
+    def test_all_events_wildcard_is_accepted(self):
+        ok, out = self.run_check(endpoints=({**ENDPOINT, "enabled_events": ["*"]},))
+        self.assertTrue(ok, out)
+
+    def test_unreadable_price_means_refused_key(self):
+        with mock.patch.object(stripe_api, "retrieve_price", side_effect=stripe_api.StripeUnavailable("AuthenticationError")), \
+                mock.patch.object(stripe_api, "list_webhook_endpoints", return_value=[ENDPOINT]), \
+                mock.patch.object(stripe_api, "default_portal_configuration", return_value=PORTAL):
+            with self.assertRaises(CommandError):
+                call_command("billing_check", stdout=io.StringIO())
+
+    @mock.patch.dict("os.environ", {"STRIPE_PRICE_ID": ""})
+    def test_not_configured(self):
+        with self.assertRaises(CommandError):
+            call_command("billing_check", stdout=io.StringIO())
+
+
+class StartupCheckTests(TestCase):
+    def ids(self, env):
+        from django.core.checks import run_checks
+
+        keys = {"STRIPE_SECRET_KEY": "", "STRIPE_WEBHOOK_SECRET": "", "STRIPE_PRICE_ID": "", "OPEN_SIGNUP": "False"}
+        with mock.patch.dict("os.environ", {**keys, **env}):
+            return [message.id for message in run_checks()]
+
+    def test_open_signup_without_stripe(self):
+        self.assertIn("overfolio.W002", self.ids({"OPEN_SIGNUP": "True"}))
+        self.assertNotIn("overfolio.W002", self.ids({**ENV, "OPEN_SIGNUP": "True"}))
+        self.assertNotIn("overfolio.W002", self.ids({}))
+
+    def test_incomplete_stripe_settings(self):
+        self.assertIn("overfolio.W003", self.ids({"STRIPE_SECRET_KEY": "sk_test_x"}))
+        self.assertNotIn("overfolio.W003", self.ids(ENV))
+        self.assertNotIn("overfolio.W003", self.ids({}))

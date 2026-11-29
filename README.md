@@ -66,8 +66,10 @@ overfolio/
 │   │   ├── models.py               # Subscription (client et abonnement Stripe d'un compte) ; StripeEvent (événements déjà traités)
 │   │   ├── webhooks.py             # événements Stripe : abonnement relu chez Stripe puis recopié en base
 │   │   ├── views.py, urls.py       # /api/billing/ (checkout, portal, webhook)
+│   │   ├── checks.py               # contrôles au démarrage : réglages Stripe incomplets, OPEN_SIGNUP sans Stripe
 │   │   ├── admin.py, tests.py
-│   │   └── migrations/
+│   │   ├── migrations/
+│   │   └── management/commands/billing_check.py   # vérifie chez Stripe : clé, prix annuel, webhook, portail client
 │   ├── fx/                         # app : taux de change de l'euro publiés par la BCE (voir « Devises et taux de change »)
 │   │   ├── ecb.py                  # téléchargement : historique complet (zip) ou 90 derniers jours (XML)
 │   │   ├── rates.py                # taux d'une devise à une date (dernier jour de cotation), devises connues
@@ -543,6 +545,10 @@ sequenceDiagram
 3. Faire suivre les événements au backend avec la [CLI Stripe](https://docs.stripe.com/stripe-cli) : `stripe listen --forward-to localhost/api/billing/webhook/`. Elle affiche un secret `whsec_…` à mettre dans `STRIPE_WEBHOOK_SECRET`, puis `docker compose up -d --force-recreate backend`.
 4. Payer avec la carte de test `4242 4242 4242 4242` (date future, n'importe quel code).
 
+**Vérifier la configuration** : `docker compose exec backend python manage.py billing_check` interroge Stripe en lecture seule et dit, point par point, ce qui manque : clé refusée, prix pas annuel ou d'un autre mode (test ou réel), endpoint webhook absent, désactivé ou sans l'un des 6 événements, portail client jamais enregistré ou sans résiliation, changement de carte et factures. Elle n'affiche aucun secret et sort en erreur s'il reste un problème. Au démarrage, sans appeler Stripe, le backend signale aussi des réglages `STRIPE_*` incomplets (`overfolio.W003`) et `OPEN_SIGNUP=True` sans Stripe configuré (`overfolio.W002`) : les nouveaux comptes seraient membres sans pouvoir s'abonner.
+
+La mise en ligne de l'abonnement (mode test sur le site, puis paiements réels) est dans « Mise en ligne », étapes 8 à 10.
+
 ### Créer le client OAuth dans Google Cloud
 
 1. [console.cloud.google.com](https://console.cloud.google.com) : créer un projet.
@@ -556,7 +562,7 @@ L'URI de retour doit être **exactement** la même dans Google Cloud et dans `.e
 
 ## Mise en ligne
 
-Le pas-à-pas pour ouvrir Overfolio sur Internet depuis ta machine, derrière ta box. Les détails sont dans les sections citées. Ce que tu fais toi-même (box, DNS, Google Cloud) est marqué 👤.
+Le pas-à-pas pour ouvrir Overfolio sur Internet depuis ta machine, derrière ta box, puis l'abonnement payant (étapes 8 à 10). Les détails sont dans les sections citées. Ce que tu fais toi-même (box, DNS, Google Cloud, Stripe) est marqué 👤.
 
 ### 1. Avant de commencer
 
@@ -628,13 +634,67 @@ Depuis un téléphone **en 4G** (hors du Wi-Fi de la box) :
 - `https://<domaine>/admin/` répond 404 ;
 - le lendemain, `ls backups/` montre la sauvegarde du jour.
 
-### 8. Ensuite
+### 8. 👤 Abonnement Stripe : d'abord en mode test, sur le site en ligne
+
+Tout se règle d'abord en **mode test** (aucun paiement réel possible), sur le vrai domaine, avant de passer en réel. Les réglages du mode test et du mode réel sont séparés dans Stripe : il faudra tout refaire à l'étape 10.
+
+1. **Produit et prix** : un produit « Overfolio » avec un prix **annuel** récurrent, en euros, TTC. Note son identifiant `price_…`.
+2. **Portail client** (Paramètres → Facturation → Portail client) : autorise la résiliation, le changement de moyen de paiement et l'historique des factures, puis **Enregistrer**.
+3. **Abonnements et e-mails** (Paramètres → Facturation → Abonnements et e-mails) :
+   - paiements échoués : après la dernière tentative, **annuler l'abonnement**. Overfolio coupe de toute façon l'accès 14 jours après un renouvellement impayé ;
+   - e-mails aux clients : rappel avant la fin de l'essai, renouvellements à venir (voir l'étape 9), carte qui expire, paiement échoué.
+4. **Webhook** (Workbench → Webhooks → créer une destination) : événements de **ton compte**, contenu **snapshot** (pas « thin »), type webhook, adresse `https://<domaine>/api/billing/webhook/`, et ces 6 événements : `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`. Copie son **secret de signature** `whsec_…` (pas celui de `stripe listen`).
+5. **`.env`** du serveur, puis `docker compose up -d --force-recreate backend` :
+
+   ```env
+   STRIPE_SECRET_KEY=sk_test_...
+   STRIPE_WEBHOOK_SECRET=whsec_...     # celui de l'endpoint du domaine
+   STRIPE_PRICE_ID=price_...
+   ```
+
+6. **Vérifier** : `docker compose exec backend python manage.py billing_check` doit finir par « Configuration Stripe prête. ».
+7. **Parcours complet** avec un second compte Google : mets `OPEN_SIGNUP=True` le temps de l'essai (en mode test, personne ne peut payer pour de vrai), recrée le backend, connecte-toi avec ce compte, puis :
+   - Charts mène à `/abonnement` ; « Commencer l'essai gratuit » ouvre la page Stripe ; paie avec `4242 4242 4242 4242` ;
+   - au retour, « C'est fait » s'affiche en quelques secondes et Charts s'ouvre ;
+   - dans Workbench → Webhooks → ton endpoint, les livraisons sont en **200** ; `docker compose logs backend | grep Webhook` montre `applied` ;
+   - `docker compose exec backend python manage.py access list` montre l'abonnement ;
+   - « Gérer mon abonnement » → résilier : la page dit jusqu'à quand l'accès reste ;
+   - pour finir : `docker compose exec backend python manage.py access delete <adresse du compte de test>`, et `OPEN_SIGNUP=False` si l'étape 9 n'est pas terminée.
+
+### 9. 👤 Points légaux avant d'encaisser
+
+Rappels à vérifier avec un professionnel (comptable, juriste) avant le premier paiement réel : ce README n'est pas un avis juridique, et Overfolio ne contient aucun de ces textes.
+
+| Sujet | Ce qu'il faut prévoir |
+|---|---|
+| Statut | Une structure qui peut encaisser (micro-entreprise, société) : Stripe la demande, avec un SIRET et un compte bancaire, pour activer le mode réel |
+| Mentions légales | Page obligatoire : éditeur, directeur de la publication, hébergeur. Le site tourne sur ta machine : c'est toi l'hébergeur, à indiquer (pense à ce que tu acceptes de publier comme adresse) |
+| CGV | Prix TTC, durée d'un an, reconduction tacite, essai gratuit, résiliation, droit de rétractation, médiateur. Lien depuis `/abonnement` et depuis la page de paiement (Stripe peut afficher les liens vers tes conditions) |
+| Rétractation | En ligne, un particulier a 14 jours pour se rétracter ; les CGV disent comment il s'exerce et ce qui se passe si le service a déjà commencé |
+| Reconduction tacite | Avant chaque renouvellement annuel, le client doit être prévenu par écrit (e-mail possible) dans une fenêtre précise, avec la date limite pour refuser bien visible. Sinon, il peut arrêter à tout moment après le renouvellement. L'e-mail des renouvellements à venir de Stripe aide : vérifier que son délai et sa forme conviennent |
+| Résiliation « en 3 clics » | Un abonnement pris en ligne doit pouvoir se résilier en ligne, par une fonction bien visible nommée clairement (« Résilier mon abonnement » ou équivalent). Aujourd'hui elle passe par « Gérer mon abonnement » (portail Stripe) : un bouton « Résilier » direct sur `/abonnement` est à ajouter |
+| Médiateur | Adhérer à un médiateur de la consommation référencé, et afficher ses coordonnées sur le site et dans les CGV |
+| Données personnelles | Politique de confidentialité : données gardées (compte Google, copie de la feuille, identifiants Stripe), sous-traitants (Google, Stripe), durées, droits (suppression : `manage.py access delete`). Nécessaire dès que d'autres que toi se connectent |
+| TVA | En franchise en base (micro-entreprise sous le seuil des prestations de services) : pas de TVA, mais une mention sur les factures. Ventes à des particuliers d'autres pays de l'UE : au-delà d'un seuil européen, TVA du pays du client (guichet unique OSS) |
+| Factures | Stripe les envoie : y faire figurer tes mentions obligatoires (nom, SIRET, adresse, mention de TVA) dans les réglages de facturation |
+
+### 10. 👤 Abonnement Stripe : passage en réel
+
+1. **Activer le compte Stripe** pour les paiements réels (informations de l'entreprise, compte bancaire).
+2. En **mode réel**, refaire l'étape 8, points 1 à 4 : produit et prix (Stripe peut copier un produit du mode test), portail client, abonnements et e-mails, webhook. Le prix et le secret `whsec_…` changent.
+3. **`.env`** : `STRIPE_SECRET_KEY=sk_live_…` (ou une clé restreinte `rk_live_…`), le `whsec_…` et le `price_…` du mode réel, et `OPEN_SIGNUP=True`. Puis `docker compose up -d --force-recreate backend`. Une clé réelle avec `DEBUG=True` empêche le démarrage : c'est voulu.
+4. `docker compose exec backend python manage.py billing_check` : « Mode : réel », puis « Configuration Stripe prête. ».
+5. **Premier abonnement** avec ton second compte Google et ta propre carte : avec l'essai gratuit, rien n'est débité tout de suite. Vérifie l'accès, résilie, puis supprime ce compte (`access delete`).
+6. Copie du `.env` à jour en lieu sûr, hors de la machine. Les clés `sk_live_…` et `whsec_…` sont des **secrets** : jamais dans un message, une capture ou le dépôt. En cas de fuite : Stripe → Workbench → clés API → faire tourner la clé, puis `.env` et backend recréé.
+
+### 11. Ensuite
 
 - **Mise à jour du code** : `git pull`, puis `docker compose up -d --build` (le backend tourne sur le code de son image).
 - **Synchronisation automatique** : cron avec `sync_sheets --all` (voir « Synchronisation automatique »).
 - **Sauvegardes** : copie régulière de `backups/` hors de la machine (voir « Sauvegardes »).
 - **Failles connues** : `pip-audit` et `npm audit` de temps en temps (voir « Sécurité »).
 - **Ajouter ou retirer quelqu'un** : `docker compose exec backend python manage.py access grant | revoke | block <adresse>` (voir « Comptes et droits »). Sans redémarrer ; un accès retiré ou un blocage prend effet à la requête suivante, même avec une session ouverte.
+- **Abonnements** : `access list` montre qui est abonné et jusqu'à quand. Un webhook en échec (Workbench → Webhooks → livraisons) est renvoyé par Stripe pendant 3 jours ; après un changement de clés ou de domaine, relancer `billing_check`.
 
 ## HTTPS et nom de domaine
 
@@ -1648,6 +1708,9 @@ docker compose down -v                  # arrête ET supprime la base
 # Migrations
 docker compose exec backend python manage.py showmigrations googlesheet
 docker compose exec backend python manage.py makemigrations --check --dry-run
+
+# Abonnement Stripe : clé, prix annuel, webhook et portail (lecture seule)
+docker compose exec backend python manage.py billing_check
 
 # Tester la config nginx sans lancer la stack
 docker run --rm \
