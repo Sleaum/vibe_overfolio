@@ -5,6 +5,7 @@ import { onLocaleChange, t } from '../i18n/index.js'
 import HeroSection from '../views/HeroSection.vue'
 import { UPCOMING_METHODS } from '../lib/simulationMenu.js'
 import { LEGACY_PAGES, legacyChartSlug } from './legacyPaths.js'
+import { LOGIN_PATH, session, sessionReady } from '../lib/auth.js'
 
 // Adresses : le nom anglais du menu, en minuscules, sous sa rubrique (convention et anciennes adresses : legacyPaths.js)
 
@@ -94,6 +95,15 @@ const router = createRouter({
 })
 
 // Titre de l'onglet : meta.titleKey (clé de i18n/*.json), traduit dans la langue active et refait quand elle change
+// Site réservé aux comptes connectés : sans session, toute page renvoie vers la page de connexion, qui ramène
+// ensuite sur la page demandée (?next=). Le serveur refuse de toute façon l'API sans session (401).
+router.beforeEach(async (to) => {
+  if (to.path === LOGIN_PATH) return true
+  await sessionReady()
+  if (session.authenticated) return true
+  return to.fullPath === '/' ? { path: LOGIN_PATH } : { path: LOGIN_PATH, query: { next: to.fullPath } }
+})
+
 function setTitle(route: RouteLocationNormalized) {
   const key = route.meta.titleKey
   if (typeof key === 'string') document.title = `${t(key)} | Overfolio`

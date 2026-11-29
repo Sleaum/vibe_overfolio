@@ -18,7 +18,9 @@
 //   POST   /api/auth/logout/        -> déconnexion
 //   GET    /api/auth/google/picker-token/ -> { access_token, expires_in, api_key, app_id } (mode 3, compte connecté)
 //   POST   /api/auth/google/drive/revoke/ -> retire l'accès aux feuilles (mode 3)
-//   Les données (/api/data/) et la configuration (/api/sheet-config/) sont celles du compte connecté, sinon celles du site.
+//   Les données (/api/data/) et la configuration (/api/sheet-config/) sont celles du compte connecté.
+//   Toute route exige un compte connecté et autorisé (sauf /api/auth/me/, logout et la connexion avec Google) :
+//   401 login_required sans session, 403 email_not_allowed pour une adresse hors de ALLOWED_EMAILS.
 //   GET    /api/auth/google/start/?next=/page : connexion avec Google (navigation, pas fetch : voir lib/auth.js)
 //   Avec une session ouverte, toute requête qui modifie (POST, PUT, DELETE) porte l'en-tête X-CSRFToken
 //   (valeur du cookie csrftoken, posé par /api/auth/me/) ; sans lui, Django répond 403.
@@ -71,6 +73,16 @@ export function setSheetScope(scope) {
 const scopeHeader = () => (sheetScope ? { 'X-Sheet-Scope': sheetScope } : {})
 const RELOAD_CODES = new Set(['session_expired', 'scope_changed'])
 
+// Session finie (401) ou adresse retirée de la liste autorisée (403) : retour à la page de connexion,
+// puis sur la page en cours une fois reconnecté. Rien à faire si on y est déjà.
+const LOGIN_CODES = new Set(['login_required', 'email_not_allowed'])
+function goToLogin(code) {
+  const { pathname, search } = window.location
+  if (pathname === '/newpage') return
+  const next = encodeURIComponent(`${pathname}${search}`)
+  window.location.assign(code === 'email_not_allowed' ? `/newpage?error=${code}` : `/newpage?next=${next}`)
+}
+
 /**
  * @param {string} url
  * @param {RequestInit & { fieldLabel?: (field: string) => string }} [init] options de fetch ; `fieldLabel(champ)` :
@@ -99,6 +111,7 @@ async function request(url, { fieldLabel, ...options } = {}) {
 
   if (!response.ok) {
     if (RELOAD_CODES.has(body?.code) && typeof window !== 'undefined') setTimeout(() => window.location.reload(), 2500)
+    if (LOGIN_CODES.has(body?.code) && typeof window !== 'undefined') goToLogin(body.code)
     const fallback = body?.error || t('apiErrors.http', { status: response.status })
     throw new ApiError(
       apiMessage(body?.code, body?.params, fallback),

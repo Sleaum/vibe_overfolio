@@ -3,7 +3,7 @@
 // il prend sa valeur dans le profil reçu, et l'y enregistre quand on la change.
 
 import { getProfile } from './api.js'
-import { loadSession, session, takeFirstLogin } from './auth.js'
+import { session, sessionReady, takeFirstLogin } from './auth.js'
 import { chartCurrenciesSetting } from './currencies.js'
 import { displayCurrencySetting, loadCurrencies } from './displayCurrency.js'
 import { languageSetting } from './language.js'
@@ -45,7 +45,12 @@ export async function loadProfile() {
   }
 }
 
-/** Au démarrage : état de la connexion, puis réglages du profil ; en même temps, les devises proposées. */
+/**
+ * Au démarrage : état de la connexion, puis, pour un compte connecté, réglages du profil et devises proposées.
+ * Sans session, l'API refuse tout (401) : rien d'autre n'est demandé, la garde du routeur affiche /newpage.
+ */
 export async function startSession() {
-  await Promise.all([loadSession().then(loadProfile), loadCurrencies()])
+  await sessionReady()
+  if (!session.authenticated) return
+  await Promise.all([loadProfile(), loadCurrencies()])
 }
