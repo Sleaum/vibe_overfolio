@@ -1,17 +1,39 @@
+"""
+Recopie en base les onglets du Google Sheet d'un ou de plusieurs comptes, comme « Tout actualiser » sur la page
+GoogleSheet. Le site est réservé aux comptes : il n'y a plus de feuille « du site » à synchroniser.
+
+    python manage.py sync_sheets --email toi@gmail.com     le compte de cette adresse (option répétable)
+    python manage.py sync_sheets --all                     chaque compte actif qui a enregistré une feuille
+"""
+from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
+from django.db.models import Q
 
 from googlesheet import config
+from googlesheet.models import SheetConfig
 from googlesheet.services import SheetError
 from googlesheet.sync import sync_sheets
 
 
 class Command(BaseCommand):
-    help = "Recopie les onglets du Google Sheet (portfolio, inout, stock, budget, history) en base de données."
+    help = "Recopie en base les onglets du Google Sheet d'un compte (--email) ou de tous les comptes (--all)."
 
     def add_arguments(self, parser):
+        who = parser.add_mutually_exclusive_group(required=True)
+        who.add_argument(
+            "--email",
+            action="append",
+            default=[],
+            help="Adresse Google du compte à synchroniser (majuscules ignorées). Répétable.",
+        )
+        who.add_argument(
+            "--all",
+            action="store_true",
+            help="Chaque compte actif qui a enregistré une feuille sur la page GoogleSheet.",
+        )
         parser.add_argument(
             "--tabs",
-            help="Onglets séparés par des virgules. Défaut : ceux de la page GoogleSheet, sinon SHEET_SYNC_TABS, sinon "
+            help="Onglets séparés par des virgules. Défaut : ceux enregistrés sur la page GoogleSheet du compte, sinon "
             + ",".join(config.DEFAULT_TABS),
         )
         parser.add_argument(
@@ -42,7 +64,48 @@ class Command(BaseCommand):
                 raise CommandError(f"--header-row attend ONGLET=N avec N >= 1 (reçu : {item!r})")
             header_rows[name] = int(number)
 
-        settings = config.load_settings()
+        users = self.accounts(options)
+        if not users:
+            self.stdout.write("Aucun compte à synchroniser.")
+            return
+        failed_accounts = []
+        for user in users:
+            self.stdout.write(self.style.MIGRATE_HEADING(self.email_of(user)))
+            if not self.sync_account(user, tabs, header_rows, options):
+                failed_accounts.append(self.email_of(user))
+        if failed_accounts:
+            raise CommandError("Synchronisation incomplète pour : " + ", ".join(failed_accounts))
+
+    @staticmethod
+    def email_of(user) -> str:
+        account = getattr(user, "google_account", None)
+        return (account.email if account else "") or user.email or user.get_username()
+
+    def accounts(self, options):
+        User = get_user_model()
+        if options["all"]:
+            owners = SheetConfig.objects.filter(user__isnull=False).values_list("user_id", flat=True)
+            return list(User.objects.filter(pk__in=owners, is_active=True).select_related("google_account").order_by("pk"))
+        users = []
+        for email in options["email"]:
+            address = email.strip()
+            user = (
+                User.objects.filter(Q(google_account__email__iexact=address) | Q(email__iexact=address))
+                .select_related("google_account")
+                .order_by("pk")
+                .first()
+            )
+            if user is None:
+                raise CommandError(f"Aucun compte pour l'adresse {address!r}.")
+            users.append(user)
+        return users
+
+    def sync_account(self, user, tabs, header_rows, options) -> bool:
+        """Synchronise un compte ; faux si sa feuille ne s'ouvre pas ou si un onglet échoue."""
+        settings = config.load_settings(user)
+        if settings.mode == "none":
+            self.stdout.write(self.style.WARNING("  aucune feuille enregistrée sur la page GoogleSheet : ignoré"))
+            return True
         try:
             results = sync_sheets(
                 settings,
@@ -52,20 +115,18 @@ class Command(BaseCommand):
                 allow_empty=options["allow_empty"],
             )
         except SheetError as exc:
-            raise CommandError(str(exc))
+            self.stdout.write(self.style.ERROR(f"  {exc}"))
+            return False
 
         for r in results:
             if r.ok:
-                line = f"{r.tab} : {r.rows} lignes, {len(r.columns)} colonnes (en-tête ligne {r.header_row})"
+                line = f"  {r.tab} : {r.rows} lignes, {len(r.columns)} colonnes (en-tête ligne {r.header_row})"
                 if r.message:
                     line += f" - {r.message}"
                 self.stdout.write(self.style.SUCCESS(line))
             else:
-                self.stdout.write(self.style.ERROR(f"{r.tab} : ÉCHEC - {r.message}"))
+                self.stdout.write(self.style.ERROR(f"  {r.tab} : ÉCHEC - {r.message}"))
             if r.columns:
                 shown = ", ".join(r.columns[:12]) + (" …" if len(r.columns) > 12 else "")
-                self.stdout.write(f"    colonnes : {shown}")
-
-        failed = [r.tab for r in results if not r.ok]
-        if failed:
-            raise CommandError("Synchronisation incomplète, onglets en échec : " + ", ".join(failed))
+                self.stdout.write(f"      colonnes : {shown}")
+        return all(r.ok for r in results)

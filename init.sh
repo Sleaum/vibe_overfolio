@@ -89,17 +89,17 @@ fi
 sync_failed=false
 if $SYNC; then
   echo "📥 Synchronisation des onglets Google Sheets vers la base..."
-  if docker compose exec -T backend python manage.py sync_sheets; then
+  if docker compose exec -T backend python manage.py sync_sheets --all; then
     docker compose exec -T db sh -c \
       'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select name, row_count, synced_at from googlesheet_sheettable order by name;"'
   else
     sync_failed=true
     echo "⚠️  La synchronisation a échoué (l'application reste utilisable). Détails ci-dessus."
-    echo "    Relance-la avec : docker compose exec backend python manage.py sync_sheets"
+    echo "    Relance-la avec : docker compose exec backend python manage.py sync_sheets --all"
   fi
 elif $RESET; then
-  echo "ℹ️  La base vient d'être recréée : les tables sont vides. Lance la synchronisation avec :"
-  echo "    docker compose exec backend python manage.py sync_sheets   (ou ./init.sh --sync)"
+  echo "ℹ️  La base vient d'être recréée : il n'y a plus aucun compte. Connecte-toi, enregistre ta feuille sur la page GoogleSheet, puis Tout actualiser."
+  echo "    docker compose exec backend python manage.py sync_sheets --all   (ou ./init.sh --sync)"
 fi
 
 echo "🌐 Application disponible sur : http://localhost"

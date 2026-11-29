@@ -16,7 +16,9 @@ overfolio/
 │   │   ├── errors.py               # forme commune des erreurs de l'API (message, code, params)
 │   │   ├── crypto.py               # chiffrement des secrets en base : FIELD_ENCRYPTION_KEY, sinon clé dérivée de SECRET_KEY
 │   │   ├── tests.py
-│   │   └── management/commands/rotate_encryption_key.py   # rechiffre les secrets avec la première clé
+│   │   └── management/commands/
+│   │       ├── rotate_encryption_key.py   # rechiffre les secrets avec la première clé
+│   │       └── delete_site_data.py        # supprime les données du site sans compte (une fois, à la mise en ligne)
 │   ├── googlesheet/                # app : lecture et copie du Google Sheet
 │   │   ├── services.py             # connexion Google, lecture des onglets ; google_errors() traduit les erreurs de Google
 │   │   ├── data_views.py           # /api/data/ (liste, synchronisation) et /api/sheet-config/ ; with_owner : propriétaire de la requête, contrôle de X-Sheet-Scope
@@ -26,7 +28,7 @@ overfolio/
 │   │   ├── sync.py                 # copie des onglets vers la base, puis signal tables_synced
 │   │   ├── signals.py              # tables_synced : les autres apps recalculent après une synchronisation
 │   │   ├── schema.py               # colonnes connues de chaque onglet : nom canonique, autres noms acceptés, type ; lecture des cellules
-│   │   ├── admin.py, tests.py, tests_history.py, tests_queries.py, tests_schema.py, tests_services.py, tests_sync.py
+│   │   ├── admin.py, tests.py, tests_history.py, tests_queries.py, tests_schema.py, tests_services.py, tests_sync.py, tests_commands.py
 │   │   ├── migrations/
 │   │   └── management/commands/sync_sheets.py
 │   ├── wealth/                     # app : calculs sur la copie de la feuille (voir « Apps du backend »)
@@ -240,7 +242,7 @@ Options :
 
 ```bash
 ./init.sh                      # lancement normal (données conservées)
-./init.sh --sync               # lancement + synchronisation Google Sheets -> base
+./init.sh --sync               # lancement + synchronisation Google Sheets -> base de chaque compte (sync_sheets --all)
 ./init.sh --reset              # supprime les volumes : repart d'une base vide
 ./init.sh --reset --sync       # base vide, puis re-remplie depuis Google Sheets
 ./init.sh --no-cache           # reconstruit les images sans cache
@@ -494,7 +496,7 @@ Connexion avec Google (facultative)
   Navigateur ──► /api/auth/google/start/ ──► Google ──► /api/auth/google/callback/ ──► session Django
 
 Synchronisation Google Sheets ──► PostgreSQL, puis devises recalculées (taux BCE)
-  - commande : python manage.py sync_sheets
+  - commande : python manage.py sync_sheets --email toi@gmail.com (ou --all : chaque compte)
   - bouton « Tout actualiser » de la page GoogleSheet (tous les onglets de la liste)
   - ./init.sh --sync
 ```
@@ -634,7 +636,9 @@ Le schéma ne montre que les tables du projet ; Django ajoute les siennes (sessi
 
 ### Synchronisation
 
-La synchronisation recopie chaque onglet dans `googlesheet_sheettable` et `googlesheet_sheetrow`, pour le propriétaire de la requête : le site, ou le compte connecté. La commande `python manage.py sync_sheets` synchronise le site.
+La synchronisation recopie chaque onglet dans `googlesheet_sheettable` et `googlesheet_sheetrow`, pour le propriétaire de la requête : le site, ou le compte connecté. La commande `python manage.py sync_sheets` synchronise un compte (`--email`) ou chaque compte actif qui a enregistré une feuille (`--all`).
+
+**Données du site (avant les comptes)** : les lignes sans propriétaire (`user` vide) viennent du temps où le site marchait sans connexion. Le site étant réservé aux comptes, plus personne ne les voit : `python manage.py delete_site_data` les supprime une fois pour toutes (configuration GoogleSheet du site, tables et leurs lignes, jours de portfolio, profil du site). Elle liste d'abord ce qu'elle va supprimer et demande « oui » ; `--dry-run` liste seulement, `--noinput` ne demande pas. Les comptes et les taux de change ne sont pas touchés. Un nouveau compte ne recrée plus de profil du site.
 
 Chaque synchronisation remplace le contenu d'un onglet en une seule transaction : si l'écriture échoue en cours de route, l'onglet garde ses anciennes lignes. Un onglet en erreur n'empêche pas les autres, et un onglet qui renvoie zéro ligne n'écrase pas des données existantes. Ensuite, les taux de la BCE sont mis à jour et les devises recalculées pour `history` et les tables qui ne sont pas en euros (voir « Devises et taux de change »). Enfin, si `portfolio` a été enregistrée, son total du jour est gardé dans `googlesheet_portfolioday` (variation « 24h » de Snapshot).
 
@@ -681,28 +685,33 @@ Le reste de la réponse ne change pas. C'est la réponse par défaut, et toutes 
 
 ## Synchronisation Google Sheets vers la base
 
+La commande fait pour un compte ce que fait **Tout actualiser** sur sa page GoogleSheet, avec la feuille et les onglets qu'il y a enregistrés. Il faut dire quel compte : `--email` (adresse Google, répétable) ou `--all`.
+
 ```bash
 # Simulation : lit les onglets sans rien écrire
-docker compose exec -T backend python manage.py sync_sheets --dry-run
+docker compose exec -T backend python manage.py sync_sheets --email toi@gmail.com --dry-run
 
-# Synchronisation complète
-docker compose exec -T backend python manage.py sync_sheets
+# Synchronisation complète d'un compte
+docker compose exec -T backend python manage.py sync_sheets --email toi@gmail.com
+
+# Chaque compte actif qui a enregistré une feuille (un compte en échec n'arrête pas les autres)
+docker compose exec -T backend python manage.py sync_sheets --all
 
 # Quelques onglets seulement
-docker compose exec -T backend python manage.py sync_sheets --tabs portfolio,history
+docker compose exec -T backend python manage.py sync_sheets --email toi@gmail.com --tabs portfolio,history
 
 # Forcer la ligne d'en-tête d'un onglet (si elle est mal détectée)
-docker compose exec -T backend python manage.py sync_sheets --header-row budget=2
+docker compose exec -T backend python manage.py sync_sheets --email toi@gmail.com --header-row budget=2
 ```
 
-Autre option : `--allow-empty` (autorise un onglet vide à remplacer des données).
+Autre option : `--allow-empty` (autorise un onglet vide à remplacer des données). Un compte sans feuille enregistrée est passé ; la commande finit en erreur si un compte a échoué.
 
 ### Synchronisation automatique
 
 Cron sur la machine hôte (`crontab -e`), toutes les 30 minutes :
 
 ```
-*/30 * * * * cd ~/overfolio && docker compose exec -T backend python manage.py sync_sheets >> ~/overfolio/sync.log 2>&1
+*/30 * * * * cd ~/overfolio && docker compose exec -T backend python manage.py sync_sheets --all >> ~/overfolio/sync.log 2>&1
 ```
 
 Sous WSL, le service cron doit être démarré (`sudo service cron start`), et la synchronisation ne s'exécute que lorsque WSL est ouvert. Évite un intervalle inférieur à 5 minutes, à cause des quotas de l'API Google.

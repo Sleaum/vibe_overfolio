@@ -54,8 +54,10 @@ class Profile(models.Model):
 
     @classmethod
     def copy_site_profile(cls, user):
-        """Profil d'un nouveau compte : reprend une fois les réglages du profil du site."""
-        site = cls.site_profile()
+        """Profil d'un nouveau compte : reprend une fois les réglages du profil du site, s'il en reste un."""
+        site = cls.objects.filter(user__isnull=True).order_by("pk").first()  # jamais recréé (delete_site_data)
+        if site is None:
+            return cls.objects.get_or_create(user=user)[0]
         profile, _ = cls.objects.update_or_create(
             user=user,
             defaults={
