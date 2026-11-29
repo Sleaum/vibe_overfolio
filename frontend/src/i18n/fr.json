@@ -190,7 +190,7 @@
       "explain": [
         "Pour chaque mois, une barre par devise cochée donne la valeur totale de ton patrimoine exprimée dans cette devise. Ce n’est pas une répartition : c’est le même patrimoine, converti dans chaque devise.",
         "Les barres changent donc ensemble ; leur écart ne bouge qu’avec les taux de change. Le montant d’un mois est celui du dernier relevé de ce mois.",
-        "Coche les devises à afficher au-dessus du graphique, ou ajoutes-en une avec « Ajouter une devise » : ton choix est enregistré (sur ton compte si tu es connecté).",
+        "Coche les devises à afficher en haut de la page Flow (ou au-dessus du graphique sur sa page), ou ajoutes-en une avec « Ajouter une devise » : ton choix est enregistré (sur ton compte si tu es connecté). La devise d’affichage, choisie à droite du menu, est toujours cochée.",
         "Les montants en devises sont calculés par le site avec les taux de référence de la Banque centrale européenne (BCE), au jour de chaque relevé. Ta feuille n’a besoin que des montants en euros."
       ],
       "noColumn": "Aucun montant par devise dans la table « {table} » : il faut la colonne Assets Master Currency (ou une colonne EUR, USD…) et des taux de la BCE en base. Colonnes disponibles : {available}.",
@@ -531,7 +531,13 @@
   "currencyPicker": {
     "label": "Devises",
     "keepOne": "Garde au moins une devise",
-    "add": "Ajouter une devise"
+    "add": "Ajouter une devise",
+    "main": "principale",
+    "mainHint": "Devise d’affichage, celle des autres graphiques : toujours cochée. Tu la changes en haut de la page, à droite du menu."
+  },
+  "monthRange": {
+    "from": "Mois de début",
+    "to": "Mois de fin"
   },
   "windowsPicker": {
     "label": "Périodes",
@@ -584,7 +590,12 @@
     "period": "Période",
     "allYears": "Toutes les années",
     "yearNote": "Seuls les relevés et les mouvements de {year} sont affichés : la variation de janvier n’est pas calculée, faute de relevé de décembre dans la période, et la tendance ne porte que sur l’année.",
-    "footer": "Les graphiques lisent la base de données. Pour la mettre à jour depuis ta feuille, utilise le bouton Tout actualiser de la page {sheet}. Pour ton patrimoine d’aujourd’hui, ouvre {snapshot}."
+    "footer": "Les graphiques lisent la base de données. Pour la mettre à jour depuis ta feuille, utilise le bouton Tout actualiser de la page {sheet}. Pour ton patrimoine d’aujourd’hui, ouvre {snapshot}.",
+    "settings": "Réglages des graphiques",
+    "wholeYear": "Toute l’année",
+    "wholePeriod": "Toute la période",
+    "monthsNote": "Seuls les relevés et les mouvements de {from} à {to} sont affichés : la variation du premier mois n’est pas calculée, faute de relevé du mois précédent dans la période. Patrimoine et tendance garde toute la période.",
+    "monthsNoteYear": "Seuls les relevés et les mouvements de {from} à {to} sont affichés : la variation du premier mois n’est pas calculée, faute de relevé du mois précédent dans la période. Patrimoine et tendance garde toute l’année {year}."
   },
   "envelopesPage": {
     "lead": "Tes enveloppes de placement : ce que chacune contient, comment elles évoluent, et leur répartition entre ETF, actions et liquidités, puis par zone. Les comptes qui ne contiennent ni actions, ni ETF, ni fonds n’y figurent pas.",
