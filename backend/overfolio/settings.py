@@ -27,6 +27,14 @@ DEBUG = os.getenv('DEBUG', 'False').strip().lower() in ('1', 'true', 'yes', 'on'
 # par mot de passe, en dehors de la connexion Google et des droits (core/access.py).
 ADMIN_ENABLED = os.getenv('ADMIN_ENABLED', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
 
+# Stripe (billing/config.py) : une clé réelle (sk_live_…) avec DEBUG=True est refusée dès le démarrage
+from billing.config import unsafe_mode_message  # noqa: E402 (module sans dépendance à Django)
+
+if unsafe_mode_message(DEBUG):
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured(unsafe_mode_message(DEBUG))
+
 USE_X_FORWARDED_HOST = True
 # nginx transmet X-Forwarded-Proto : derrière HTTPS, Django sait que la requête est sécurisée
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -51,6 +59,7 @@ INSTALLED_APPS = [
     'profiles',
     'accounts',
     'fx',
+    'billing',
     'corsheaders',
 ]
 
@@ -214,6 +223,7 @@ REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
     'anon': os.getenv('THROTTLE_ANON', '60/min'),
     'user': os.getenv('THROTTLE_USER', '600/min'),
     'sync': os.getenv('THROTTLE_SYNC', '30/hour'),
+    'billing': os.getenv('THROTTLE_BILLING', '20/hour'),
 }
 # Proxys devant Django (nginx) : l'adresse du client est la dernière ajoutée par le proxy dans X-Forwarded-For,
 # jamais une valeur envoyée par le client lui-même
