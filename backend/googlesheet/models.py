@@ -20,7 +20,7 @@ class SheetTable(models.Model):
     header_row = models.PositiveIntegerField(default=1)  # ligne d'en-tête dans la feuille
     row_count = models.PositiveIntegerField(default=0)
     synced_at = models.DateTimeField(null=True, blank=True)
-    # Document Google Sheets d'où vient la table (identifiant, ou « nom:<nom> ») ; vide = inconnu (avant ce champ).
+    # Document Google Sheets d'où vient la table (son identifiant) ; vide = inconnu (avant ce champ).
     # Une synchronisation retire les tables d'un autre document : elles ne correspondent plus à la feuille configurée.
     source = models.CharField(max_length=200, blank=True, default="")
     # Devise des montants (Assets / Liabilities Master Currency) : lue au-dessus de l'en-tête (case M1 de portfolio),
@@ -74,16 +74,12 @@ class SheetConfig(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="sheet_config"
     )
-    # "" : mode déduit des valeurs (lien public ou compte de service) ; "google" : compte Google de la personne
+    # "" : lien d'une feuille partagée par lien ; "google" : compte Google de la personne
     method = models.CharField(max_length=20, blank=True, default="")
 
-    # Compte de service Google : les champs du fichier JSON téléchargé depuis Google Cloud (type, project_id,
-    # private_key, client_email…), en JSON chiffré (core/crypto.py) ; vide : pas de compte de service.
-    # Lu et écrit par googlesheet/config.py, jamais renvoyé au navigateur.
-    service_account = models.TextField(blank=True, default="")
-
-    # Document
+    # Document : son identifiant (partie de l'adresse entre /d/ et /edit)
     sheet_id = models.CharField(max_length=200, blank=True, default="")
+    # Nom de la feuille choisie dans le sélecteur de Google (mode compte Google), affiché sur la page ; vide sinon
     doc_name = models.CharField(max_length=200, blank=True, default="")
     sync_tabs = models.CharField(max_length=500, blank=True, default="")  # séparés par des virgules
 

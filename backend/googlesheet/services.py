@@ -1,5 +1,4 @@
 import datetime
-import hashlib
 import io
 import logging
 import re
@@ -16,12 +15,6 @@ from .schema import ASSETS, normalize_name
 
 logger = logging.getLogger(__name__)
 
-# Client gspread créé à la première requête (et non au démarrage de Django), puis réutilisé
-# tant que les identifiants ne changent pas. Si l'initialisation échoue, elle est retentée ensuite.
-_client: Optional[gspread.client.Client] = None
-_client_fingerprint: str = ""
-
-_REQUIRED_FIELDS = ("type", "project_id", "private_key", "client_email")
 _NUMBER_RE = re.compile(r"^-?(0|[1-9]\d*)(\.\d+)?$")
 
 
@@ -67,39 +60,6 @@ def google_errors():
     except RequestException as exc:
         logger.warning("Google Sheets injoignable : %s", exc.__class__.__name__)
         raise SheetAPIError(f"Google Sheets est injoignable : {exc}", "google_unreachable", detail=str(exc))
-
-
-def _fingerprint(credentials: dict) -> str:
-    raw = "\x00".join(f"{key}={credentials.get(key) or ''}" for key in sorted(credentials))
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
-
-
-def get_client(settings) -> gspread.client.Client:
-    """Client gspread du compte de service de `settings` (config.SheetSettings), réutilisé tant qu'il ne change pas."""
-    global _client, _client_fingerprint
-
-    credentials = settings.credentials
-    fingerprint = _fingerprint(credentials)
-    if _client is not None and fingerprint == _client_fingerprint:
-        return _client
-
-    missing = [f for f in _REQUIRED_FIELDS if not credentials.get(f)]
-    if missing:
-        raise SheetConfigError(
-            "Identifiants Google incomplets, champs manquants : "
-            + ", ".join(missing)
-            + ". Complète-les sur la page GoogleSheet.",
-            "credentials_incomplete",
-            fields=", ".join(missing),
-        )
-    try:
-        _client = gspread.service_account_from_dict(credentials)
-    except Exception as exc:  # clé PEM illisible, etc.
-        _client = None
-        logger.exception("Initialisation du client Google Sheets impossible")
-        raise SheetConfigError(f"Identifiants Google invalides : {exc}", "credentials_invalid", detail=str(exc)) from exc
-    _client_fingerprint = fingerprint
-    return _client
 
 
 def _convert(value: Any) -> Any:
@@ -217,7 +177,7 @@ PUBLIC_EXPORT_MAX_BYTES = 30 * 1024 * 1024
 
 def _public_cell(value: Any) -> Any:
     """
-    Cellule du fichier Excel -> même forme que l'API (lecture par compte de service) :
+    Cellule du fichier Excel -> même forme que l'API (lecture par l'API, mode compte Google) :
     nombres en nombres (entiers sans « .0 »), dates en texte « AAAA-MM-JJ », cellule vide -> "".
     """
     if value is None:
@@ -273,7 +233,7 @@ def open_public_spreadsheet(sheet_id: str) -> PublicSpreadsheet:
     if response.status_code != 200 or not content.startswith(b"PK"):
         raise SheetNotFound(
             "La feuille n'est pas partagée par lien : dans Google Sheets, choisis « Tous les utilisateurs "
-            "disposant du lien », ou renseigne un compte de service.",
+            "disposant du lien », ou lis-la avec ton compte Google.",
             "sheet_not_public",
         )
     try:
@@ -316,38 +276,19 @@ def open_spreadsheet(settings):
     """
     Ouvre le document de `settings` (config.SheetSettings), selon son mode :
 
-    - « service_account » (solution 2) : API Google Sheets avec le compte de service. Le document est ouvert
-      par son identifiant (partie de l'URL entre /d/ et /edit) s'il est connu, sinon cherché par son nom
-      (doc_name, ce qui demande l'API Drive).
-    - « public_link » (solution 1) : pas de compte de service, seulement le lien d'une feuille partagée
-      « Tous les utilisateurs disposant du lien » : export Excel de toute la feuille.
-    - « google » (solution 3, compte connecté) : feuille choisie dans le sélecteur de Google, lue avec son compte.
+    - « public_link » (lien public) : feuille partagée « Tous les utilisateurs disposant du lien » : export Excel de
+      toute la feuille.
+    - « google » (compte Google, compte connecté) : feuille choisie dans le sélecteur de Google, lue avec son compte.
     """
     mode = settings.mode
     if mode == "google":
         return open_google_account_spreadsheet(settings.owner, settings.sheet_id)
     if mode == "public_link":
         return open_public_spreadsheet(settings.sheet_id)
-    if mode == "none":
-        raise SheetConfigError(
-            "Aucun accès configuré : colle le lien d'une feuille partagée par lien, ou renseigne un compte de service.",
-            "no_access_configured",
-        )
-
-    client = get_client(settings)
-    sheet_id, doc_name = settings.sheet_id, settings.doc_name
-    with google_errors():
-        try:
-            return client.open_by_key(sheet_id) if sheet_id else client.open(doc_name)
-        except gspread.exceptions.SpreadsheetNotFound:
-            email = settings.credentials.get("client_email") or "le compte de service"
-            what = "l'identifiant du document" if sheet_id else f"le nom '{doc_name}'"
-            raise SheetNotFound(
-                f"Feuille introuvable (vérifie {what}) ou non partagée avec {email}.",
-                "sheet_not_found_by_id" if sheet_id else "sheet_not_found_by_name",
-                name=doc_name or "",
-                email=email,
-            )
+    raise SheetConfigError(
+        "Aucun accès configuré : colle le lien d'une feuille partagée par lien, ou choisis ta feuille avec ton compte Google.",
+        "no_access_configured",
+    )
 
 
 def read_worksheet_values(spreadsheet, sheet_name: Optional[str] = None) -> List[List[Any]]:

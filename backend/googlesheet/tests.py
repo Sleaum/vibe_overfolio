@@ -3,16 +3,10 @@ from unittest import mock
 
 from django.test import TestCase
 
-from . import config, services
+from . import config
 from .models import SheetConfig
 
-KEY = "-----BEGIN PRIVATE KEY-----\nABC\n-----END PRIVATE KEY-----\n"
-
 ENV = {
-    "TYPE": "service_account",
-    "PROJECT_ID": "projet-env",
-    "PRIVATE_KEY": KEY.replace("\n", "\\n"),
-    "CLIENT_EMAIL": "env@projet.iam.gserviceaccount.com",
     "GOOGLE_SHEET_ID": "id-env",
     "SHEET_SYNC_TABS": "portfolio,stock",
 }
@@ -30,68 +24,51 @@ class SheetConfigTests(TestCase):
         values.update(changes)
         return values
 
-    def test_defaults_come_from_env_and_key_is_never_sent(self):
+    def test_defaults_come_from_env(self):
         body = self.client.get(self.url).json()
         self.assertEqual(body["source"], "env")
-        self.assertEqual(body["values"]["project_id"], "projet-env")
-        self.assertEqual(body["values"]["sheet_id"], "id-env")
-        self.assertEqual(body["values"]["doc_name"], "overfolio")
-        self.assertTrue(body["private_key_set"])
-        self.assertNotIn("private_key", body["values"])
-        self.assertNotIn("PRIVATE KEY", json.dumps(body))
-        self.assertEqual(config.load_settings().credentials["private_key"], KEY)
+        self.assertEqual(body["mode"], "public_link")
+        self.assertEqual(body["values"], {"sheet_id": "id-env", "doc_name": "", "sync_tabs": "portfolio,stock"})
+        self.assertEqual(body["env"]["values"]["sheet_id"], "id-env")
+        # Plus de compte de service : ni champs, ni indicateur de clé, ni compte proposé
+        for gone in ("private_key_set", "account"):
+            self.assertNotIn(gone, body)
 
     def test_saved_values_replace_env(self):
         response = self.put(
-            self.form(
-                project_id="projet-page",
-                sheet_id="https://docs.google.com/spreadsheets/d/abc_123-XY/edit#gid=0",
-                sync_tabs=" budget , inout ,",
-            )
+            self.form(sheet_id="https://docs.google.com/spreadsheets/d/abc_123-XY/edit#gid=0", sync_tabs=" budget , inout ,")
         )
         self.assertEqual(response.status_code, 200, response.content)
         body = response.json()
         self.assertEqual(body["source"], "page")
         self.assertEqual(body["values"]["sheet_id"], "abc_123-XY")
         self.assertEqual(config.load_settings().tabs, ["budget", "inout"])
-        self.assertEqual(config.load_settings().credentials["project_id"], "projet-page")
-        # clé privée laissée vide : celle du .env est conservée
-        self.assertEqual(config.load_settings().values["private_key"], KEY)
-        self.assertNotIn("PRIVATE KEY", SheetConfig.objects.get().service_account)  # chiffrée en base
-        self.assertNotIn("PRIVATE KEY", response.content.decode())
 
-    def test_new_private_key_is_saved(self):
-        other = "-----BEGIN PRIVATE KEY-----\nXYZ\n-----END PRIVATE KEY-----"
-        self.assertEqual(self.put(self.form(private_key=other)).status_code, 200)
-        self.assertEqual(config.load_settings().credentials["private_key"], other + "\n")
+    def test_old_service_account_fields_are_ignored(self):
+        response = self.put(self.form(client_email="x@projet.iam.gserviceaccount.com", private_key="cle", clear_credentials=True))
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["mode"], "public_link")
+
+    def test_public_link_has_no_document_name(self):
+        """Le nom ne servait qu'à chercher la feuille avec un compte de service : en lien public, il est vidé."""
+        body = self.put(self.form(doc_name="overfolio")).json()
+        self.assertEqual(body["values"]["doc_name"], "")
 
     def test_invalid_form_is_rejected(self):
-        response = self.put(self.form(client_email="", sheet_id="", doc_name="", sync_tabs=" , "))
+        response = self.put(self.form(sheet_id="", sync_tabs=" , "))
         self.assertEqual(response.status_code, 400)
-        fields = response.json()["fields"]
-        self.assertEqual(set(fields), {"client_email", "sheet_id", "sync_tabs"})
+        self.assertEqual(response.json()["field_codes"], {"sheet_id": "sheet_link_required", "sync_tabs": "sync_tabs_required"})
         self.assertFalse(SheetConfig.objects.exists())
 
     def test_reset_goes_back_to_env(self):
-        self.put(self.form(project_id="projet-page"))
+        self.put(self.form(sheet_id="autre-id"))
         body = self.client.delete(self.url).json()
         self.assertEqual(body["source"], "env")
-        self.assertEqual(config.load_settings().credentials["project_id"], "projet-env")
+        self.assertEqual(config.load_settings().sheet_id, "id-env")
 
     def test_sync_uses_saved_tabs(self):
         self.put(self.form(sync_tabs="budget"))
         self.assertEqual(self.client.post("/api/data/portfolio/sync/").status_code, 404)
-
-    def test_client_is_rebuilt_when_credentials_change(self):
-        with mock.patch.object(services.gspread, "service_account_from_dict", side_effect=lambda c: object()) as make:
-            services._client = None
-            first = services.get_client(config.load_settings())
-            self.assertIs(services.get_client(config.load_settings()), first)
-            self.put(self.form(project_id="projet-page"))
-            self.assertIsNot(services.get_client(config.load_settings()), first)
-            self.assertEqual(make.call_count, 2)
-            self.assertEqual(make.call_args[0][0]["project_id"], "projet-page")
-        services._client = None
 
 
 @mock.patch.dict("os.environ", ENV, clear=False)
@@ -151,7 +128,7 @@ class SyncAllTests(TestCase):
 
 # ---------- Lecture par lien public (solution 1) ----------
 
-PUBLIC_ENV = {**ENV, "PROJECT_ID": "", "PRIVATE_KEY": "", "CLIENT_EMAIL": "", "GOOGLE_SHEET_ID": "id-public"}
+PUBLIC_ENV = {**ENV, "GOOGLE_SHEET_ID": "id-public"}
 
 
 def xlsx_bytes():
@@ -187,10 +164,8 @@ class PublicLinkTests(TestCase):
 
         cache.clear()
 
-    def test_mode_depends_on_service_account(self):
+    def test_mode_depends_on_the_link(self):
         self.assertEqual(config.load_settings().mode, "public_link")
-        with mock.patch.dict("os.environ", ENV):
-            self.assertEqual(config.load_settings().mode, "service_account")
         with mock.patch.dict("os.environ", {"GOOGLE_SHEET_ID": ""}):
             self.assertEqual(config.load_settings().mode, "none")
         self.assertEqual(self.client.get("/api/sheet-config/").json()["mode"], "public_link")
@@ -232,58 +207,10 @@ class PublicLinkTests(TestCase):
         self.assertEqual(response.json()["mode"], "public_link")
         self.assertEqual(config.load_settings().sheet_id, "xyz")
 
-    def test_link_is_required_without_service_account(self):
-        response = self.client.put("/api/sheet-config/", json.dumps({"sheet_id": "", "doc_name": "overfolio", "sync_tabs": "portfolio"}), content_type="application/json")
+    def test_link_is_required(self):
+        response = self.client.put("/api/sheet-config/", json.dumps({"sheet_id": "", "sync_tabs": "portfolio"}), content_type="application/json")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["field_codes"], {"sheet_id": "sheet_link_required"})
-
-
-@mock.patch.dict("os.environ", ENV, clear=False)
-class ClearCredentialsTests(TestCase):
-    def test_service_account_can_be_removed(self):
-        values = self.client.get("/api/sheet-config/").json()["values"]
-        self.assertEqual(self.client.get("/api/sheet-config/").json()["mode"], "service_account")
-        response = self.client.put("/api/sheet-config/", json.dumps({**values, "clear_credentials": True}), content_type="application/json")
-        self.assertEqual(response.status_code, 200, response.content)
-        body = response.json()
-        self.assertEqual(body["mode"], "public_link")
-        self.assertFalse(body["private_key_set"])
-        self.assertEqual(config.load_settings().values["private_key"], "")
-
-
-@mock.patch.dict("os.environ", ENV, clear=False)
-class AccountToLoadTests(TestCase):
-    """Mode 2 choisi sur la page : le compte de service proposé vient de la base, sinon du .env."""
-
-    def test_env_account_is_offered_after_switching_to_public_link(self):
-        values = self.client.get("/api/sheet-config/").json()["values"]
-        body = self.client.put("/api/sheet-config/", json.dumps({**values, "clear_credentials": True}), content_type="application/json").json()
-        self.assertEqual(body["mode"], "public_link")
-        self.assertEqual(body["account"]["source"], "env")
-        self.assertEqual(body["account"]["values"]["client_email"], ENV["CLIENT_EMAIL"])
-        self.assertTrue(body["account"]["private_key_set"])
-        self.assertNotIn("private_key", body["account"]["values"])
-        # Retour au mode 2 avec le compte du .env, clé laissée vide : la clé du .env est reprise
-        again = {**body["values"], **body["account"]["values"], "private_key": ""}
-        response = self.client.put("/api/sheet-config/", json.dumps(again), content_type="application/json")
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()["mode"], "service_account")
-        self.assertIn("PRIVATE KEY", config.load_settings().values["private_key"])
-
-    def test_saved_account_is_offered_first(self):
-        values = self.client.get("/api/sheet-config/").json()["values"]
-        mine = {**values, "client_email": "autre@projet.iam.gserviceaccount.com", "project_id": "autre"}
-        body = self.client.put("/api/sheet-config/", json.dumps(mine), content_type="application/json").json()
-        self.assertEqual(body["account"]["source"], "page")
-        self.assertEqual(body["account"]["values"]["client_email"], "autre@projet.iam.gserviceaccount.com")
-
-    def test_env_key_is_not_given_to_another_account(self):
-        values = self.client.get("/api/sheet-config/").json()["values"]
-        self.client.put("/api/sheet-config/", json.dumps({**values, "clear_credentials": True}), content_type="application/json")
-        other = {**values, "client_email": "autre@projet.iam.gserviceaccount.com", "private_key": ""}
-        response = self.client.put("/api/sheet-config/", json.dumps(other), content_type="application/json")
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["field_codes"].get("private_key"), "required")
 
 
 @mock.patch.dict("os.environ", PUBLIC_ENV, clear=False)
@@ -377,8 +304,7 @@ class SaveTabsTests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         body = response.json()
         self.assertEqual(body["values"]["sync_tabs"], "portfolio,budget")
-        self.assertEqual(body["mode"], "service_account")  # .env repris tel quel, clé comprise
-        self.assertTrue(body["private_key_set"])
+        self.assertEqual(body["mode"], "public_link")  # .env repris tel quel
         self.assertEqual(config.load_settings().tabs, ["portfolio", "budget"])
 
     def test_empty_list_is_refused(self):

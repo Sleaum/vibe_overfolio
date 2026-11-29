@@ -20,11 +20,7 @@ ENV = {
     "GOOGLE_PICKER_API_KEY": "cle-api-picker",
     "GOOGLE_CLOUD_PROJECT_NUMBER": "123456789012",
     "FIELD_ENCRYPTION_KEY": KEY,
-    # .env du site : un compte de service et une feuille, qu'aucun compte ne doit recevoir
-    "TYPE": "service_account",
-    "PROJECT_ID": "projet-site",
-    "PRIVATE_KEY": "-----BEGIN PRIVATE KEY-----\\nSITE\\n-----END PRIVATE KEY-----\\n",
-    "CLIENT_EMAIL": "site@projet.iam.gserviceaccount.com",
+    # .env du site : une feuille, qu'aucun compte ne doit recevoir
     "GOOGLE_SHEET_ID": "id-feuille-du-site",
     "SHEET_SYNC_TABS": "portfolio",
 }
@@ -224,7 +220,7 @@ class DriveAuthorizationTests(AccountBase):
 class GoogleModeConfigTests(AccountBase):
     def test_google_mode_requires_account_and_authorization(self):
         visitor = Client(enforce_csrf_checks=True)
-        response = self.put(visitor, "/api/sheet-config/", {"method": "google", "sheet_id": "id-choisi"})
+        response = self.put(visitor, "/api/sheet-config/", {"method": "google", "sheet_id": "id-choisi", "doc_name": "Mon patrimoine"})
         self.assertEqual(response.json()["field_codes"], {"method": "google_requires_account"})
         alice = self.sign_in()
         response = self.put(alice, "/api/sheet-config/", {"method": "google", "sheet_id": "id-choisi"})
@@ -237,7 +233,8 @@ class GoogleModeConfigTests(AccountBase):
         self.assertEqual(response.status_code, 200, response.content)
         body = response.json()
         self.assertEqual((body["mode"], body["method"], body["values"]["sheet_id"]), ("google", "google", "id-choisi"))
-        self.assertEqual(body["values"]["client_email"], "")
+        self.assertEqual(set(body["values"]), {"sheet_id", "doc_name", "sync_tabs"})
+        self.assertEqual(body["values"]["doc_name"], "Mon patrimoine")
 
         worksheet = mock.Mock()
         worksheet.title = "portfolio"
@@ -272,7 +269,7 @@ class ScopeHeaderTests(AccountBase):
     def test_expired_session_does_not_write_site_config(self):
         alice = self.sign_in()
         self.post(alice, "/api/auth/logout/")  # session expirée ou fermée dans un autre onglet
-        payload = {"sheet_id": "feuille-privee-alice", "clear_credentials": True}
+        payload = {"sheet_id": "feuille-privee-alice", "sync_tabs": "portfolio"}
         for url, data in (("/api/sheet-config/", payload), ("/api/sheet-config/tabs/", {"sync_tabs": "portfolio"})):
             response = self.scoped_put(alice, url, data, "account")
             self.assertEqual((response.status_code, response.json()["code"]), (401, "session_expired"), url)
@@ -285,7 +282,7 @@ class ScopeHeaderTests(AccountBase):
 
     def test_signed_in_elsewhere_does_not_write_account_from_site_page(self):
         alice = self.sign_in()
-        response = self.scoped_put(alice, "/api/sheet-config/", {"sheet_id": "x", "clear_credentials": True}, "site")
+        response = self.scoped_put(alice, "/api/sheet-config/", {"sheet_id": "x", "sync_tabs": "portfolio"}, "site")
         self.assertEqual((response.status_code, response.json()["code"]), (409, "scope_changed"))
 
     def test_matching_scope_and_no_header_still_work(self):
@@ -303,23 +300,9 @@ class PerAccountSheetTests(AccountBase):
         view = alice.get("/api/sheet-config/").json()
         self.assertEqual((view["scope"], view["source"], view["mode"]), ("account", "none", "none"))
         self.assertEqual(view["values"]["sheet_id"], "")
-        self.assertEqual(view["values"]["client_email"], "")
-        self.assertFalse(view["private_key_set"])
         self.assertEqual(view["env"]["values"]["sheet_id"], "")
-        self.assertIsNone(view["account"]["source"])  # le compte de service du site n'est pas proposé
         site = Client().get("/api/sheet-config/").json()
         self.assertEqual((site["scope"], site["source"], site["values"]["sheet_id"]), ("site", "env", "id-feuille-du-site"))
-
-    def test_account_cannot_reuse_site_service_account_key(self):
-        """Taper l'e-mail du compte de service du site ne donne pas sa clé privée à un compte."""
-        alice = self.sign_in()
-        response = self.put(alice, "/api/sheet-config/", {
-            "type": "service_account", "project_id": "projet-site",
-            "client_email": "site@projet.iam.gserviceaccount.com", "sheet_id": "id-feuille-du-site",
-        })
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["field_codes"], {"private_key": "required"})
-        self.assertFalse(SheetConfig.objects.filter(user__isnull=False).exists())
 
     def test_configs_are_isolated(self):
         alice = self.sign_in()
@@ -335,7 +318,7 @@ class PerAccountSheetTests(AccountBase):
     def test_site_and_account_configs_coexist(self):
         """La ligne du site (identifiant 1, comme avant) et celle d'un compte vivent ensemble."""
         visitor = Client()
-        self.assertEqual(self.put(visitor, "/api/sheet-config/", {"sheet_id": "id-site-saisi", "clear_credentials": True}).status_code, 200)
+        self.assertEqual(self.put(visitor, "/api/sheet-config/", {"sheet_id": "id-site-saisi", "sync_tabs": "portfolio"}).status_code, 200)
         alice = self.sign_in()
         self.assertEqual(self.put(alice, "/api/sheet-config/tabs/", {"sync_tabs": "portfolio, budget"}).status_code, 200)
         self.assertEqual(SheetConfig.objects.count(), 2)

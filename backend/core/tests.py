@@ -7,7 +7,6 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 
 from accounts.models import GoogleAccount
-from googlesheet.models import SheetConfig
 
 from . import crypto
 
@@ -72,7 +71,6 @@ class CryptoTests(TestCase):
 class RotateCommandTests(TestCase):
     def setUp(self):
         with with_key(K1):
-            self.config = SheetConfig.objects.create(service_account=crypto.encrypt('{"private_key": "k"}'))
             user = get_user_model().objects.create_user("alice")
             self.account = GoogleAccount.objects.create(user=user, sub="sub-alice", drive_refresh_token=crypto.encrypt("jeton"))
 
@@ -92,28 +90,25 @@ class RotateCommandTests(TestCase):
     def test_everything_is_encrypted_again_with_the_first_key(self):
         with with_key(f"{K2},{K1}"):
             output = self.run_command()
-        self.assertIn("Comptes de service : 1 rechiffrés, 0 illisibles.", output)
-        self.assertIn("Jetons du mode 3 : 1 rechiffrés, 0 illisibles.", output)
-        self.assertTrue(self.readable_with(K2, self.config, "service_account"))
+        self.assertIn("Jetons du mode compte google : 1 rechiffrés, 0 illisibles.", output)
         self.assertTrue(self.readable_with(K2, self.account, "drive_refresh_token"))
-        self.assertFalse(self.readable_with(K1, self.config, "service_account"))
+        self.assertFalse(self.readable_with(K1, self.account, "drive_refresh_token"))
 
     def test_dry_run_writes_nothing(self):
         with with_key(f"{K2},{K1}"):
             output = self.run_command("--dry-run")
         self.assertIn("1 à rechiffrer", output)
-        self.assertTrue(self.readable_with(K1, self.config, "service_account"))
+        self.assertTrue(self.readable_with(K1, self.account, "drive_refresh_token"))
 
     def test_unreadable_values_are_left_untouched_and_reported(self):
-        before = SheetConfig.objects.get().service_account
+        before = GoogleAccount.objects.get().drive_refresh_token
         with with_key(K2), self.assertRaises(CommandError) as caught:
             self.run_command()
-        self.assertIn("2 valeur(s) illisible(s)", str(caught.exception))
-        self.assertEqual(SheetConfig.objects.get().service_account, before)
+        self.assertIn("1 valeur(s) illisible(s)", str(caught.exception))
+        self.assertEqual(GoogleAccount.objects.get().drive_refresh_token, before)
 
     def test_without_field_encryption_key_drive_tokens_are_left_alone(self):
-        SheetConfig.objects.all().delete()
         with with_key(""):
             output = self.run_command()
-        self.assertIn("Jetons du mode 3 laissés tels quels", output)
+        self.assertIn("Jetons du mode compte Google laissés tels quels", output)
         self.assertTrue(self.readable_with(K1, self.account, "drive_refresh_token"))

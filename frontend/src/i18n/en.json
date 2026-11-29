@@ -71,10 +71,6 @@
     "no_tab_saved": "No tab could be refreshed.",
     "invalid_json": "JSON body expected.",
     "form_incomplete": "The form is incomplete.",
-    "credentials_incomplete": "Google credentials are incomplete, missing fields: {fields}. Fill them in on the GoogleSheet page.",
-    "credentials_invalid": "Invalid Google credentials: {detail}",
-    "sheet_not_found_by_id": "Sheet not found (check the document ID) or not shared with {email}.",
-    "sheet_not_found_by_name": "Sheet not found (check the name “{name}”) or not shared with {email}.",
     "google_api_error": "Google Sheets API error: {detail}",
     "google_unreachable": "Google Sheets can’t be reached: {detail}",
     "no_tabs": "The document has no tabs.",
@@ -84,20 +80,17 @@
     "database_error": "Database error: {detail}",
     "fields": {
       "required": "{label}: required field.",
-      "private_key_format": "Private key: it must start with -----BEGIN PRIVATE KEY-----.",
-      "email_invalid": "Service account email: invalid address.",
-      "sheet_id_or_name": "Enter the document ID or its name.",
       "sync_tabs_required": "List at least one tab to sync.",
-      "sheet_link_required": "Paste the Google Sheet link (or fill in a service account).",
+      "sheet_link_required": "Paste the Google Sheet link.",
       "google_requires_account": "Google account mode requires signing in with Google.",
       "google_not_authorized": "First allow access to your sheet with your Google account.",
       "google_sheet_required": "Choose your sheet in Google’s file picker."
     },
-    "sheet_not_public": "The sheet isn’t shared by link: in Google Sheets, choose “Anyone with the link”, or fill in a service account.",
+    "sheet_not_public": "The sheet isn’t shared by link: in Google Sheets, choose “Anyone with the link”, or read it with your Google account.",
     "public_sheet_not_found": "Sheet not found: check the document link.",
     "public_export_too_big": "The sheet is too large to download.",
     "public_export_unreadable": "Unreadable exported file: {detail}",
-    "no_access_configured": "No access set up: paste the link of a sheet shared by link, or fill in a service account.",
+    "no_access_configured": "No access set up: paste the link of a sheet shared by link, or choose your sheet with your Google account.",
     "invalid_asset_colors": "Invalid asset colours.",
     "google_not_configured": "Google sign-in is not set up on this server.",
     "google_denied": "You cancelled the sign-in at Google.",
@@ -713,20 +706,9 @@
     "savedHere": "Values saved on this page.",
     "savedHereOn": "Values saved on this page on {date}.",
     "fromEnv": "Default values, read from the .env file.",
-    "readBy": "Document read by {email}.",
     "hide": "Hide",
     "edit": "Edit",
     "document": "Document",
-    "account": "Google service account",
-    "importJson": "Import the JSON file",
-    "accountHelp": "Download the file from Google Cloud: IAM → Service accounts → Keys. Then share the sheet, as Viewer, with the account’s address. The email, project ID and private key are required.",
-    "required": " (required)",
-    "keyAlreadySet": "A key is already saved. Leave empty to keep it, or paste a new key.",
-    "keyInPlace": "Key in place ({source}). For security, it’s never shown again.",
-    "keySourcePage": "saved on this page",
-    "keySourceEnv": "read from .env",
-    "noKey": "No key is set, here or in .env.",
-    "advanced": "Advanced fields (rarely changed)",
     "saveFailed": "Saving failed",
     "saving": "Saving…",
     "save": "Save",
@@ -736,57 +718,34 @@
     "fixFields": "Fix the highlighted fields.",
     "confirmEnv": "Clear the values entered here and go back to those in the .env file?",
     "envRestored": ".env values restored.",
-    "notServiceAccount": "this isn’t a Google service account file",
-    "imported": "File “{file}” imported. Check it, then click Save.",
-    "importFailed": "Import failed: {reason}.",
-    "unreadableJson": "unreadable JSON file",
     "fields": {
       "sheet_id": "Google Sheet link",
-      "doc_name": "Document name",
       "sync_tabs": "Tabs to sync",
-      "client_email": "Service account email",
-      "project_id": "Project ID",
-      "private_key_id": "Private key ID",
-      "private_key": "Private key",
-      "client_id": "Client ID",
-      "type": "Type",
-      "universe_domain": "Domain (universe_domain)",
-      "auth_uri": "auth_uri",
-      "token_uri": "token_uri",
-      "auth_provider_x509_cert_url": "auth_provider_x509_cert_url",
-      "client_x509_cert_url": "client_x509_cert_url",
       "method": "Connection mode"
     },
     "help": {
-      "sheet_id": "Paste the sheet’s address (or just the part between /d/ and /edit).",
-      "doc_name": "Exact name of the Google Sheet, shared with the service account. Needs the Google Drive API, and the first document with that name is used: the link is safer."
+      "sheet_id": "Paste the sheet’s address (or just the part between /d/ and /edit)."
     },
     "mode": {
-      "service_account": "Read with a service account ({email}).",
       "public_link": "Read by link: the sheet must be shared with “Anyone with the link”.",
       "none": "No access set up: paste your sheet’s link.",
       "google": "Read with your Google account: “{name}”."
     },
-    "confirmRemove": "Switching to the public link removes the saved service account. The sheet will need to be shared with “Anyone with the link”. Continue?",
     "method": {
       "legend": "Connection method",
       "public_link": {
         "title": "1. Public link",
         "text": "The link is enough. The sheet must be shared with “Anyone with the link”: anyone who has the link can read it."
       },
-      "service_account": {
-        "title": "2. Service account",
-        "text": "The sheet stays private, shared only with a Google service account’s address (JSON file)."
-      },
       "google": {
-        "title": "3. Google account",
+        "title": "2. Google account",
         "text": "You sign in with your Google account and choose your sheet. Overfolio can only access that sheet."
       }
     },
     "google": {
       "title": "Your sheet, with your Google account",
-      "text": "The standard way: sign in with your Google account, then choose your sheet in Google’s file picker. Overfolio can only access that sheet, which stays private. No sharing, no service account, no JSON file.",
-      "unavailable": "This mode is not set up on this server yet (see the README, “Mode 3: Google account”). Meanwhile, use the public link or a service account.",
+      "text": "The standard way: sign in with your Google account, then choose your sheet in Google’s file picker. Overfolio can only access that sheet, which stays private. No sharing needed.",
+      "unavailable": "This mode is not set up on this server yet (see the README, “Mode compte Google”). Meanwhile, use the public link.",
       "signInFirst": "Sign in with Google",
       "authorize": "Allow access to my sheet",
       "authorizeHelp": "Google will ask you to allow Overfolio for {email}. Overfolio will only be able to read the files you choose next.",
@@ -801,17 +760,6 @@
       "connected": "Access granted. Now choose your sheet.",
       "saved": "Sheet “{name}” saved. Choose your tabs, then click Refresh all.",
       "pickerFailed": "Google’s file picker could not open. Check your connection, then try again."
-    },
-    "accountTitle": "Google service account",
-    "accountLoaded": {
-      "page": "Service account loaded from the database (saved on this page). Click Save to use it.",
-      "env": "Service account loaded from the .env file. Click Save to use it.",
-      "none": "No service account in the database or in .env: import the JSON file or fill in the fields."
-    },
-    "lookup": {
-      "label": "Find the document by",
-      "link": "Link",
-      "name": "Name"
     },
     "savedAccount": "Saved to your account.",
     "savedAccountOn": "Saved to your account on {date}.",

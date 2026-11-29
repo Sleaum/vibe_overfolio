@@ -23,5 +23,4 @@ class SheetRowAdmin(admin.ModelAdmin):
 @admin.register(SheetConfig)
 class SheetConfigAdmin(admin.ModelAdmin):
     list_display = ("__str__", "method", "sheet_id", "doc_name", "updated_at")
-    exclude = ("service_account",)  # compte de service chiffré, clé privée comprise : ni affiché ni modifiable
 
