@@ -706,8 +706,6 @@
     "savedHere": "Valeurs enregistrées sur cette page.",
     "savedHereOn": "Valeurs enregistrées sur cette page le {date}.",
     "fromEnv": "Valeurs par défaut, lues dans le fichier .env.",
-    "hide": "Masquer",
-    "edit": "Modifier",
     "document": "Document",
     "saveFailed": "L’enregistrement a échoué",
     "saving": "Enregistrement…",
