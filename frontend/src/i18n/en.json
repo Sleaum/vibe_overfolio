@@ -706,8 +706,6 @@
     "savedHere": "Values saved on this page.",
     "savedHereOn": "Values saved on this page on {date}.",
     "fromEnv": "Default values, read from the .env file.",
-    "hide": "Hide",
-    "edit": "Edit",
     "document": "Document",
     "saveFailed": "Saving failed",
     "saving": "Saving…",

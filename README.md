@@ -291,7 +291,7 @@ docker compose exec backend python manage.py createsuperuser
 
 ## Google Sheets
 
-Sur la page **GoogleSheet**, le bloc « Connexion à Google Sheets » commence par le **mode de connexion**, deux cartes à choix unique ; seuls les champs du mode choisi s'affichent. Les onglets à synchroniser ne sont pas dans ce formulaire (voir « Onglets » ci-dessous) :
+Sur la page **GoogleSheet**, le bloc « Connexion à Google Sheets » est toujours déplié. Il commence par le **mode de connexion**, deux cartes à choix unique toujours visibles ; seuls les champs du mode choisi s'affichent. Les onglets à synchroniser ne sont pas dans ce formulaire (voir « Onglets » ci-dessous) :
 
 | Carte | Champs affichés |
 |---|---|

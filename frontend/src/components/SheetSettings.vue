@@ -1,7 +1,8 @@
 <!--
   Paramètres d'accès au Google Sheet (page GoogleSheet).
   - Les champs sont préremplis avec les valeurs en vigueur : celles enregistrées ici, sinon celles du .env.
-  - Deux modes : 1. lien public (feuille partagée par lien), 2. compte Google (compte connecté).
+  - Deux modes : 1. lien public (feuille partagée par lien), 2. compte Google (compte connecté). Le formulaire est
+    toujours affiché, avec les deux modes.
   - Les onglets à synchroniser ne sont pas ici : section Onglet de la page (SyncTabs.vue).
   - Mode compte Google (compte connecté) : autoriser l'accès (navigation vers Google), puis choisir la feuille
     dans le sélecteur de Google (lib/googlePicker.js) ; Overfolio n'a accès qu'à cette feuille.
@@ -10,7 +11,7 @@
 -->
 <template>
   <section class="mt-10 rounded-xl border border-line bg-paper shadow-soft" aria-labelledby="sheet-settings-title">
-    <div class="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+    <div class="p-5">
       <div>
         <h2 id="sheet-settings-title" class="text-h3 text-ink">{{ t('sheetSettings.title') }}</h2>
         <p class="mt-1 text-sm text-ink-2" aria-live="polite">
@@ -30,15 +31,6 @@
           <span v-if="isAccount" class="mt-1 block text-xs text-ink-3">{{ t('sheetSettings.scopeAccount', { email: google.email }) }}</span>
         </p>
       </div>
-      <AppButton
-        variant="secondary"
-        size="sm"
-        :aria-expanded="open"
-        aria-controls="sheet-settings-form"
-        @click="open = !open"
-      >
-        {{ open ? t('sheetSettings.hide') : t('sheetSettings.edit') }}
-      </AppButton>
     </div>
 
     <div v-if="loadError" role="alert" class="mx-5 mb-5 rounded-lg border border-danger-line bg-danger-wash p-4">
@@ -47,7 +39,7 @@
     </div>
 
     <form
-      v-show="open && config"
+      v-show="config"
       id="sheet-settings-form"
       class="border-t border-line p-5"
       novalidate
@@ -201,7 +193,6 @@ const FIELD_NAMES = DOC_FIELDS.map((field) => field.name)
 const config = ref(null)
 const loading = ref(true)
 const loadError = ref('')
-const open = ref(false)
 
 const form = reactive(Object.fromEntries(FIELD_NAMES.map((name) => [name, ''])))
 const errors = ref({})
@@ -245,8 +236,6 @@ async function load() {
   try {
     config.value = await getSheetConfig()
     fill(config.value)
-    // Formulaire ouvert d'office tant qu'aucun accès n'est configuré
-    if (config.value.mode === 'none') open.value = true
     applyGoogleReturn()
     emit('loaded', config.value)
   } catch (err) {
@@ -313,7 +302,6 @@ function applyGoogleReturn() {
   const { google: done, google_error: failure, mode, ...rest } = route.query
   if (!done && !failure && mode !== 'google') return
   method.value = 'google'
-  open.value = true
   if (done === 'connected') googleNotice.value = t('sheetSettings.google.connected')
   if (typeof failure === 'string') saveError.value = apiMessage(failure, {}, t('login.error'))
   router.replace({ query: rest }) // un rechargement ne réaffiche pas le message
