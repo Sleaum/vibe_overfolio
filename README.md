@@ -148,8 +148,11 @@ overfolio/
 │           ├── modelTarget.js      # Models > Target : ta cible, chargée et enregistrée sur le profil
 │           ├── sample.js           # données FICTIVES de la page de présentation
 │           └── charts/             # une spécification par graphique, index.js (liste et cartes) ; aides : sunburst, worldMap, assetDonut, evolution ; returns.js : graphiques de Performance
+├── caddy/
+│   └── Caddyfile                   # HTTPS : domaine (DOMAIN), certificat Let's Encrypt automatique, HSTS
 ├── nginx/
-│   └── default.conf
+│   ├── default.conf
+│   └── behind-caddy.conf           # derrière Caddy : adresse réelle du client (real_ip)
 ├── .env                            # secrets, NE PAS COMMITER
 ├── .gitignore                      # exclut .env, clés SSH et fichiers de compte de service
 ├── docker-compose.yml              # les services (développement et base de la production)
@@ -216,6 +219,9 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 | `GOOGLE_OAUTH_REDIRECT_URI` | vide | Adresse de retour après Google, **identique** à celle déclarée dans Google Cloud : `http://localhost/api/auth/google/callback/` (Docker), `http://localhost:5173/api/auth/google/callback/` (Vite en développement), `https://ton-domaine/api/auth/google/callback/` (production) |
 | `GOOGLE_PICKER_API_KEY`, `GOOGLE_CLOUD_PROJECT_NUMBER` | vide | Mode « Compte Google » de la page GoogleSheet : clé API du sélecteur de fichiers de Google et numéro du projet (voir « Mode compte Google »). Vides : mode indisponible |
 | `FIELD_ENCRYPTION_KEY` | vide | Clé de chiffrement des jetons du mode compte Google gardés en base (voir « Chiffrement des secrets »). À générer une fois : `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Plusieurs clés séparées par des virgules pendant une rotation. Vide : le mode compte Google est indisponible. **Secret** ; la changer sans garder l'ancienne oblige à autoriser de nouveau l'accès |
+| `DOMAIN` | vide | Nom du site en ligne (ex. `overfolio-toi.duckdns.org`), sans `https://`. Obligatoire avec `docker-compose.https.yml` : Caddy en tire le certificat, et le backend `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `GOOGLE_OAUTH_REDIRECT_URI` et `COOKIE_SECURE=True` (voir « HTTPS et nom de domaine ») |
+| `COMPOSE_PROFILES` | vide | Lu par Docker Compose. `duckdns` : lance la mise à jour de l'adresse IP du domaine DuckDNS |
+| `DUCKDNS_SUBDOMAIN`, `DUCKDNS_TOKEN` | vide | Sous-domaine DuckDNS (`overfolio-toi` pour `overfolio-toi.duckdns.org`) et jeton du compte DuckDNS. **Secret** (le jeton) |
 | `SECRET_KEY_FALLBACKS` | vide | Anciennes `SECRET_KEY`, séparées par des virgules, le temps d'un changement de `SECRET_KEY` : sessions encore valables, secrets en base encore lisibles (voir « Chiffrement des secrets ») |
 | `COOKIE_SECURE` | `False` | `True` en production (HTTPS) : cookies de session et CSRF envoyés seulement en HTTPS |
 | `CSRF_TRUSTED_ORIGINS` | celles de `CORS_ALLOWED_ORIGINS` (`http://localhost:5173,http://127.0.0.1:5173`) | Origines acceptées pour les requêtes qui modifient quand l'hôte reçu par Django diffère (proxy de Vite). En production derrière HTTPS : `https://ton-domaine`. En Docker seul (sans Vite), `CSRF_TRUSTED_ORIGINS=http://localhost` évite de faire confiance au port 5173, où une autre application pourrait tourner |
@@ -445,12 +451,45 @@ En-tête « Connexion » ──► /newpage ──► « Continuer avec Google �
 
 L'URI de retour doit être **exactement** la même dans Google Cloud et dans `.env` (protocole, port, barre finale), sinon Google affiche `redirect_uri_mismatch`.
 
+## HTTPS et nom de domaine
+
+Pour ouvrir le site sur Internet, `docker-compose.https.yml` place **Caddy** devant nginx :
+
+```
+Internet ──► box (ports 80, 443) ──► caddy (HTTPS, certificat) ──► nginx ──► backend
+```
+
+- **Certificat** : Caddy le demande seul à Let's Encrypt pour `DOMAIN`, au premier démarrage, puis le renouvelle avant expiration. Il faut que le domaine pointe vers ton adresse IP publique, et que les ports **80 et 443** de la box arrivent sur la machine. Certificat et clés restent dans le volume `caddy_data`.
+- **http → https** : Caddy redirige, et pose HSTS (un an) : le navigateur n'essaie plus http.
+- **nginx** n'a plus de port ouvert : seul Caddy le joint. Il reprend l'adresse du client que Caddy lui transmet (`nginx/behind-caddy.conf`), pour les limites de requêtes et le journal ; Caddy ignore un `X-Forwarded-For` envoyé par le client. `X-Forwarded-Proto: https` arrive jusqu'à Django.
+- **Backend** : avec ce fichier, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `CORS_ALLOWED_ORIGINS` et `GOOGLE_OAUTH_REDIRECT_URI` sont tirés de `DOMAIN`, et `COOKIE_SECURE=True` : rien d'autre à recopier dans le `.env`.
+
+`.env` du serveur :
+
+```env
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.https.yml
+DOMAIN=overfolio-toi.duckdns.org
+# DuckDNS (box à adresse IP changeante) :
+COMPOSE_PROFILES=duckdns
+DUCKDNS_SUBDOMAIN=overfolio-toi
+DUCKDNS_TOKEN=...
+```
+
+Puis `docker compose up -d --build`, et `docker compose logs caddy` pour suivre l'obtention du certificat.
+
+**Nom de domaine gratuit (DuckDNS)** : sur duckdns.org, connecte-toi, choisis un sous-domaine (`overfolio-toi.duckdns.org`) et copie le jeton du compte. Le service `duckdns` (profil `duckdns`) donne ton adresse IP publique à DuckDNS toutes les 5 minutes : le domaine suit la box si son adresse change. Il n'écrit dans son journal que `OK` ou `KO`, jamais le jeton (`docker compose logs duckdns`).
+
+**Google Cloud**, une fois le domaine choisi :
+- client OAuth : origine `https://<domaine>` et URI de redirection `https://<domaine>/api/auth/google/callback/` ;
+- clé du Picker : sites `https://<domaine>/*` et `https://docs.google.com/*`. Le sélecteur de Google s'affiche dans un cadre venu de `docs.google.com`, d'où partent une partie de ses appels ; sans cette ligne : « The API developer key is invalid ».
+
 ## Architecture
 
 ### Les 4 services
 
 | Service | Rôle | Port exposé |
 |---|---|---|
+| `caddy` | HTTPS, avec `docker-compose.https.yml` seulement : certificat automatique, puis nginx | 80, 443 (nginx n'est alors plus exposé) |
 | `nginx` | Serveur web, reverse proxy | 80 |
 | `frontend` | Build Vue.js/Vite (job one-shot, s'arrête après le build) | aucun |
 | `backend` | API Django servie par gunicorn | aucun (8000 interne) |

@@ -1,0 +1,16 @@
+# Serveur HTTPS devant nginx (docker-compose.https.yml). DOMAIN vient du .env.
+#
+# Caddy obtient seul le certificat Let's Encrypt du domaine (port 80 joignable depuis Internet), le renouvelle
+# avant son expiration et redirige http vers https. Il garde certificat et clés dans le volume caddy_data.
+# Il transmet à nginx l'adresse du client (X-Forwarded-For, sans reprendre une valeur envoyée par le client)
+# et X-Forwarded-Proto: https.
+
+{$DOMAIN} {
+	header {
+		# HTTPS obligatoire pendant un an, y compris aux visites suivantes (HSTS)
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy nginx:80
+}
