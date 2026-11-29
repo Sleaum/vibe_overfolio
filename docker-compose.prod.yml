@@ -1,0 +1,22 @@
+# Production : à utiliser avec docker-compose.yml, qu'il complète (voir README, « Mise en ligne »).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# ou une fois pour toutes, dans le .env : COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+# (puis `docker compose up -d --build` et `./init.sh` prennent les deux fichiers). Docker Compose 2.24 ou plus.
+
+services:
+  db:
+    restart: unless-stopped
+
+  backend:
+    restart: unless-stopped
+    # Le code vient de l'image (reconstruite à chaque mise à jour), pas du dossier du PC
+    volumes: !override
+      - static_data:/app/staticfiles
+    environment:
+      DEBUG: "False" # jamais de page d'erreur de debug en ligne, quel que soit le .env
+      ADMIN_ENABLED: "False" # /admin/ coupé : sa connexion par mot de passe contournerait ALLOWED_EMAILS
+
+  nginx:
+    restart: unless-stopped

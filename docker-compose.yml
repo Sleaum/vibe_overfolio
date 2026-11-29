@@ -15,9 +15,10 @@ services:
   backend:
     build: ./backend
     container_name: backend
+    restart: unless-stopped
     env_file: .env
     volumes:
-      - ./backend:/app # à retirer en production
+      - ./backend:/app # développement : code du PC ; retiré par docker-compose.prod.yml
       - static_data:/app/staticfiles
     expose:
       - "8000"
