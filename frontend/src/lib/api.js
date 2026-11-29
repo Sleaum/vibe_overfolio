@@ -13,7 +13,7 @@
 //   GET    /api/profile/            -> réglages gardés en base : { asset_colors, theme, chart_currencies, display_currency,
 //                                    volatility_months, performance_days, model_target, updated_at }
 //   PUT    /api/profile/            { un ou plusieurs de ces champs } -> enregistre ceux-là, les autres ne changent pas
-//   (mode : 'service_account' = compte de service, 'public_link' = lien seul, 'none' = rien de configuré)
+//   (mode : 'public_link' = lien public, 'google' = compte Google, 'none' = rien de configuré)
 //   GET    /api/auth/me/            -> { configured, authenticated, user?: { email, name, picture }, first_login? }
 //   POST   /api/auth/logout/        -> déconnexion
 //   GET    /api/auth/google/picker-token/ -> { access_token, expires_in, api_key, app_id } (mode 3, compte connecté)
@@ -144,7 +144,7 @@ export const saveSheetConfig = (values) =>
 
 export const resetSheetConfig = () => request('/api/sheet-config/', { method: 'DELETE', headers: scopeHeader() })
 
-// Onglets du document (lien public ou compte de service) : { mode, tabs: [noms], selected: [noms] }
+// Onglets du document (lien public ou compte Google) : { mode, tabs: [noms], selected: [noms] }
 export const getSheetTabs = () => request('/api/sheet-config/tabs/')
 
 // Enregistre seulement la liste des onglets à synchroniser ("portfolio, budget") ; renvoie la configuration

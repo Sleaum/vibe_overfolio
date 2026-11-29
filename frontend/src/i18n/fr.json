@@ -70,10 +70,6 @@
     "no_tab_saved": "Aucun onglet n’a pu être actualisé.",
     "invalid_json": "Corps JSON attendu.",
     "form_incomplete": "Formulaire incomplet.",
-    "credentials_incomplete": "Identifiants Google incomplets, champs manquants : {fields}. Complète-les sur la page GoogleSheet.",
-    "credentials_invalid": "Identifiants Google invalides : {detail}",
-    "sheet_not_found_by_id": "Feuille introuvable (vérifie l’identifiant du document) ou non partagée avec {email}.",
-    "sheet_not_found_by_name": "Feuille introuvable (vérifie le nom « {name} ») ou non partagée avec {email}.",
     "google_api_error": "Erreur de l’API Google Sheets : {detail}",
     "google_unreachable": "Google Sheets est injoignable : {detail}",
     "no_tabs": "Le document ne contient aucun onglet.",
@@ -83,20 +79,17 @@
     "database_error": "Erreur de base de données : {detail}",
     "fields": {
       "required": "{label} : champ obligatoire.",
-      "private_key_format": "Clé privée : elle doit commencer par -----BEGIN PRIVATE KEY-----.",
-      "email_invalid": "E-mail du compte de service : adresse invalide.",
-      "sheet_id_or_name": "Renseigne l’identifiant du document ou son nom.",
       "sync_tabs_required": "Indique au moins un onglet à synchroniser.",
-      "sheet_link_required": "Colle le lien du Google Sheet (ou renseigne un compte de service).",
+      "sheet_link_required": "Colle le lien du Google Sheet.",
       "google_requires_account": "Le mode compte Google demande d’être connecté avec Google.",
       "google_not_authorized": "Autorise d’abord l’accès à ta feuille avec ton compte Google.",
       "google_sheet_required": "Choisis ta feuille dans le sélecteur de Google."
     },
-    "sheet_not_public": "La feuille n’est pas partagée par lien : dans Google Sheets, choisis « Tous les utilisateurs disposant du lien », ou renseigne un compte de service.",
+    "sheet_not_public": "La feuille n’est pas partagée par lien : dans Google Sheets, choisis « Tous les utilisateurs disposant du lien », ou lis-la avec ton compte Google.",
     "public_sheet_not_found": "Feuille introuvable : vérifie le lien du document.",
     "public_export_too_big": "Feuille trop volumineuse pour être téléchargée.",
     "public_export_unreadable": "Fichier exporté illisible : {detail}",
-    "no_access_configured": "Aucun accès configuré : colle le lien d’une feuille partagée par lien, ou renseigne un compte de service.",
+    "no_access_configured": "Aucun accès configuré : colle le lien d’une feuille partagée par lien, ou choisis ta feuille avec ton compte Google.",
     "invalid_asset_colors": "Couleurs des actifs non valables.",
     "google_not_configured": "La connexion avec Google n’est pas configurée sur ce serveur.",
     "google_denied": "Tu as annulé la connexion chez Google.",
@@ -711,20 +704,9 @@
     "savedHere": "Valeurs enregistrées sur cette page.",
     "savedHereOn": "Valeurs enregistrées sur cette page le {date}.",
     "fromEnv": "Valeurs par défaut, lues dans le fichier .env.",
-    "readBy": "Document lu par {email}.",
     "hide": "Masquer",
     "edit": "Modifier",
     "document": "Document",
-    "account": "Compte de service Google",
-    "importJson": "Importer le fichier JSON",
-    "accountHelp": "Le fichier se télécharge dans Google Cloud : IAM → Comptes de service → Clés. Partage ensuite la feuille, en Lecteur, avec l’adresse du compte. L’e-mail, l’ID du projet et la clé privée sont obligatoires.",
-    "required": " (obligatoire)",
-    "keyAlreadySet": "Une clé est déjà enregistrée. Laisse vide pour la conserver, ou colle une nouvelle clé.",
-    "keyInPlace": "Clé en place ({source}). Par sécurité, elle n’est jamais réaffichée.",
-    "keySourcePage": "enregistrée sur cette page",
-    "keySourceEnv": "lue dans le .env",
-    "noKey": "Aucune clé n’est définie, ni ici ni dans le .env.",
-    "advanced": "Champs avancés (rarement à modifier)",
     "saveFailed": "L’enregistrement a échoué",
     "saving": "Enregistrement…",
     "save": "Enregistrer",
@@ -734,57 +716,34 @@
     "fixFields": "Corrige les champs signalés.",
     "confirmEnv": "Effacer les valeurs saisies ici et revenir à celles du fichier .env ?",
     "envRestored": "Valeurs du .env rétablies.",
-    "notServiceAccount": "ce n’est pas le fichier d’un compte de service Google",
-    "imported": "Fichier « {file} » importé. Vérifie puis clique sur Enregistrer.",
-    "importFailed": "Import impossible : {reason}.",
-    "unreadableJson": "fichier JSON illisible",
     "fields": {
       "sheet_id": "Lien du Google Sheet",
-      "doc_name": "Nom du document",
       "sync_tabs": "Onglets à synchroniser",
-      "client_email": "E-mail du compte de service",
-      "project_id": "ID du projet",
-      "private_key_id": "ID de la clé privée",
-      "private_key": "Clé privée",
-      "client_id": "ID client",
-      "type": "Type",
-      "universe_domain": "Domaine (universe_domain)",
-      "auth_uri": "auth_uri",
-      "token_uri": "token_uri",
-      "auth_provider_x509_cert_url": "auth_provider_x509_cert_url",
-      "client_x509_cert_url": "client_x509_cert_url",
       "method": "Mode de connexion"
     },
     "help": {
-      "sheet_id": "Colle l’adresse de la feuille (ou seulement la partie entre /d/ et /edit).",
-      "doc_name": "Nom exact du Google Sheet, partagé avec le compte de service. Demande l’API Google Drive, et le premier document de ce nom est pris : le lien est plus sûr."
+      "sheet_id": "Colle l’adresse de la feuille (ou seulement la partie entre /d/ et /edit)."
     },
     "mode": {
-      "service_account": "Lecture par compte de service ({email}).",
       "public_link": "Lecture par lien : la feuille doit être partagée « Tous les utilisateurs disposant du lien ».",
       "none": "Aucun accès configuré : colle le lien de ta feuille.",
       "google": "Lecture avec ton compte Google : « {name} »."
     },
-    "confirmRemove": "Passer au lien public retire le compte de service enregistré. La feuille devra être partagée « Tous les utilisateurs disposant du lien ». Continuer ?",
     "method": {
       "legend": "Mode de connexion",
       "public_link": {
         "title": "1. Lien public",
         "text": "Le lien suffit. La feuille doit être partagée « Tous les utilisateurs disposant du lien » : quiconque a le lien peut la lire."
       },
-      "service_account": {
-        "title": "2. Compte de service",
-        "text": "La feuille reste privée, partagée seulement avec l’adresse d’un compte de service Google (fichier JSON)."
-      },
       "google": {
-        "title": "3. Compte Google",
+        "title": "2. Compte Google",
         "text": "Tu te connectes avec ton compte Google et tu choisis ta feuille. Overfolio n’a accès qu’à cette feuille."
       }
     },
     "google": {
       "title": "Ta feuille, avec ton compte Google",
-      "text": "La façon standard : tu te connectes avec ton compte Google, puis tu choisis ta feuille dans le sélecteur de fichiers de Google. Overfolio n’a accès qu’à cette feuille, qui reste privée. Pas de partage à faire, pas de compte de service, pas de fichier JSON.",
-      "unavailable": "Ce mode n’est pas encore configuré sur ce serveur (voir le README, « Mode 3 : compte Google »). En attendant, utilise le lien public ou un compte de service.",
+      "text": "La façon standard : tu te connectes avec ton compte Google, puis tu choisis ta feuille dans le sélecteur de fichiers de Google. Overfolio n’a accès qu’à cette feuille, qui reste privée. Pas de partage à faire.",
+      "unavailable": "Ce mode n’est pas encore configuré sur ce serveur (voir le README, « Mode compte Google »). En attendant, utilise le lien public.",
       "signInFirst": "Se connecter avec Google",
       "authorize": "Autoriser l’accès à ma feuille",
       "authorizeHelp": "Google te demandera d’autoriser Overfolio pour {email}. Overfolio ne pourra lire que les fichiers que tu choisiras ensuite.",
@@ -799,17 +758,6 @@
       "connected": "Accès accordé. Choisis maintenant ta feuille.",
       "saved": "Feuille « {name} » enregistrée. Choisis tes onglets, puis clique sur Tout actualiser.",
       "pickerFailed": "Le sélecteur de Google n’a pas pu s’ouvrir. Vérifie ta connexion, puis réessaie."
-    },
-    "accountTitle": "Compte de service Google",
-    "accountLoaded": {
-      "page": "Compte de service chargé depuis la base (enregistré sur cette page). Clique sur Enregistrer pour l’utiliser.",
-      "env": "Compte de service chargé depuis le fichier .env. Clique sur Enregistrer pour l’utiliser.",
-      "none": "Aucun compte de service dans la base ni dans le .env : importe le fichier JSON ou remplis les champs."
-    },
-    "lookup": {
-      "label": "Trouver le document par",
-      "link": "Lien",
-      "name": "Nom"
     },
     "savedAccount": "Valeurs enregistrées sur ton compte.",
     "savedAccountOn": "Valeurs enregistrées sur ton compte le {date}.",

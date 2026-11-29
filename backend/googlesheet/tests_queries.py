@@ -37,10 +37,10 @@ class OneConfigReadTests(TestCase):
     def test_load_settings_is_one_query_and_its_properties_none(self):
         with self.assertNumQueries(1):
             settings = config.load_settings()
-            (settings.mode, settings.sheet_id, settings.doc_name, settings.tabs, settings.credentials, settings.source)
+            (settings.mode, settings.sheet_id, settings.doc_name, settings.tabs, settings.source)
 
     def test_get_sheet_config(self):
-        # Avant : 3 requêtes (saved_config, current_values, account_to_load)
+        # Avant : 3 requêtes (saved_config, current_values, compte de service proposé)
         with self.assertNumQueries(1):
             self.assertEqual(self.client.get("/api/sheet-config/").json()["source"], "env")
         SheetConfig.objects.create(sheet_id="id-page", sync_tabs="portfolio")

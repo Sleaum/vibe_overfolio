@@ -1,6 +1,5 @@
 """
-Chiffrement des secrets gardés en base : compte de service Google (googlesheet.SheetConfig) et jeton du mode 3
-(accounts.GoogleAccount). Fernet (AES 128 + HMAC), de la bibliothèque cryptography.
+Chiffrement des secrets gardés en base : jeton du mode compte Google (accounts.GoogleAccount). Fernet (AES 128 + HMAC), de la bibliothèque cryptography.
 
 Clés, de la plus prioritaire à la moins prioritaire :
 - FIELD_ENCRYPTION_KEY : une clé Fernet, ou plusieurs séparées par des virgules (« nouvelle,ancienne ») pendant

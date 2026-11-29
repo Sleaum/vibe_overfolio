@@ -65,35 +65,12 @@ class GoogleErrorTranslationTests(TestCase):
             services.read_worksheet_values(empty)
         self.assertEqual(caught.exception.code, "no_tabs")
 
-    def service_account_settings(self):
-        values = {
-            **config.default_values(),
-            "project_id": "projet",
-            "private_key": "-----BEGIN PRIVATE KEY-----\nABC\n-----END PRIVATE KEY-----\n",
-            "client_email": "sa@x.iam",
-            "sheet_id": "id-du-site",
-            "method": "",
-        }
-        return config.SheetSettings(None, "page", MappingProxyType(values))
-
-    def client_failing_with(self, side_effect):
-        client = mock.Mock()
-        client.open_by_key.side_effect = side_effect
-        return mock.patch.object(services, "get_client", return_value=client)
-
-    def test_open_spreadsheet_with_service_account(self):
-        settings = self.service_account_settings()
-        self.assertEqual(settings.mode, "service_account")
-        for side_effect, check in ((api_error(), self.assert_api_error), (RequestsConnectionError("réseau coupé"), self.assert_unreachable)):
-            with self.client_failing_with(side_effect):
-                check(lambda: services.open_spreadsheet(settings))
-
-    def test_open_spreadsheet_not_found_names_the_account(self):
-        with self.client_failing_with(gspread.exceptions.SpreadsheetNotFound()):
-            with self.assertRaises(SheetNotFound) as caught:
-                services.open_spreadsheet(self.service_account_settings())
-        self.assertEqual(caught.exception.code, "sheet_not_found_by_id")
-        self.assertEqual(caught.exception.params, {"name": "overfolio", "email": "sa@x.iam"})
+    def test_open_spreadsheet_without_access(self):
+        settings = config.SheetSettings(None, "page", MappingProxyType({**config.default_values(), "method": ""}))
+        self.assertEqual(settings.mode, "none")
+        with self.assertRaises(services.SheetConfigError) as caught:
+            services.open_spreadsheet(settings)
+        self.assertEqual(caught.exception.code, "no_access_configured")
 
     def test_open_google_account_spreadsheet(self):
         for side_effect, check in ((api_error(), self.assert_api_error), (RequestsConnectionError("réseau coupé"), self.assert_unreachable)):
@@ -116,14 +93,14 @@ class GoogleErrorTranslationTests(TestCase):
         self.assertNotIn("Alice", "\n".join(logs.output))
 
     def test_no_google_message_in_logs_whatever_the_mode(self):
-        """Lecture d'un onglet et ouverture par compte de service : seulement le type d'erreur et le code HTTP."""
+        """Lecture d'un onglet et ouverture d'une feuille publique : seulement le type d'erreur et le code HTTP."""
         spreadsheet = mock.Mock()
         spreadsheet.worksheet.side_effect = api_error("Onglet « Patrimoine Alice » protégé")
         with self.assertLogs("googlesheet.services", level="WARNING") as logs, self.assertRaises(SheetAPIError):
             services.read_worksheet_values(spreadsheet, "portfolio")
-        with self.client_failing_with(RequestsConnectionError("https://sheets.googleapis.com/… document Alice")):
+        with mock.patch.object(services.requests, "get", side_effect=RequestsConnectionError("https://docs.google.com/… document Alice")):
             with self.assertLogs("googlesheet.services", level="WARNING") as more, self.assertRaises(SheetAPIError):
-                services.open_spreadsheet(self.service_account_settings())
+                services.open_public_spreadsheet("id-alice")
         output = "\n".join(logs.output + more.output)
         self.assertNotIn("Alice", output)
         self.assertIn("HTTP 429", output)

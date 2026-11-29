@@ -47,5 +47,5 @@ class ErrorCodesTests(SimpleTestCase):
         translated = set(json.loads(FRENCH.read_text(encoding="utf-8"))["apiErrors"])
         codes = error_codes()
         self.assertIn("invalid_volatility_months", codes)  # la recherche trouve aussi les codes rangés dans un tuple
-        self.assertIn("sheet_not_found_by_name", codes)  # et ceux choisis par une condition
+        self.assertIn("public_sheet_not_found", codes)  # et ceux des erreurs du lien public
         self.assertEqual(sorted(codes - translated), [])

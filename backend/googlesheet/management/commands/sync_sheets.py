@@ -10,12 +10,6 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--doc",
-            default=None,
-            help="Nom du document Google (ignoré si un identifiant de document est configuré). "
-            "Défaut : celui de la page GoogleSheet, sinon GOOGLE_SHEET_DOC_NAME, sinon overfolio",
-        )
-        parser.add_argument(
             "--tabs",
             help="Onglets séparés par des virgules. Défaut : ceux de la page GoogleSheet, sinon SHEET_SYNC_TABS, sinon "
             + ",".join(config.DEFAULT_TABS),
@@ -49,8 +43,6 @@ class Command(BaseCommand):
             header_rows[name] = int(number)
 
         settings = config.load_settings()
-        if options["doc"]:
-            settings = settings.with_doc_name(options["doc"])
         try:
             results = sync_sheets(
                 settings,

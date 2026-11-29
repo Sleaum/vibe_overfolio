@@ -172,8 +172,8 @@ def sheet_config(request, owner):
     /api/sheet-config/ : paramètres d'accès au Google Sheet (page GoogleSheet).
 
     GET    -> valeurs en vigueur (enregistrées, sinon celles du .env) et valeurs du .env.
-              La clé privée n'est jamais renvoyée : seulement private_key_set (true/false).
-    PUT    -> enregistre les valeurs saisies. Clé privée vide = clé en vigueur conservée.
+    PUT    -> enregistre les valeurs saisies : {"sheet_id": lien ou identifiant} (lien public), ou
+              {"method": "google", "sheet_id": …} (feuille choisie avec le compte Google, compte connecté).
               400 avec {"error", "code", "fields": {champ: message}, "field_codes": {champ: code}} si la saisie est incomplète.
     DELETE -> efface les valeurs saisies : le .env s'applique de nouveau (site), ou plus rien (compte).
     Compte connecté : sa propre configuration, sans repli sur le .env du site.
@@ -195,7 +195,7 @@ def sheet_tabs(request, owner):
     """
     /api/sheet-config/tabs/ : onglets du document (section Onglet de la page GoogleSheet).
 
-    GET -> onglets lus dans le document, pour les proposer. Fonctionne dans les deux modes (compte de service ou lien public).
+    GET -> onglets lus dans le document, pour les proposer. Fonctionne dans les deux modes (lien public ou compte Google).
     PUT -> {"sync_tabs": "portfolio, budget"} : enregistre seulement la liste des onglets à synchroniser,
            renvoie les paramètres comme GET /api/sheet-config/. Liste vide : 400 form_incomplete,
            avec field_codes {"sync_tabs": "sync_tabs_required"}.

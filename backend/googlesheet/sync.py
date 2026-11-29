@@ -44,8 +44,8 @@ class SyncResults(list):
 
 
 def document_source(settings: config.SheetSettings) -> str:
-    """Clé du document configuré : son identifiant, sinon « nom:<nom> » (recherche par nom)."""
-    return settings.sheet_id or f"nom:{settings.doc_name}"
+    """Clé du document configuré : son identifiant."""
+    return settings.sheet_id
 
 
 @transaction.atomic
