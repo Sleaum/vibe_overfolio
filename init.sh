@@ -46,7 +46,8 @@ docker compose up -d
 echo "⏳ Attente que l'application réponde (db, migrations, backend, nginx)..."
 ready=false
 for i in $(seq 1 60); do
-  if curl -fsS -o /dev/null http://localhost/admin/login/; then
+  # Route ouverte sans session (le reste de l'API exige un compte, et /admin/ est coupé par défaut)
+  if curl -fsS -o /dev/null http://localhost/api/auth/me/; then
     ready=true
     break
   fi

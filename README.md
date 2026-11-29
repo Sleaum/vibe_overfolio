@@ -252,7 +252,7 @@ Le script :
 
 1. vérifie `.env` (présence, variables obligatoires, absence de CRLF) et la validité du compose ;
 2. arrête les services et reconstruit les images ;
-3. lance la stack et attend que l'application réponde ;
+3. lance la stack et attend que l'application réponde (`/api/auth/me/`, ouverte sans session) ;
 4. contrôle que le build du frontend a réussi et que les migrations sont appliquées ;
 5. avec `--sync`, copie les onglets du Google Sheet en base.
 
