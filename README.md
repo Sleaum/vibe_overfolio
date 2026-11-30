@@ -2035,6 +2035,7 @@ Les tableaux sont en lecture seule dans Grafana (`allowUiUpdates: false`) : on l
 
 ### Limites
 
+- **Disques ajoutés à chaud** : node_exporter voit les disques montés à son démarrage (montage de `/` sans `rslave`, refusé par certains Docker, dont WSL : « path / is mounted on / but it is not a shared or slave mount »). Un disque branché ensuite apparaît après `docker compose restart node-exporter`.
 - **Réseau de l'hôte** : node_exporter tourne dans le réseau Docker (sinon il faudrait publier son port) ; le trafic mesuré est celui de chaque conteneur (cAdvisor), pas celui de toute la machine.
 - **Réponses 429 de nginx** (limites par adresse IP de `nginx/default.conf`) : `stub_status` ne donne pas les statuts ; elles restent dans le journal de nginx. Les 429 comptés sont ceux de Django.
 - **Saturation** : quand tous les workers sont occupés, la lecture de Prometheus attend elle aussi et peut échouer : `WorkersSatures` et `CibleInjoignable` (job `django`) arrivent alors ensemble.
