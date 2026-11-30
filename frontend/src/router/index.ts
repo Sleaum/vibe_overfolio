@@ -19,6 +19,8 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../views/SubscriptionPage.vue'),
     meta: { titleKey: 'pages.subscription' },
   },
+  // Page Admin : propriétaire du site seulement (garde du routeur, lib/access.js ; le serveur refuse les autres)
+  { path: '/owner', name: 'Owner', component: () => import('../views/OwnerPage.vue'), meta: { titleKey: 'pages.owner' } },
   {
     // Rubrique GoogleSheet : menu à gauche (SheetLayout.vue), Connection (/googlesheet, brancher la feuille et
     // Tout actualiser) et Tutorial (/googlesheet/tutorial, comment créer et remplir la feuille)

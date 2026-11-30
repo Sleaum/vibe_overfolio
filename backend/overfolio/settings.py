@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     'accounts',
     'fx',
     'billing',
+    'ownerpanel',
     'corsheaders',
 ]
 
@@ -71,6 +72,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'accounts.middleware.LastSeenMiddleware',  # dernière activité du compte, au plus une écriture par minute
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]

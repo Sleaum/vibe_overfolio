@@ -5,6 +5,7 @@ const route = (fullPath) => ({ path: fullPath.split('?')[0], fullPath })
 const visitor = { authenticated: false, level: '' }
 const member = { authenticated: true, level: 'member' }
 const full = { authenticated: true, level: 'full' }
+const owner = { authenticated: true, level: 'full', owner: true }
 
 describe("garde du routeur selon le niveau d'accès", () => {
   it('présentation et connexion : pour tous', () => {
@@ -33,5 +34,12 @@ describe("garde du routeur selon le niveau d'accès", () => {
       expect(guardTarget(route(path), full)).toBe(true)
     }
     expect([visitor, member, full].map(hasFullAccess)).toEqual([false, false, true])
+  })
+
+  it('page Admin : propriétaire seulement ; les autres comptes vont à l’accueil', () => {
+    expect(guardTarget(route('/owner'), owner)).toBe(true)
+    expect(guardTarget(route('/owner'), full)).toEqual({ path: '/' })
+    expect(guardTarget(route('/owner'), member)).toEqual({ path: '/' })
+    expect(guardTarget(route('/owner'), visitor)).toEqual({ path: '/newpage', query: { next: '/owner' } })
   })
 })

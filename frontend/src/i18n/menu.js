@@ -31,4 +31,6 @@ export const MENU_NAMES = {
   strategy: 'Strategy',
   volatility: 'Volatility',
   budget: 'Budget',
+  // Menu du compte, propriétaire seulement (AccountMenu.vue, page /owner)
+  owner: 'Admin',
 }

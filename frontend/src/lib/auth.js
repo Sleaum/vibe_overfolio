@@ -14,6 +14,7 @@ export const session = reactive({
   authenticated: false,
   user: null, // { email, name, picture }
   level: '', // 'member' (GoogleSheet seulement) ou 'full' (tout le site), lib/access.js ; '' sans session
+  owner: false, // propriétaire du site (OWNER_EMAILS du serveur) : menu et page Admin (/owner)
   subscription: null, // abonnement Stripe : { status, paid, current_period_end, trial_end, cancel_at_period_end }
   trialDays: 0, // jours d'essai offerts au prochain abonnement (0 : essai déjà utilisé)
   billing: false, // paiement Stripe configuré sur le serveur
@@ -41,6 +42,7 @@ export async function loadSession() {
     session.authenticated = Boolean(body.authenticated)
     session.user = body.user ?? null
     session.level = session.authenticated ? (body.level ?? '') : ''
+    session.owner = session.authenticated && body.owner === true
     session.subscription = session.authenticated ? (body.subscription ?? null) : null
     session.trialDays = session.authenticated ? Number(body.trial_days) || 0 : 0
     session.billing = Boolean(body.billing)
@@ -86,6 +88,7 @@ export async function signOut() {
   session.authenticated = false
   session.user = null
   session.level = ''
+  session.owner = false
   session.subscription = null
   session.configured = Boolean(body?.configured)
   window.location.reload()

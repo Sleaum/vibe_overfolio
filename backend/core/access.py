@@ -185,6 +185,34 @@ class SignedIn(BasePermission):
         return _check(request, MEMBER)
 
 
+class OwnerRequired(PermissionDenied):
+    default_detail = "Réservé au propriétaire du site."
+    default_code = "owner_required"
+
+
+def is_owner(user) -> bool:
+    """Vrai pour un compte connecté et actif dont l'adresse est dans OWNER_EMAILS."""
+    if user is None or not user.is_authenticated or not user.is_active:
+        return False
+    email = user_email(user)
+    return bool(email and email in owner_emails())
+
+
+class OwnerOnly(BasePermission):
+    """
+    Page Admin (ownerpanel, /api/owner/) : propriétaire seulement. Sans session 401 `login_required`, tout autre compte
+    403 `owner_required`. Ne dépend ni de API_LOGIN_REQUIRED ni de ACCESS_EVERYONE_FOR_TESTS : fermée même en test.
+    """
+
+    def has_permission(self, request, view):
+        user = getattr(request, "user", None)
+        if user is None or not user.is_authenticated:
+            raise LoginRequired()
+        if not is_owner(user):
+            raise OwnerRequired()
+        return True
+
+
 class SignedInForRawTable(BasePermission):
     """
     GET /api/data/<onglet>/ : la table brute (?values=raw, page GoogleSheet) est ouverte aux membres ;

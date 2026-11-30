@@ -61,7 +61,8 @@
     "notFound": "Page not found",
     "performance": "Wealth performance",
     "subscription": "Subscription",
-    "sheetTutorial": "Create and fill in your sheet"
+    "sheetTutorial": "Create and fill in your sheet",
+    "owner": "Site administration"
   },
   "apiErrors": {
     "unreachable": "Can’t reach the server. Check that the application is running.",
@@ -134,7 +135,10 @@
     "invalid_language": "Invalid language.",
     "payment_pending": "A payment for your subscription is pending: update your payment method in “Manage my subscription”.",
     "nothing_to_cancel": "No ongoing subscription to cancel.",
-    "invalid_flow": "Unknown request for the payment portal."
+    "invalid_flow": "Unknown request for the payment portal.",
+    "owner_required": "This page is for the site owner only.",
+    "invalid_sort": "Invalid sort “{sort}” (allowed: {allowed}).",
+    "invalid_page": "Invalid page number or size (at most {max} rows per page)."
   },
   "data": {
     "unknown": "Not specified",
@@ -1623,5 +1627,71 @@
       "business": "Kind of business or business model.",
       "exchange": "Stock exchange: NASDAQ, Euronext Paris…"
     }
+  },
+  "owner": {
+    "intro": "Accounts, subscriptions and activity on the site. Read only: access is changed on the server with manage.py access.",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
+    "loading": "Loading…",
+    "cards": {
+      "accounts": "Accounts",
+      "activeNow": "Active in the last 5 minutes",
+      "activeDay": "Active in the last 24 h",
+      "sessions": "Open sessions"
+    },
+    "accessTitle": "Accounts by access",
+    "subscriptionsTitle": "Subscriptions by Stripe status",
+    "noSubscription": "No subscriptions yet.",
+    "access": {
+      "owner": "Owner",
+      "free": "Free access",
+      "subscriber": "Subscriber",
+      "member": "Member (no full access)",
+      "blocked": "Blocked",
+      "disabled": "Disabled"
+    },
+    "status": {
+      "active": "Active",
+      "trialing": "Free trial",
+      "past_due": "Payment overdue",
+      "unpaid": "Unpaid",
+      "canceled": "Cancelled",
+      "incomplete": "Payment incomplete",
+      "incomplete_expired": "Payment abandoned",
+      "paused": "Paused"
+    },
+    "monitoringTitle": "Server monitoring",
+    "monitoringText": "CPU, memory, processing times and alerts: in Grafana.",
+    "openGrafana": "Open Grafana",
+    "openPrometheus": "Open Prometheus",
+    "updatedAt": "Updated: {time}",
+    "accountsTitle": "Accounts",
+    "search": "Search",
+    "searchPlaceholder": "Email address",
+    "sortLabel": "Sort by",
+    "sort": {
+      "email": "Address (A → Z)",
+      "emailDesc": "Address (Z → A)",
+      "lastSeen": "Last activity",
+      "created": "Newest accounts"
+    },
+    "columns": {
+      "email": "Address",
+      "access": "Access",
+      "subscription": "Subscription",
+      "created": "Created",
+      "lastSeen": "Last activity"
+    },
+    "freeUntil": "until {date}",
+    "freeForever": "no end date",
+    "periodEnd": "renews on {date}",
+    "stopsOn": "cancelled, ends on {date}",
+    "noneShort": "None",
+    "never": "Never",
+    "noResult": "No matching accounts.",
+    "found": "Accounts found: {count}",
+    "pageOf": "Page {page} of {pages}",
+    "previous": "Previous",
+    "next": "Next"
   }
 }
