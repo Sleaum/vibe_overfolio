@@ -773,25 +773,110 @@ frontend (build, exit 0) ──────────────────�
 
 ### Schéma d'ensemble
 
+```mermaid
+flowchart TB
+  subgraph N1["1 · Internet"]
+    nav["Navigateur"]
+    ext["Google (Sheets, OAuth)<br/>BCE (taux)"]
+  end
+  subgraph N2["2 · Entrée : ports 80 et 443"]
+    caddy["caddy<br/>HTTPS, Let's Encrypt"]
+    duckdns["duckdns<br/>IP toutes les 5 min"]
+  end
+  subgraph N3["3 · Web : nginx et ce qu'il sert"]
+    nginx["nginx :80<br/>SPA, /api, /static"]
+    frontend["frontend<br/>build Vite, puis s'arrête"]
+    dist[("frontend-dist")]
+    static[("static_data")]
+  end
+  subgraph N4["4 · Application"]
+    backend["backend :8000<br/>gunicorn + Django"]
+  end
+  subgraph N5["5 · Données"]
+    db[("db :5432<br/>PostgreSQL 15")]
+    backup["backup<br/>pg_dump quotidien"]
+    pgdata[("postgres_data")]
+    backups[("./backups")]
+  end
+
+  nav -->|HTTPS| caddy -->|HTTP| nginx -->|/api/, /admin/| backend -->|SQL| db
+  backend -->|HTTPS| ext
+  duckdns -.->|HTTPS| ext
+  frontend -.->|écrit| dist -.->|lu par| nginx
+  backend -.->|collectstatic| static -.->|lu par| nginx
+  db -.-> pgdata
+  backup -->|pg_dump| db
+  backup -.->|écrit| backups
+
+  classDef service fill:#EEEDFE,stroke:#534AB7,color:#26215C
+  classDef job fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+  classDef donnees fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+  classDef externe fill:#FFFFFF,stroke:#888780,color:#2C2C2A
+  classDef https stroke-dasharray:5 4
+  class nginx,backend,caddy,duckdns service
+  class frontend,backup job
+  class db,dist,static,pgdata,backups donnees
+  class nav,ext externe
+  class caddy,duckdns https
 ```
-                         🌍 Navigateur
-                               │
-                        http://localhost
-                               │
-                           [nginx:80]
-              ┌────────────────┼──────────────────┐
-              │                │                  │
-        fichiers Vue      /api  /admin         /static
-        (volume dist)          │             (volume static_data)
-                               ▼
-                        [backend:8000]
-                         gunicorn + Django
-                      ┌────────┴─────────┬──────────────────┐
-                      │                  │                  │
-                      ▼                  ▼                  ▼
-                 [db:5432]         ☁ Google Sheets     ☁ BCE
-                 PostgreSQL        (API Sheets)        (taux de change)
+
+**Hauteur** : chaque étage est un cran plus loin du navigateur. Une requête descend d'un étage à l'autre sans en sauter : le navigateur ne parle qu'à l'entrée, seul le backend parle à la base. Un conteneur qui ne reçoit aucune requête est rangé à l'étage de celui qui utilise ce qu'il produit : `frontend` est à côté de nginx parce que son seul résultat, le build déposé dans `frontend-dist`, est servi par nginx ; `backup` est avec la base qu'il sauvegarde ; `duckdns` est à l'entrée parce qu'il fait pointer le domaine vers les ports 80 et 443.
+
+| Légende | Signification |
+|---|---|
+| Violet | Service qui tourne en continu |
+| Gris | Tâche : `frontend` s'arrête après le build, `backup` attend entre deux sauvegardes |
+| Vert, cylindre | Données gardées : base et volumes Docker |
+| Blanc | Hors Docker : navigateur, Google, BCE |
+| Bord en pointillé | Seulement avec `docker-compose.https.yml` (et `COMPOSE_PROFILES=duckdns` pour duckdns) ; sans lui, le navigateur parle directement à nginx en HTTP |
+| Flèche pleine | Requête réseau (HTTP, HTTPS, SQL), de celui qui demande vers celui qui répond |
+| Flèche en pointillé | Fichiers échangés par un volume, ou mise à jour DNS |
+
+### Flux de messages
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant N as Navigateur
+  participant C as caddy
+  participant X as nginx
+  participant D as Django
+  participant P as PostgreSQL
+  participant G as Google / BCE
+
+  rect rgba(127,119,221,0.12)
+  Note over N,P: Ouvrir une page
+  N->>C: GET /charts (HTTPS)
+  C->>X: HTTP + X-Forwarded-For / -Proto
+  X-->>N: index.html, puis /assets/ (cache 1 an)
+  N->>X: GET /api/… (via caddy, cookie de session)
+  X->>D: proxy, limite 20 req/s par IP
+  D->>P: lecture filtrée sur le propriétaire
+  D-->>N: JSON
+  end
+
+  rect rgba(29,158,117,0.12)
+  Note over N,G: Synchroniser la GoogleSheet
+  N->>D: POST /api/data/sync/ + jeton CSRF (via caddy, nginx)
+  D->>G: onglets (API Sheets ou export) et taux BCE
+  D->>P: SheetTable, taux de change
+  D-->>N: résultat
+  end
+
+  rect rgba(216,90,48,0.12)
+  Note over N,G: Se connecter avec Google
+  N->>D: GET /api/auth/google/ (limite 10/min)
+  D-->>N: 302 vers accounts.google.com
+  N->>G: consentement
+  G-->>N: 302 vers /api/auth/google/callback/?code=…
+  N->>D: callback (code jamais écrit dans les journaux)
+  D->>G: échange du code, identifiant sub
+  D->>P: compte et session
+  D-->>N: cookie de session, retour sur le site
+  end
 ```
+
+**Hauteur** : le temps s'écoule de haut en bas ; chaque bloc de couleur est un cas d'usage, numéroté message par message. Flèche pleine : requête ; flèche en pointillé : réponse. Pour alléger, les blocs « Synchroniser » et « Se connecter » envoient les requêtes du navigateur directement à Django, mais elles passent par caddy et nginx comme dans le premier bloc.
 
 ### Apps du backend
 
