@@ -32,7 +32,7 @@ from rest_framework.permissions import AllowAny
 
 from billing import config as billing_config
 from billing.models import Subscription
-from core.access import NONE, SignedIn, claim_pending_access, level_of, sign_in_refusal
+from core.access import NONE, SignedIn, claim_pending_access, is_owner, level_of, sign_in_refusal
 from core.errors import error_response
 from googlesheet import config as sheet_config
 
@@ -240,6 +240,7 @@ def me(request):
     if body["authenticated"]:
         body["user"] = _user_view(user)
         body["level"] = level_of(user)  # « member » (GoogleSheet seulement) ou « full » (core/access.py)
+        body["owner"] = is_owner(user)  # propriétaire (OWNER_EMAILS) : menu et page Admin (ownerpanel)
         subscription = Subscription.objects.filter(user=user).first()
         body["subscription"] = _subscription_view(subscription)
         # Jours d'essai offerts au prochain abonnement : 0 si le compte a déjà eu son essai

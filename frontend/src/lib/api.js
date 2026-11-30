@@ -18,6 +18,8 @@
 //   POST   /api/auth/logout/        -> déconnexion
 //   GET    /api/auth/google/picker-token/ -> { access_token, expires_in, api_key, app_id } (mode 3, compte connecté)
 //   POST   /api/auth/google/drive/revoke/ -> retire l'accès aux feuilles (mode 3)
+//   GET    /api/owner/summary/      -> page Admin (propriétaire seulement) : comptes par accès, abonnements, activité
+//   GET    /api/owner/accounts/?page=&page_size=&q=&sort= -> { count, page, pages, page_size, sort, results[] }
 //   Les données (/api/data/) et la configuration (/api/sheet-config/) sont celles du compte connecté.
 //   Toute route exige un compte connecté et autorisé (sauf /api/auth/me/, logout et la connexion avec Google) :
 //   401 login_required sans session, 402 subscription_required pour un membre hors de la page GoogleSheet,
@@ -180,6 +182,15 @@ export const saveSyncTabs = (syncTabs) =>
 
 // Profil gardé en base (un seul pour le site tant qu'il n'y a pas de comptes)
 export const getProfile = () => request('/api/profile/')
+
+// Page Admin du propriétaire (lecture seule) : synthèse, puis comptes page par page.
+// sort : email, created ou last_seen, précédé de « - » pour l'ordre inverse.
+export const getOwnerSummary = () => request('/api/owner/summary/')
+export function getOwnerAccounts({ page = 1, pageSize = 25, q = '', sort = 'email' } = {}) {
+  const query = new URLSearchParams({ page: String(page), page_size: String(pageSize), sort })
+  if (q) query.set('q', q)
+  return request(`/api/owner/accounts/?${query}`)
+}
 
 // Enregistre les réglages envoyés sur le profil (celui du compte connecté, sinon celui du site) ; les autres ne
 // changent pas. Renvoie le profil enregistré. Appelé par lib/profileSetting.js, un réglage à la fois.

@@ -48,11 +48,12 @@ overfolio/
 │   ├── accounts/                   # app : connexion avec Google (session Django)
 │   │   ├── google.py               # OAuth 2.0 (code + PKCE), vérification du jeton d'identité
 │   │   ├── drive.py                # mode compte Google : accès aux feuilles choisies (drive.file), jeton chiffré, jeton court du Picker
-│   │   ├── models.py               # GoogleAccount (sub Google, e-mail, nom, photo, accès Drive chiffré) ; Access (accès gratuit, blocage) ; AccessLog (historique des droits)
+│   │   ├── models.py               # GoogleAccount (sub Google, e-mail, nom, photo, accès Drive chiffré, dernière activité) ; Access (accès gratuit, blocage) ; AccessLog (historique des droits)
+│   │   ├── middleware.py           # LastSeenMiddleware : dernière activité du compte (last_seen), au plus une écriture par minute
 │   │   ├── services.py             # compte retrouvé par `sub` ou créé (profil du site recopié)
 │   │   ├── views.py, urls.py       # /api/auth/ (start, callback, me, logout, drive/start, picker-token, drive/revoke)
 │   │   ├── admin.py, tests.py, tests_drive.py
-│   │   ├── migrations/             # 0003_droits : tables des droits, et ALLOWED_EMAILS converti en accès gratuits
+│   │   ├── migrations/             # 0003_droits : tables des droits, et ALLOWED_EMAILS converti en accès gratuits ; 0004 : last_seen
 │   │   └── management/commands/access.py   # droits des comptes : list, grant, revoke, block, unblock, log, delete
 │   ├── profiles/                   # app : profil gardé en base (couleurs des actifs, mode, devises), un par compte
 │   │   ├── models.py               # Profile (utilisateur facultatif, asset_colors, theme, chart_currencies, display_currency)
@@ -70,6 +71,9 @@ overfolio/
 │   │   ├── admin.py, tests.py
 │   │   ├── migrations/
 │   │   └── management/commands/billing_check.py   # vérifie chez Stripe : clé, prix annuel, webhook, portail client
+│   ├── ownerpanel/                 # app : page Admin du propriétaire, lecture seule (voir « Page Admin »)
+│   │   ├── views.py, urls.py       # /api/owner/summary/ (comptes par accès, abonnements, sessions, activité), /api/owner/accounts/ (liste paginée)
+│   │   └── tests.py
 │   ├── fx/                         # app : taux de change de l'euro publiés par la BCE (voir « Devises et taux de change »)
 │   │   ├── ecb.py                  # téléchargement : historique complet (zip) ou 90 derniers jours (XML)
 │   │   ├── rates.py                # taux d'une devise à une date (dernier jour de cotation), devises connues
@@ -112,6 +116,7 @@ overfolio/
 │       │   ├── ModelsTargetPage.vue #  /models/target    Target : ta répartition cible, l'écart avec aujourd'hui, le plan d'actions année par année
 │       │   ├── NotFoundPage.vue    #   toute autre adresse
 │       │   ├── SubscriptionPage.vue #  /abonnement         abonnement : s'abonner (page Stripe), état de l'abonnement, portail client
+│       │   ├── OwnerPage.vue       #   /owner              page Admin du propriétaire : synthèse, comptes, liens de surveillance
 │       │   └── NewPage.vue         #   /newpage            connexion avec Google
 │       ├── components/
 │       │   ├── Header.vue, Footer.vue   # en-tête : titre, date des positions, menus, bouton du compte tout à droite (Connexion ou photo) ; pied de page : pages, « Résilier mon abonnement » tant qu'un abonnement court
@@ -119,7 +124,7 @@ overfolio/
 │       │   ├── PageState.vue       # états d'une page ou d'un graphique : chargement, table illisible, données inadaptées, rien à afficher
 │       │   ├── SectionLayout.vue   # rubriques à menu (Charts, Models, Simulation) : menu à gauche, onglets défilants sur mobile
 │       │   ├── AmountModeToggle.vue # bouton Brut / Net et sa phrase d'aide, en haut du menu de Charts et Models
-│       │   ├── AccountMenu.vue     # bouton du compte (Connexion, ou photo) et son menu : e-mail, réglages, Se connecter / Se déconnecter
+│       │   ├── AccountMenu.vue     # bouton du compte (Connexion, ou photo) et son menu : e-mail, réglages, Admin (propriétaire), Se connecter / Se déconnecter
 │       │   ├── AccountSettings.vue # réglages du menu du compte : devise, langue, mode sombre, Privacy, PDF de tout le site
 │       │   ├── PdfProgress.vue     # bandeau de progression de l'export PDF (absent du PDF)
 │       │   ├── SettingErrors.vue   # mode clair / sombre, devise ou Privacy refusé par le serveur : message en bas à gauche
@@ -135,7 +140,7 @@ overfolio/
 │       └── lib/
 │           ├── api.js              # appels /api/… (jeton CSRF ajouté aux requêtes qui modifient)
 │           ├── auth.js             # état de la connexion (session, niveau d'accès), se connecter, se déconnecter
-│           ├── access.js           # pages selon le niveau d'accès (publiques, membres, accès complet) : garde du routeur
+│           ├── access.js           # pages selon le niveau d'accès (publiques, membres, accès complet, propriétaire) : garde du routeur
 │           ├── subscription.js     # page /abonnement : situation de l'abonnement, adresses de Stripe, attente de l'activation
 │           ├── googlePicker.js     # sélecteur de fichiers de Google (mode compte Google de la page GoogleSheet)
 │           ├── profile.js          # profil en base au démarrage et après connexion : SETTINGS, la liste des réglages appliqués
@@ -254,6 +259,8 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 | `STRIPE_TRIAL_DAYS` | `30` | Jours d'essai gratuit au premier abonnement d'un compte (un seul essai par compte). `0` : pas d'essai |
 | `SHEET_TEMPLATE_URL` | vide | Feuille modèle proposée par la page Tutorial (bouton « Copier le modèle », qui ouvre « Créer une copie » de Google Sheets) : son lien, ou son seul identifiant. La feuille doit être partagée « Tous les utilisateurs disposant du lien » en **lecture**. Vide ou illisible : le Tutorial explique comment créer une feuille vierge. Demande de recréer le backend |
 | `SITE_URL` | vide | Adresse publique du site, pour les retours depuis Stripe (`/abonnement?checkout=success`). Mise d'office à `https://${DOMAIN}` par `docker-compose.https.yml`. Vide : l'adresse de la requête (développement) |
+| `GRAFANA_URL` | vide | Adresse de Grafana (`https://…`), montrée par la page Admin (bouton « Ouvrir Grafana »). Vide ou autre schéma que `http(s)` : rien n'est montré. Demande de recréer le backend |
+| `PROMETHEUS_URL` | vide | Adresse de Prometheus, montrée par la page Admin seulement si `GRAFANA_URL` est réglée (par exemple `http://localhost:9090` au bout d'un tunnel SSH) |
 | `TRUSTED_PROXIES` | `1` | Nombre de proxys devant Django (nginx). L'adresse du client utilisée par les limites est celle ajoutée par le dernier proxy dans `X-Forwarded-For`, jamais une valeur envoyée par le client |
 
 Règles à respecter :
@@ -483,7 +490,7 @@ Les droits sont **calculés à chaque requête** (`backend/core/access.py`), à 
 - **Identité** : le compte Google, retrouvé par `sub` ; une autre personne qui reprend une adresse n'hérite pas du compte.
 - **Décisions** : table `accounts_access` (accès gratuit avec ou sans date de fin, ou blocage). Pour une adresse qui ne s'est jamais connectée, la décision attend sous son adresse et se rattache au compte à sa première connexion (adresse vérifiée par Google).
 - **Historique** : table `accounts_accesslog`, une ligne par changement (accordé, retiré, bloqué, débloqué, rattaché, supprimé), avec son origine.
-- **Pas d'administration en ligne** : les droits se changent seulement en ligne de commande sur le serveur. L'admin Django, coupé en production, les montre en lecture seule.
+- **Pas d'administration en ligne** : les droits se changent seulement en ligne de commande sur le serveur. L'admin Django, coupé en production, les montre en lecture seule, comme la page Admin du propriétaire (voir ci-dessous).
 - **Côté API** : la permission par défaut est `FullAccess` (accès complet) ; un membre reçoit 402 `subscription_required`. Seules les vues dont la page GoogleSheet a besoin sont ouvertes aux membres (`SignedIn`) : configuration et onglets (`/api/sheet-config/`), liste et synchronisation des tables, table brute (`/api/data/<onglet>/?values=raw`, permission `SignedInForRawTable` ; les lignes calculées pour les graphiques restent réservées), sélecteur de Google (`picker-token`, `drive/start`, `drive/revoke`), profil et devises. Ce qui n'est pas explicitement ouvert leur est donc fermé.
 - **Côté site** : `frontend/src/lib/access.js` (garde du routeur) ; une réponse 402 renvoie vers `/abonnement?next=…` (`lib/api.js`). Pour un membre, ni la date des positions de l'en-tête ni « Tout le site en PDF ».
 - **Ouvrir les inscriptions** : `OPEN_SIGNUP=True` dans `.env`, puis `docker compose up -d --force-recreate backend`. Un compte bloqué reste refusé.
@@ -501,6 +508,16 @@ docker compose exec backend python manage.py access delete x@gmail.com        # 
 `delete` supprime d'abord le client chez Stripe (ce qui arrête tout de suite son abonnement, sans remboursement automatique) ; si Stripe ne répond pas, rien n'est supprimé, il suffit de relancer. Il retire aussi l'accès Google Drive chez Google, ferme les sessions et efface l'adresse de l'historique (les dates restent). Le propriétaire ne peut être ni bloqué ni supprimé : le retirer d'abord de `OWNER_EMAILS`.
 
 **Mise à jour depuis `ALLOWED_EMAILS`** : la migration `accounts 0003` fait de chaque adresse de l'ancienne liste un accès gratuit sans fin (`*` n'est pas repris). Ajoute ensuite `OWNER_EMAILS=ton@gmail.com` au `.env`, retire la ligne `ALLOWED_EMAILS`, puis recrée le backend.
+
+### Page Admin
+
+Page `/owner` (menu « Admin » du compte), réservée au **propriétaire** (`OWNER_EMAILS`), en **lecture seule** : rien ne s'y modifie, les droits se changent toujours avec `manage.py access`. L'adresse n'est pas `/admin`, que nginx envoie à l'admin Django.
+
+- **Synthèse** (`GET /api/owner/summary/`) : nombre de comptes ; comptes par accès (propriétaire, accès gratuit, abonné, membre, bloqué, désactivé : mêmes règles que `core/access.py`) ; abonnements par statut Stripe (`active`, `trialing`, `past_due`…) ; sessions ouvertes par un compte connecté ; comptes actifs ces 5 dernières minutes et ces dernières 24 heures.
+- **Comptes** (`GET /api/owner/accounts/`) : adresse, nom, accès (et date de fin d'un accès gratuit), statut et date de fin de l'abonnement, date de création, dernière activité. Recherche dans l'adresse, tri (adresse, dernière activité, comptes récents), 25 par page. Aucun identifiant Stripe.
+- **Dernière activité** : `accounts_googleaccount.last_seen`, notée par `accounts/middleware.py` avant chaque vue, au plus une fois par minute et par compte (une requête dans la minute ne fait que lire la date déjà chargée avec le compte, sans écrire en base). `updated_at` du compte ne change pas.
+- **Surveillance** : si `GRAFANA_URL` est réglée, un encadré renvoie vers Grafana (et vers Prometheus si `PROMETHEUS_URL` l'est aussi). Ces outils ne s'affichent pas dans le site (nginx interdit les cadres : `X-Frame-Options DENY`).
+- **Droits** : permission `OwnerOnly` (`core/access.py`) : 401 `login_required` sans session, 403 `owner_required` pour tout autre compte, y compris abonné ou accès gratuit. Elle ne dépend pas des réglages des tests (`API_LOGIN_REQUIRED`, `ACCESS_EVERYONE_FOR_TESTS`). Côté site, `/api/auth/me/` renvoie `owner`, qui montre le menu ; la garde du routeur renvoie les autres comptes vers l'accueil.
 
 ### Abonnement Stripe
 
@@ -801,7 +818,8 @@ frontend (build, exit 0) ──────────────────�
 | `wealth` | Ce que le site calcule à partir de cette copie : devises (taux BCE), devise d'affichage, mois prochain de `history`, total du jour de `portfolio`. Lecture d'un onglet (`GET /api/data/<onglet>/`) |
 | `fx` | Taux de l'euro publiés par la BCE, sans rien savoir de la feuille |
 | `billing` | Abonnement Stripe : session de paiement, portail client, webhook (`/api/billing/`). Lu par `core/access.py` pour le niveau d'un compte ; n'importe ni `googlesheet` ni `wealth` |
-| `profiles`, `accounts`, `core` | Profil, connexion avec Google, code commun |
+| `ownerpanel` | Page Admin du propriétaire, lecture seule (`/api/owner/`) : lit `accounts`, `billing` et les sessions ; n'écrit rien |
+| `profiles`, `accounts`, `core` | Profil, connexion avec Google (et dernière activité des comptes), code commun |
 
 ```
 googlesheet ◄──── wealth ────► fx
@@ -851,10 +869,12 @@ La base n'est **jamais mise à jour automatiquement**. Pour une mise à jour ré
 | GET | `/api/auth/google/drive/start/?next=/googlesheet` | Navigation, compte connecté : autorise l'accès aux feuilles choisies (`drive.file`, accès hors ligne, autorisation progressive). Retour sur `next` avec `?google=connected`, ou `?google_error=` `google_drive_not_configured`, `google_account_mismatch` (autre compte choisi chez Google), `google_drive_denied` (case décochée), `google_token_failed`… |
 | GET | `/api/auth/google/picker-token/` | Compte connecté et accès accordé : `{ access_token, expires_in, api_key, app_id }` pour le sélecteur de Google (jamais le jeton de rafraîchissement ; `Cache-Control: no-store`). 401 `login_required`, 409 `google_not_authorized` ou `google_access_revoked`, 503 `google_drive_not_configured` |
 | POST | `/api/auth/google/drive/revoke/` | Retire l'accès aux feuilles (chez Google et en base) |
-| GET | `/api/auth/me/` | `{ configured, authenticated, user?: { email, name, picture }, level?: "member" \| "full", first_login?, subscription?, trial_days?, billing, sheet_template }`. `sheet_template` : lien « Créer une copie » de la feuille modèle (`https://docs.google.com/spreadsheets/d/<id>/copy`, tiré de `SHEET_TEMPLATE_URL`), ou `null` ; `subscription` (compte connecté) : `{ status, paid, current_period_end, trial_end, cancel_at_period_end }` ou `null`, sans aucun identifiant Stripe ; `trial_days` : jours d'essai offerts au prochain abonnement (0 si le compte a déjà eu son essai) ; `billing` : paiement configuré sur ce serveur. Pose le cookie `csrftoken` |
+| GET | `/api/auth/me/` | `{ configured, authenticated, user?: { email, name, picture }, level?: "member" \| "full", owner?, first_login?, subscription?, trial_days?, billing, sheet_template }`. `sheet_template` : lien « Créer une copie » de la feuille modèle (`https://docs.google.com/spreadsheets/d/<id>/copy`, tiré de `SHEET_TEMPLATE_URL`), ou `null` ; `subscription` (compte connecté) : `{ status, paid, current_period_end, trial_end, cancel_at_period_end }` ou `null`, sans aucun identifiant Stripe ; `trial_days` : jours d'essai offerts au prochain abonnement (0 si le compte a déjà eu son essai) ; `billing` : paiement configuré sur ce serveur ; `owner` : propriétaire du site (menu Admin). Pose le cookie `csrftoken` |
 | POST | `/api/billing/checkout/` | Compte connecté (membre) : crée la session de paiement Stripe de l'abonnement annuel et renvoie `{ url }`, à ouvrir. Prix du serveur, essai la première fois seulement. 409 `already_subscribed` (y compris un abonnement ouvert chez Stripe mais pas encore en base) ou `payment_pending` (renouvellement impayé : passer par le portail), 503 `billing_not_configured`, 502 `billing_unavailable` (Stripe injoignable) |
 | POST | `/api/billing/portal/` | Compte connecté : ouvre le portail client Stripe (carte, factures, résiliation), `{ url }`. Corps facultatif `{"flow": "cancel"}` : directement l'écran de résiliation, puis retour sur `/abonnement?resiliation=ok`. 409 `no_customer` (jamais passé par le paiement), 409 `nothing_to_cancel` (rien en cours, ou déjà résilié), 400 `invalid_flow` |
 | POST | `/api/billing/webhook/` | Appelé par Stripe seulement : événements signés (`Stripe-Signature`), sans session ni CSRF. 400 sans signature valable, 503 sans réglages Stripe, 500 si Stripe ne répond pas pendant le traitement (il renverra l'événement) |
+| GET | `/api/owner/summary/` | Propriétaire seulement (voir « Page Admin ») : `{ accounts, by_access: { owner, free, subscriber, member, blocked, disabled }, subscriptions: { statut: nombre }, sessions, active_5_min, active_24_h, monitoring: { grafana, prometheus }, generated_at }`. 401 `login_required`, 403 `owner_required` |
+| GET | `/api/owner/accounts/?q=&sort=&page=&page_size=` | Propriétaire seulement : `{ count, page, pages, page_size, sort, results: [{ email, name, access, free_until, subscription: { status, current_period_end, cancel_at_period_end } \| null, created_at, last_seen }] }`. `q` : recherche dans l'adresse ; `sort` : `email`, `created` ou `last_seen`, précédé de `-` pour l'ordre inverse (comptes jamais vus à la fin) ; `page_size` de 1 à 100 (25 par défaut) ; une page au-delà de la dernière donne la dernière. 400 `invalid_sort`, 400 `invalid_page` |
 | POST | `/api/auth/logout/` | Ferme la session (jeton CSRF exigé si une session est ouverte) |
 | GET, PUT | `/api/sheet-config/tabs/` | `GET` : onglets du document, `{ mode, tabs, selected }`, dans les deux modes. `PUT {"sync_tabs": "portfolio, budget"}` : enregistre seulement la liste des onglets à synchroniser et renvoie les paramètres comme `/api/sheet-config/` (400 `sync_tabs_required` si la liste est vide) |
 
@@ -862,7 +882,7 @@ Les erreurs sont renvoyées en JSON `{"error": "message en français", "code": "
 
 **Ajouter une erreur** : choisir un code, le passer à `error_response` (ou à `SheetError(message, code, **params)`), puis ajouter `apiErrors.<code>` dans les trois fichiers de langue. Un oubli fait échouer les tests du serveur : `core/tests_error_codes.py` cherche dans le code chaque code passé à `error_response` ou à une erreur, et vérifie qu'il est traduit.
 
-> Toutes ces routes exigent un compte connecté avec un accès complet (`core/access.py`), sauf `/api/auth/me/`, `/api/auth/logout/`, la connexion avec Google et le webhook Stripe, et sauf celles de la page GoogleSheet et de l'abonnement, ouvertes aux membres (voir « Comptes et droits ») : sinon 401 `login_required` (pas de session), 402 `subscription_required` (membre), 403 `email_not_allowed` (pas d'accès) ou 403 `account_blocked` (compte bloqué). Les requêtes qui modifient exigent aussi le jeton CSRF.
+> Toutes ces routes exigent un compte connecté avec un accès complet (`core/access.py`), sauf `/api/owner/` (propriétaire seulement, 403 `owner_required`), sauf `/api/auth/me/`, `/api/auth/logout/`, la connexion avec Google et le webhook Stripe, et sauf celles de la page GoogleSheet et de l'abonnement, ouvertes aux membres (voir « Comptes et droits ») : sinon 401 `login_required` (pas de session), 402 `subscription_required` (membre), 403 `email_not_allowed` (pas d'accès) ou 403 `account_blocked` (compte bloqué). Les requêtes qui modifient exigent aussi le jeton CSRF.
 
 ## Base de données
 
@@ -980,6 +1000,7 @@ erDiagram
     varchar picture
     text drive_refresh_token "chiffré (mode compte Google)"
     timestamp drive_authorized_at
+    timestamp last_seen "dernière activité, à la minute"
     timestamp created_at
     timestamp updated_at
   }
@@ -1008,7 +1029,7 @@ Le schéma ne montre que les tables du projet ; Django ajoute les siennes (sessi
 | `googlesheet_portfolioday` | `PortfolioDay` | Total de `portfolio` gardé à chaque synchronisation, une ligne par jour et par propriétaire (la dernière synchronisation du jour remplace la précédente ; jour du serveur, en UTC) : actifs, dettes, devise de la feuille, document d'origine (`source` : un total d'une autre feuille n'est jamais comparé). Sert à la variation « 24h » de Snapshot (`wealth/daily.py`). Modèle de l'app `wealth`, sous le nom de table qu'il avait dans `googlesheet` |
 | `googlesheet_sheetconfig` | `SheetConfig` | Paramètres d'accès saisis sur la page GoogleSheet : une ligne pour le site (absente tant que rien n'est enregistré : le `.env` s'applique), une par compte connecté (jamais de repli sur le `.env`) ; une seule par propriétaire (contrainte `uniq_sheetconfig_owner`). `method` = `google` pour le mode compte Google, vide pour le lien public ; `sheet_id` : la feuille ; `doc_name` : son nom affiché (mode compte Google) ; `sync_tabs` : les onglets |
 | `profiles_profile` | `Profile` | Réglages gardés en base : couleurs des types d'actifs (`asset_colors`), mode clair / sombre (`theme`), devises affichées dans « Patrimoine par devise » (`chart_currencies`, vide = toutes), devise d'affichage de Charts et Simulation (`display_currency`, vide = euro) et périodes de Volatility (`volatility_months`, en mois, vide = 1, 3 et 12) et de Snapshot (`performance_days`, en jours, vide = 30, 90 et 365) : gardées ici pour un compte, dans le navigateur pour un visiteur. Cible de Models > Target (`model_target` : année, base, pourcentages, versement mensuel), toujours sur le profil. Un profil sans utilisateur pour le site (visiteurs non connectés), puis un par compte connecté (voir « Connexion avec Google ») |
-| `accounts_googleaccount` | `GoogleAccount` | Compte Google d'un utilisateur : identifiant Google `sub` (unique), e-mail, nom, photo. Mode compte Google : jeton de rafraîchissement Google **chiffré** (`drive_refresh_token`, vide si l'accès n'est pas accordé) |
+| `accounts_googleaccount` | `GoogleAccount` | Compte Google d'un utilisateur : identifiant Google `sub` (unique), e-mail, nom, photo. Mode compte Google : jeton de rafraîchissement Google **chiffré** (`drive_refresh_token`, vide si l'accès n'est pas accordé). `last_seen` : dernière activité du compte, à la minute près (page Admin) |
 | `accounts_access` | `Access` | Exceptions décidées par le propriétaire (`manage.py access`) : accès gratuit complet (`free`, jusqu'à `until` inclus ou sans fin) ou blocage (`blocked`). Rattachée au compte ; pour une adresse jamais connectée, en attente sous son `email` et rattachée à sa première connexion |
 | `accounts_accesslog` | `AccessLog` | Historique des droits : action, origine (commande, migration, connexion), note, date. L'adresse est effacée quand le compte est supprimé |
 | `billing_subscription` | `Subscription` | Abonnement Stripe d'un compte : identifiants du client et de l'abonnement, statut, période, essai. Créée à la première session de paiement, puis **écrite seulement par le webhook**, d'après l'abonnement relu chez Stripe. Aucune donnée de carte |
@@ -1187,6 +1208,7 @@ Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-cl
 | `/charts/snapshot` | `views/SnapshotPage.vue` et `lib/snapshot.js` | Le patrimoine d'aujourd'hui : variation de l'année, du mois et sur 24 h, anneau des types d'actifs, détail par type ; en mode Brut, la liste « Tes dettes ». Voir « Snapshot » |
 | `/charts/strategy` | `views/StrategyPage.vue`, `components/charts/StrategyCard.vue`, `components/charts/WorldMapCard.vue`, `lib/strategy.js`, `lib/charts/sunburst.js` et `lib/charts/worldMap.js` | Strategy : une carte du monde des pays de tes actions (colonne `Area`), puis tes actions en anneaux à deux niveaux (secteur, moat, localisation, note S&P, business, place de cotation, instruments), avec un choix d'enveloppe |
 | `/abonnement` | `views/SubscriptionPage.vue`, `lib/subscription.js`, `lib/access.js` | Abonnement (voir « Abonnement Stripe »), aussi dans le menu du compte (« Mon abonnement »). Membre : Charts, Simulation et Models y mènent (garde du routeur, réponse 402) ; bouton vers la page de paiement Stripe, lien vers GoogleSheet. Abonné : état de l'abonnement et « Gérer mon abonnement » (portail Stripe). Accès complet : « Continuer » vers la page demandée |
+| `/owner` | `views/OwnerPage.vue`, `lib/access.js` | Page Admin, propriétaire seulement (menu « Admin » du compte) : synthèse des comptes, des abonnements et de l'activité, liens vers Grafana et Prometheus, puis les comptes (recherche, tri, pages). Lecture seule. Voir « Page Admin » |
 | autre adresse | `views/NotFoundPage.vue` | Page introuvable |
 | `/newpage` | `views/NewPage.vue`, `lib/auth.js` | Connexion avec un compte Google (seule méthode). Connecté : e-mail du compte, Ouvrir Charts, Se déconnecter. Affiche le message traduit d'un échec (`?error=`), et un bouton grisé si Google n'est pas réglé sur le serveur. `?next=/page` : page où revenir après la connexion |
 
@@ -1592,7 +1614,7 @@ t('nav.charts')     titre de l'onglet    nombres et dates       (menu de l'en-t�
 
 **Couverture** : tout le site est traduit, pages, graphiques (titres, explications, légendes, infobulles, vues tableau, textes pour les lecteurs d'écran), messages d'erreur du serveur, nombres, dates et pourcentages. Restent tels quels : les données de ta feuille, les noms de colonnes et d'onglets, les noms des menus et les messages destinés aux développeurs (console, ligne de commande). Les traductions thaïes sont à faire relire par une personne qui parle thaï.
 
-**Menus** : leurs noms sont toujours en anglais, dans toutes les langues : en-tête et pied de page (GoogleSheet, Charts, Simulation, Models), menu de la rubrique Charts (Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget) menu de la rubrique Simulation (Monte Carlo, Backtesting, Stress testing, Scenarios, Parametric, Bootstrap, Regimes, Macro factors) menu de la rubrique Models (Target, Classic) et menu de la rubrique GoogleSheet (Tutorial, Connection). Ils sont dans `frontend/src/i18n/menu.js` (`MENU_NAMES`), pas dans les fichiers de langue. Tout le reste est traduit, titres des pages compris (« Historique du patrimoine » sous le menu Flow, « Patrimoine aujourd’hui » sous Snapshot…). Une phrase qui renvoie à un menu reprend son nom anglais (« la page Charts »).
+**Menus** : leurs noms sont toujours en anglais, dans toutes les langues : en-tête et pied de page (GoogleSheet, Charts, Simulation, Models), menu de la rubrique Charts (Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget) menu de la rubrique Simulation (Monte Carlo, Backtesting, Stress testing, Scenarios, Parametric, Bootstrap, Regimes, Macro factors) menu de la rubrique Models (Target, Classic) menu de la rubrique GoogleSheet (Tutorial, Connection) et, pour le propriétaire, le lien Admin du menu du compte. Ils sont dans `frontend/src/i18n/menu.js` (`MENU_NAMES`), pas dans les fichiers de langue. Tout le reste est traduit, titres des pages compris (« Historique du patrimoine » sous le menu Flow, « Patrimoine aujourd’hui » sous Snapshot…). Une phrase qui renvoie à un menu reprend son nom anglais (« la page Charts »).
 
 **Dans le code** : un graphique déclare son titre, son résumé, son explication et sa source par des getters (`get title() { return t('charts.<nom>.title') }`), lus au moment de l'affichage ; les paragraphes sont des listes (`tList()`). Un texte au pluriel s'écrit « un | plusieurs » et s'appelle `t('cle', { count }, count)`. Un paragraphe qui contient un lien utilise `<i18n-t keypath="…">` avec un emplacement par lien, pour que le lien tombe au bon endroit dans chaque langue.
 
@@ -1628,6 +1650,7 @@ t('nav.charts')     titre de l'onglet    nombres et dates       (menu de l'en-t�
 | investi / gain / retraits | invested / gain / withdrawals | เงินที่ลงทุน / กำไร / เงินที่ถอนออก |
 | performance (TWR) / rendement annuel (IRR) / performance cumulée | performance (TWR) / annual return (IRR) / cumulative performance | ผลตอบแทน (TWR) / ผลตอบแทนต่อปี (IRR) / ผลตอบแทนสะสม |
 | ratio de Sharpe / taux sans risque | Sharpe ratio / risk-free rate | อัตราส่วนชาร์ป / อัตราผลตอบแทนที่ไม่มีความเสี่ยง |
+| propriétaire / membre / bloqué / dernière activité (page Admin) | owner / member / blocked / last activity | เจ้าของ / สมาชิก / ถูกบล็อก / ใช้งานล่าสุด |
 
 ## Tests
 

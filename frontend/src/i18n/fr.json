@@ -61,7 +61,8 @@
     "notFound": "Page introuvable",
     "performance": "Performance du patrimoine",
     "subscription": "Abonnement",
-    "sheetTutorial": "Créer et remplir ta feuille"
+    "sheetTutorial": "Créer et remplir ta feuille",
+    "owner": "Administration du site"
   },
   "apiErrors": {
     "unreachable": "Impossible de joindre le serveur. Vérifie que l’application est démarrée.",
@@ -134,7 +135,10 @@
     "invalid_language": "Langue non valable.",
     "payment_pending": "Un paiement de ton abonnement est en attente : mets à jour ton moyen de paiement dans « Gérer mon abonnement ».",
     "nothing_to_cancel": "Aucun abonnement en cours à résilier.",
-    "invalid_flow": "Demande inconnue pour le portail de paiement."
+    "invalid_flow": "Demande inconnue pour le portail de paiement.",
+    "owner_required": "Page réservée au propriétaire du site.",
+    "invalid_sort": "Tri « {sort} » non valable (possibles : {allowed}).",
+    "invalid_page": "Numéro ou taille de page non valable (au plus {max} lignes par page)."
   },
   "data": {
     "unknown": "Non renseigné",
@@ -1623,5 +1627,71 @@
       "business": "Type d’activité ou modèle économique.",
       "exchange": "Place de cotation : NASDAQ, Euronext Paris…"
     }
+  },
+  "owner": {
+    "intro": "Comptes, abonnements et activité du site. Lecture seule : les droits se changent sur le serveur avec manage.py access.",
+    "refresh": "Actualiser",
+    "refreshing": "Actualisation…",
+    "loading": "Chargement…",
+    "cards": {
+      "accounts": "Comptes",
+      "activeNow": "Actifs ces 5 dernières minutes",
+      "activeDay": "Actifs ces dernières 24 h",
+      "sessions": "Sessions ouvertes"
+    },
+    "accessTitle": "Comptes par accès",
+    "subscriptionsTitle": "Abonnements par statut Stripe",
+    "noSubscription": "Aucun abonnement pour l’instant.",
+    "access": {
+      "owner": "Propriétaire",
+      "free": "Accès gratuit",
+      "subscriber": "Abonné",
+      "member": "Membre (sans accès complet)",
+      "blocked": "Bloqué",
+      "disabled": "Désactivé"
+    },
+    "status": {
+      "active": "Actif",
+      "trialing": "Essai gratuit",
+      "past_due": "Paiement en retard",
+      "unpaid": "Impayé",
+      "canceled": "Résilié",
+      "incomplete": "Paiement incomplet",
+      "incomplete_expired": "Paiement abandonné",
+      "paused": "En pause"
+    },
+    "monitoringTitle": "Surveillance du serveur",
+    "monitoringText": "Processeur, mémoire, temps de traitement et alertes : dans Grafana.",
+    "openGrafana": "Ouvrir Grafana",
+    "openPrometheus": "Ouvrir Prometheus",
+    "updatedAt": "Mis à jour : {time}",
+    "accountsTitle": "Comptes",
+    "search": "Rechercher",
+    "searchPlaceholder": "Adresse e-mail",
+    "sortLabel": "Trier par",
+    "sort": {
+      "email": "Adresse (A → Z)",
+      "emailDesc": "Adresse (Z → A)",
+      "lastSeen": "Dernière activité",
+      "created": "Comptes récents"
+    },
+    "columns": {
+      "email": "Adresse",
+      "access": "Accès",
+      "subscription": "Abonnement",
+      "created": "Créé le",
+      "lastSeen": "Dernière activité"
+    },
+    "freeUntil": "jusqu’au {date}",
+    "freeForever": "sans date de fin",
+    "periodEnd": "renouvellement le {date}",
+    "stopsOn": "résilié, s’arrête le {date}",
+    "noneShort": "Aucun",
+    "never": "Jamais",
+    "noResult": "Aucun compte ne correspond.",
+    "found": "Comptes trouvés : {count}",
+    "pageOf": "Page {page} sur {pages}",
+    "previous": "Précédent",
+    "next": "Suivant"
   }
 }

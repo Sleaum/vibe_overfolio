@@ -19,6 +19,8 @@ class GoogleAccount(models.Model):
     # Jamais renvoyé au navigateur ; vide = accès non accordé ou retiré.
     drive_refresh_token = models.TextField(blank=True, default="")
     drive_authorized_at = models.DateTimeField(null=True, blank=True)
+    # Dernière requête du compte, à la minute près (accounts/middleware.py) : page Admin du propriétaire (ownerpanel)
+    last_seen = models.DateTimeField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
