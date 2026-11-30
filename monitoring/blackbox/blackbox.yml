@@ -1,0 +1,11 @@
+# Sonde HTTPS (docker-compose.monitoring-https.yml) : la page répond, et date d'expiration du certificat
+# (probe_ssl_earliest_cert_expiry, alerte CertificatExpireBientot).
+modules:
+  https_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      method: GET
+      fail_if_not_ssl: true
+      preferred_ip_protocol: ip4
+      valid_status_codes: [200]

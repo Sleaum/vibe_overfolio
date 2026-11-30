@@ -1,0 +1,46 @@
+# Surveillance avec HTTPS : à ajouter après docker-compose.https.yml et docker-compose.monitoring.yml, par exemple :
+#
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.https.yml:docker-compose.monitoring.yml:docker-compose.monitoring-https.yml
+#   GRAFANA_DOMAIN=grafana-overfolio-toi.duckdns.org
+#
+# - Grafana sur son sous-domaine, en HTTPS, par Caddy (caddy/monitoring.caddy) ; certificat Let's Encrypt automatique.
+# - Métriques de Caddy sur le port 2020 du réseau Docker (jamais publié ; l'admin de Caddy reste fermée).
+# - Sonde blackbox : le site et Grafana répondent, et date d'expiration de leurs certificats (alerte à 14 jours).
+# Voir README, « Surveillance ».
+
+services:
+  caddy:
+    environment:
+      GRAFANA_DOMAIN: ${GRAFANA_DOMAIN:?GRAFANA_DOMAIN manque dans le .env (ex. grafana-overfolio-toi.duckdns.org)}
+    volumes:
+      - ./caddy/monitoring.caddy:/etc/caddy/sites/monitoring.caddy:ro
+    networks:
+      default:
+        # Dans le réseau Docker, les deux noms mènent directement à Caddy : la sonde lit le vrai certificat sans sortir
+        # sur Internet (une box ne sait pas toujours renvoyer vers elle-même)
+        aliases:
+          - ${DOMAIN}
+          - ${GRAFANA_DOMAIN}
+
+  grafana:
+    environment:
+      GF_SERVER_DOMAIN: ${GRAFANA_DOMAIN}
+      GF_SERVER_ROOT_URL: https://${GRAFANA_DOMAIN}/
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_STRICT_TRANSPORT_SECURITY: "true"
+
+  prometheus:
+    environment:
+      DOMAIN: ${DOMAIN} # cibles de Caddy et de la sonde (monitoring/prometheus/entrypoint.sh)
+      GRAFANA_DOMAIN: ${GRAFANA_DOMAIN}
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0
+    container_name: blackbox
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/blackbox/blackbox.yml
+    volumes:
+      - ./monitoring/blackbox:/etc/blackbox:ro
+    depends_on:
+      - caddy

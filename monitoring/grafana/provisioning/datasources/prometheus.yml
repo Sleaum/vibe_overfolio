@@ -1,0 +1,14 @@
+# Source de données de Grafana, créée au démarrage (rien à cliquer). Nom et uid « prometheus » : les tableaux de bord
+# du dépôt et ceux de grafana.com (fetch-dashboards.sh) y renvoient.
+apiVersion: 1
+
+datasources:
+  - name: prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 15s

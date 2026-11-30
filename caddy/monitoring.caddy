@@ -1,0 +1,21 @@
+# Monté seulement avec docker-compose.monitoring-https.yml (importé par le Caddyfile).
+#
+# Grafana sur son propre sous-domaine (GRAFANA_DOMAIN), en HTTPS, certificat Let's Encrypt automatique comme le site.
+{$GRAFANA_DOMAIN} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy grafana:3000
+}
+
+# Métriques de Caddy pour Prometheus : port 2020 du réseau Docker, jamais publié sur l'hôte, réservé aux adresses
+# privées. L'API d'administration de Caddy reste sur localhost, dans le conteneur.
+:2020 {
+	@docker remote_ip private_ranges
+	handle @docker {
+		metrics /metrics
+	}
+	respond 404
+}

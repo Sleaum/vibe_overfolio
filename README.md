@@ -9,6 +9,7 @@ overfolio/
 ├── backend/
 │   ├── Dockerfile
 │   ├── requirements.txt
+│   ├── gunicorn.conf.py            # réglages de gunicorn : métriques des 3 workers additionnées (surveillance)
 │   ├── overfolio/                  # projet Django : configuration
 │   │   ├── settings.py
 │   │   └── urls.py                 # routage principal
@@ -19,7 +20,8 @@ overfolio/
 │   │   ├── test_runner.py          # lanceur des tests : accès complet pour tout compte de test, API ouverte pour les anciens tests du site
 │   │   ├── crypto.py               # chiffrement des secrets en base : FIELD_ENCRYPTION_KEY, sinon clé dérivée de SECRET_KEY
 │   │   ├── throttles.py            # limites de requêtes de l'API (THROTTLE_*), dont celle des synchronisations
-│   │   ├── tests.py, tests_access.py, tests_throttles.py, tests_production.py, tests_error_codes.py
+│   │   ├── metrics.py              # surveillance : /metrics pour Prometheus (METRICS_ENABLED), workers gunicorn occupés
+│   │   ├── tests.py, tests_access.py, tests_throttles.py, tests_production.py, tests_error_codes.py, tests_metrics.py
 │   │   └── management/commands/
 │   │       ├── rotate_encryption_key.py   # rechiffre les secrets avec la première clé
 │   │       └── delete_site_data.py        # supprime les données du site sans compte (une fois, à la mise en ligne)
@@ -175,15 +177,26 @@ overfolio/
 │   └── backup.sh                   # sauvegarde quotidienne de la base (service backup), 14 jours gardés
 ├── backups/                        # sauvegardes (créé par le service backup), NE PAS COMMITER
 ├── caddy/
-│   └── Caddyfile                   # HTTPS : domaine (DOMAIN), certificat Let's Encrypt automatique, HSTS
+│   ├── Caddyfile                   # HTTPS : domaine (DOMAIN), certificat Let's Encrypt automatique, HSTS
+│   └── monitoring.caddy            # surveillance avec HTTPS : Grafana (GRAFANA_DOMAIN), métriques de Caddy (port 2020 interne)
 ├── nginx/
 │   ├── default.conf
-│   └── behind-caddy.conf           # derrière Caddy : adresse réelle du client (real_ip)
+│   ├── behind-caddy.conf           # derrière Caddy : adresse réelle du client (real_ip)
+│   └── stub-status.conf            # surveillance : compteurs de nginx, port 8080 réservé au réseau Docker
+├── monitoring/                     # surveillance (voir « Surveillance »)
+│   ├── prometheus/                 # prometheus.yml (cibles), alerts.yml (alertes), alerts.test.yml (leurs tests), entrypoint.sh
+│   ├── alertmanager/               # entrypoint.sh (configuration écrite depuis le .env : mail, Telegram), templates/ (texte des notifications)
+│   ├── grafana/                    # provisioning/ (source de données, dossiers), dashboards/vue-d-ensemble.json, fetch-dashboards.sh (tableaux de grafana.com)
+│   ├── postgres/setup.sh           # utilisateur PostgreSQL en lecture seule pour postgres_exporter, pg_stat_statements
+│   └── blackbox/blackbox.yml       # sonde HTTPS : réponse et expiration des certificats
 ├── .env                            # secrets, NE PAS COMMITER
+├── .env.example                    # modèle du .env, avec les variables de la surveillance
 ├── .gitignore                      # exclut .env, backups/, clés SSH et fichiers de compte de service
 ├── docker-compose.yml              # les services (développement et base de la production)
 ├── docker-compose.prod.yml         # production : code de l'image, DEBUG et admin coupés, redémarrage automatique
 ├── docker-compose.https.yml        # en ligne : Caddy (HTTPS) devant nginx, DuckDNS (voir « Mise en ligne »)
+├── docker-compose.monitoring.yml   # surveillance : Prometheus, Grafana, Alertmanager et collecteurs (voir « Surveillance »)
+├── docker-compose.monitoring-https.yml  # surveillance en ligne : Grafana derrière Caddy, métriques de Caddy, certificats
 ├── init.sh
 ├── CLAUDE.md                       # consignes pour Claude : façon de travailler, couleurs, fonctions à venir
 └── README.md
@@ -259,6 +272,12 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 | `STRIPE_TRIAL_DAYS` | `30` | Jours d'essai gratuit au premier abonnement d'un compte (un seul essai par compte). `0` : pas d'essai |
 | `SHEET_TEMPLATE_URL` | vide | Feuille modèle proposée par la page Tutorial (bouton « Copier le modèle », qui ouvre « Créer une copie » de Google Sheets) : son lien, ou son seul identifiant. La feuille doit être partagée « Tous les utilisateurs disposant du lien » en **lecture**. Vide ou illisible : le Tutorial explique comment créer une feuille vierge. Demande de recréer le backend |
 | `SITE_URL` | vide | Adresse publique du site, pour les retours depuis Stripe (`/abonnement?checkout=success`). Mise d'office à `https://${DOMAIN}` par `docker-compose.https.yml`. Vide : l'adresse de la requête (développement) |
+| `GRAFANA_ADMIN_PASSWORD`, `POSTGRES_MONITOR_PASSWORD` | — | **Obligatoires avec `docker-compose.monitoring.yml`** : mot de passe du compte `admin` de Grafana, et de l'utilisateur PostgreSQL `overfolio_monitor` (lecture seule) de postgres_exporter. **Secrets**. Voir « Surveillance » |
+| `GRAFANA_ADMIN_USER`, `PROMETHEUS_RETENTION` | `admin`, `15d` | Surveillance : nom du compte administrateur de Grafana (au premier démarrage seulement) ; durée de l'historique de Prometheus (`15d`, `30d`…) |
+| `GRAFANA_DOMAIN` | vide | Obligatoire avec `docker-compose.monitoring-https.yml` : sous-domaine de Grafana, servi par Caddy en HTTPS (DuckDNS : `grafana.overfolio-toi.duckdns.org`) |
+| `ALERT_EMAIL_TO`, `ALERT_SMTP_HOST`, `ALERT_SMTP_FROM`, `ALERT_SMTP_USER`, `ALERT_SMTP_PASSWORD` | vide | Alertes de la surveillance par mail : destinataire, serveur `hôte:port` (`smtp.gmail.com:587`), expéditeur, identifiant et mot de passe d'application. **Secret** (le mot de passe) |
+| `ALERT_TELEGRAM_BOT_TOKEN`, `ALERT_TELEGRAM_CHAT_ID` | vide | Alertes de la surveillance sur Telegram : jeton du bot (**secret**) et numéro de la conversation |
+| `GRAFANA_GOOGLE_ENABLED`, `GRAFANA_GOOGLE_CLIENT_ID`, `GRAFANA_GOOGLE_CLIENT_SECRET`, `GRAFANA_GOOGLE_ROLE_PATH` | vide | Option : connexion à Grafana avec Google, réservée aux adresses de la règle (voir « Surveillance ») |
 | `GRAFANA_URL` | vide | Adresse de Grafana (`https://…`), montrée par la page Admin (bouton « Ouvrir Grafana »). Vide ou autre schéma que `http(s)` : rien n'est montré. Demande de recréer le backend |
 | `PROMETHEUS_URL` | vide | Adresse de Prometheus, montrée par la page Admin seulement si `GRAFANA_URL` est réglée (par exemple `http://localhost:9090` au bout d'un tunnel SSH) |
 | `TRUSTED_PROXIES` | `1` | Nombre de proxys devant Django (nginx). L'adresse du client utilisée par les limites est celle ajoutée par le dernier proxy dans `X-Forwarded-For`, jamais une valeur envoyée par le client |
@@ -716,6 +735,7 @@ Rappels à vérifier avec un professionnel (comptable, juriste) avant le premier
 - **Mise à jour du code** : `git pull`, puis `docker compose up -d --build` (le backend tourne sur le code de son image).
 - **Synchronisation automatique** : cron avec `sync_sheets --all` (voir « Synchronisation automatique »).
 - **Sauvegardes** : copie régulière de `backups/` hors de la machine (voir « Sauvegardes »).
+- **Surveillance** (facultatif) : Prometheus, Grafana et alertes par mail ou Telegram (voir « Surveillance »).
 - **Failles connues** : `pip-audit` et `npm audit` de temps en temps (voir « Sécurité »).
 - **Ajouter ou retirer quelqu'un** : `docker compose exec backend python manage.py access grant | revoke | block <adresse>` (voir « Comptes et droits »). Sans redémarrer ; un accès retiré ou un blocage prend effet à la requête suivante, même avec une session ouverte.
 - **Abonnements** : `access list` montre qui est abonné et jusqu'à quand. Un webhook en échec (Workbench → Webhooks → livraisons) est renvoyé par Stripe pendant 3 jours ; après un changement de clés ou de domaine, relancer `billing_check`.
@@ -731,6 +751,7 @@ Internet ──► box (ports 80, 443) ──► caddy (HTTPS, certificat) ─�
 - **Certificat** : Caddy le demande seul à Let's Encrypt pour `DOMAIN`, au premier démarrage, puis le renouvelle avant expiration. Il faut que le domaine pointe vers ton adresse IP publique, et que les ports **80 et 443** de la box arrivent sur la machine. Certificat et clés restent dans le volume `caddy_data`.
 - **http → https** : Caddy redirige, et pose HSTS (un an) : le navigateur n'essaie plus http.
 - **nginx** n'a plus de port ouvert : seul Caddy le joint. Il reprend l'adresse du client que Caddy lui transmet (`nginx/behind-caddy.conf`), pour les limites de requêtes et le journal ; Caddy ignore un `X-Forwarded-For` envoyé par le client. `X-Forwarded-Proto: https` arrive jusqu'à Django.
+- **Sites en plus** : le `Caddyfile` importe `/etc/caddy/sites/*.caddy`, vide sauf avec la surveillance (`caddy/monitoring.caddy` : Grafana et métriques de Caddy). Sans fichier, Caddy l'écrit une fois dans son journal, sans conséquence.
 - **Backend** : avec ce fichier, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `CORS_ALLOWED_ORIGINS` et `GOOGLE_OAUTH_REDIRECT_URI` sont tirés de `DOMAIN`, et `COOKIE_SECURE=True` : rien d'autre à recopier dans le `.env`.
 
 `.env` du serveur :
@@ -764,6 +785,8 @@ Puis `docker compose up -d --build`, et `docker compose logs caddy` pour suivre 
 | `backend` | API Django servie par gunicorn | aucun (8000 interne) |
 | `db` | PostgreSQL 15 | aucun (5432 interne) |
 | `backup` | Sauvegarde quotidienne de la base dans `./backups` (voir « Sauvegardes ») | aucun |
+
+Avec `docker-compose.monitoring.yml`, d'autres services s'ajoutent, sans aucun port publié : voir « Surveillance ».
 
 ### Ordre de démarrage
 
@@ -848,6 +871,7 @@ flowchart TB
 | Bord en pointillé | Seulement avec `docker-compose.https.yml` (et `COMPOSE_PROFILES=duckdns` pour duckdns) ; sans lui, le navigateur parle directement à nginx en HTTP |
 | Flèche pleine | Requête réseau (HTTP, HTTPS, SQL), de celui qui demande vers celui qui répond |
 | Flèche en pointillé | Fichiers échangés par un volume, ou mise à jour DNS |
+| Bord épais | Seulement avec `docker-compose.monitoring.yml` (schéma de la section « Surveillance ») |
 
 ### Flux de messages
 
@@ -1746,6 +1770,9 @@ docker compose exec backend python manage.py test
 # Frontend (Vitest, sous Node, sans navigateur)
 cd frontend && npm test          # une fois
 cd frontend && npm run test:watch # relance à chaque modification
+
+# Alertes de la surveillance (promtool, dans l'image de Prometheus)
+docker run --rm -v "$PWD/monitoring/prometheus:/p" --entrypoint promtool prom/prometheus:v3.5.0 test rules /p/alerts.test.yml
 ```
 
 `npm run build` lance aussi les tests du frontend, après le contrôle des types et le build Vite : un test en échec arrête le build, y compris celui de l'image Docker.
@@ -1812,6 +1839,206 @@ docker compose start backend
 ```
 
 Sur une machine neuve : `./init.sh` (base vide, migrations), puis ces trois commandes.
+
+**Surveillance** : avec `docker-compose.monitoring.yml`, `backup.sh` écrit après chaque passage l'heure et la taille de la sauvegarde la plus récente dans `backup.prom` (volume `node_textfile`, lu par node_exporter). Une alerte part si aucune sauvegarde n'a réussi depuis 26 heures (voir « Surveillance »).
+
+## Surveillance
+
+`docker-compose.monitoring.yml` ajoute la surveillance du serveur : **Prometheus** lit toutes les 15 secondes les chiffres de chaque service, **Grafana** les montre, **Alertmanager** envoie les alertes par mail ou Telegram. Le fichier est facultatif : sans lui, rien ne change. Aucun port n'est publié sur l'hôte.
+
+### Mise en route
+
+`.env` du serveur (voir aussi `.env.example`) :
+
+```env
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.monitoring.yml
+GRAFANA_ADMIN_PASSWORD=...        # long et unique : compte admin de Grafana
+POSTGRES_MONITOR_PASSWORD=...     # long et unique : utilisateur PostgreSQL de postgres_exporter, lecture seule
+# Notifications (l'un, l'autre ou les deux ; vides : alertes visibles dans Grafana seulement)
+ALERT_EMAIL_TO=toi@gmail.com
+ALERT_SMTP_HOST=smtp.gmail.com:587
+ALERT_SMTP_USER=toi@gmail.com
+ALERT_SMTP_PASSWORD=...           # mot de passe d'application Google (Compte Google → Sécurité), pas celui du compte
+ALERT_TELEGRAM_BOT_TOKEN=...      # @BotFather → /newbot
+ALERT_TELEGRAM_CHAT_ID=123456789  # écrire au bot, puis https://api.telegram.org/bot<jeton>/getUpdates → chat.id
+```
+
+En ligne, avec HTTPS : ajouter `docker-compose.https.yml` **puis** `docker-compose.monitoring-https.yml`, et le sous-domaine de Grafana. Avec DuckDNS, tout nom sous ton sous-domaine pointe déjà vers ta box : rien à créer.
+
+```env
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.https.yml:docker-compose.monitoring.yml:docker-compose.monitoring-https.yml
+DOMAIN=overfolio-toi.duckdns.org
+GRAFANA_DOMAIN=grafana.overfolio-toi.duckdns.org
+```
+
+```bash
+docker compose up -d --build     # backend reconstruit (django-prometheus) ; la base redémarre une fois (pg_stat_statements)
+docker compose ps                # db-monitoring et grafana-dashboards en Exited (0) : normal, ils ont fini
+docker compose logs grafana-dashboards   # tableaux de grafana.com téléchargés, et leurs révisions
+```
+
+Puis ouvrir Grafana (voir « Accès ») : le tableau **Vue d'ensemble** s'ouvre directement, rien à cliquer.
+
+### Services
+
+| Service | Rôle | Image | Mémoire (ordre de grandeur) |
+|---|---|---|---|
+| `prometheus` | Lit les métriques de chaque cible, garde l'historique (`PROMETHEUS_RETENTION`, 15 jours ; volume `prometheus_data`), évalue les alertes | `prom/prometheus:v3.5.0` | 150 à 300 Mo |
+| `grafana` | Tableaux de bord ; source de données et tableaux créés au démarrage (`monitoring/grafana/provisioning`), inscription fermée, pas de compte anonyme (volume `grafana_data`) | `grafana/grafana:12.1.1` | 100 à 200 Mo |
+| `alertmanager` | Envoie les alertes (mail, Telegram), les regroupe, permet de les mettre en sourdine (volume `alertmanager_data`) | `prom/alertmanager:v0.28.1` | 20 à 40 Mo |
+| `node-exporter` | Hôte : processeur, mémoire, disques ; fichier de la dernière sauvegarde (collecteur textfile, volume `node_textfile`) | `prom/node-exporter:v1.9.1` | 15 à 30 Mo |
+| `cadvisor` | Chaque conteneur : processeur, mémoire, réseau, démarrages | `gcr.io/cadvisor/cadvisor:v0.52.1` | 50 à 120 Mo |
+| `postgres-exporter` | PostgreSQL : connexions, taille de la base, requêtes lentes (`pg_stat_statements`), avec l'utilisateur `overfolio_monitor` en lecture seule | `quay.io/prometheuscommunity/postgres-exporter:v0.17.1` | 15 à 30 Mo |
+| `nginx-exporter` | nginx : connexions et requêtes, lues sur `stub_status` (port 8080, réseau Docker seulement : `nginx/stub-status.conf`) | `nginx/nginx-prometheus-exporter:1.4.2` | 10 à 20 Mo |
+| `blackbox` | Avec `docker-compose.monitoring-https.yml` : le site et Grafana répondent en HTTPS, date d'expiration des certificats | `prom/blackbox-exporter:v0.27.0` | 15 à 25 Mo |
+| `db-monitoring` | Tâche : crée ou met à jour `overfolio_monitor` (rôle `pg_monitor`, transactions en lecture seule) et l'extension `pg_stat_statements` (`monitoring/postgres/setup.sh`), puis s'arrête | `postgres:15-alpine` | — |
+| `grafana-dashboards` | Tâche : télécharge les tableaux de référence de grafana.com (`monitoring/grafana/fetch-dashboards.sh`), puis s'arrête | `curlimages/curl:8.11.1` | — |
+
+**Coût total** : environ **400 à 750 Mo de mémoire** en plus, et quelques % d'un cœur (surtout Prometheus et cAdvisor). Disque : 1 à 2 Go pour 15 jours d'historique. Côté site : `backend` reçoit `METRICS_ENABLED=True` et un dossier tmpfs de 64 Mo (`/tmp/prometheus`), `nginx` le port interne 8080, `db` charge `pg_stat_statements`, `backup` écrit `backup.prom`.
+
+Les versions sont fixées : pour les monter, changer l'étiquette dans `docker-compose.monitoring.yml` (notes de version de chaque projet), puis `docker compose up -d`.
+
+### Schéma
+
+Même légende que « Schéma d'ensemble » ; **bord épais** : service de la surveillance. La hauteur est encore la distance à toi : tu consultes Grafana, qui interroge Prometheus, qui lit les collecteurs, qui lisent les services du site. Seules les notifications remontent vers Internet.
+
+```mermaid
+flowchart TB
+  subgraph S1["1 · Internet"]
+    you["Toi (navigateur)"]
+    notif["Mail / Telegram"]
+    gcom["grafana.com"]
+  end
+  subgraph S2["2 · Entrée : ports 80 et 443"]
+    caddy["caddy<br/>GRAFANA_DOMAIN"]
+  end
+  subgraph S3["3 · Consultation"]
+    grafana["grafana :3000"]
+    gdash["grafana-dashboards<br/>tableaux de grafana.com"]
+  end
+  subgraph S4["4 · Collecte et alertes"]
+    prometheus["prometheus :9090<br/>historique, alertes"]
+    alertmanager["alertmanager :9093"]
+  end
+  subgraph S5["5 · Collecteurs"]
+    node["node-exporter :9100"]
+    cadvisor["cadvisor :8080"]
+    pgexp["postgres-exporter :9187"]
+    nginxexp["nginx-exporter :9113"]
+    blackbox["blackbox :9115"]
+  end
+  subgraph S6["6 · Services du site"]
+    backend["backend :8000/metrics"]
+    nginx["nginx :8080/stub_status"]
+    db[("db :5432")]
+    backup["backup"]
+    textfile[("node_textfile")]
+    caddym["caddy :2020/metrics"]
+  end
+
+  you -->|HTTPS| caddy -->|HTTP| grafana -->|PromQL| prometheus
+  gdash -.->|télécharge| gcom
+  prometheus -->|alertes| alertmanager -->|SMTP, API| notif
+  prometheus --> node & cadvisor & pgexp & nginxexp & blackbox
+  prometheus --> backend
+  prometheus --> caddym
+  pgexp -->|SQL, lecture seule| db
+  nginxexp --> nginx
+  blackbox -->|HTTPS| caddy
+  backup -.->|écrit backup.prom| textfile -.->|lu par| node
+
+  classDef service fill:#EEEDFE,stroke:#534AB7,color:#26215C
+  classDef surv fill:#EEEDFE,stroke:#534AB7,color:#26215C,stroke-width:3px
+  classDef job fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+  classDef jobsurv fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A,stroke-width:3px
+  classDef donnees fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+  classDef externe fill:#FFFFFF,stroke:#888780,color:#2C2C2A
+  classDef https stroke-dasharray:5 4
+  class backend,nginx,caddy,caddym service
+  class grafana,prometheus,alertmanager,node,cadvisor,pgexp,nginxexp,blackbox surv
+  class backup job
+  class gdash jobsurv
+  class db,textfile donnees
+  class you,notif,gcom externe
+  class caddy,caddym,blackbox https
+```
+
+Sans `docker-compose.monitoring-https.yml` (pas de Caddy) : ni `caddy`, ni `blackbox`, ni les métriques de Caddy ; Grafana se consulte par un tunnel SSH.
+
+### Accès
+
+- **Grafana** (HTTPS) : `https://GRAFANA_DOMAIN`, compte `admin` (ou `GRAFANA_ADMIN_USER`) et `GRAFANA_ADMIN_PASSWORD`. Ce mot de passe n'est lu qu'au **premier** démarrage ; pour le changer ensuite : `docker compose exec grafana grafana cli admin reset-admin-password '<nouveau>'`. Caddy pose HSTS, cookies `Secure`. Le `/metrics` de Grafana est fermé (`GF_METRICS_ENABLED=false`) : rien d'autre n'est visible sans connexion.
+- **Prometheus et Alertmanager** ne sont **jamais exposés**. On les consulte depuis son PC par un **tunnel SSH** vers l'adresse du conteneur dans le réseau Docker (elle peut changer à chaque recréation : relancer la commande) :
+
+```bash
+# Prometheus sur http://localhost:9090 (Alertmanager : remplacer par alertmanager et 9093 ; Grafana sans HTTPS : grafana et 3000)
+IP=$(ssh moi@serveur "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' prometheus")
+ssh -N -L 9090:$IP:9090 moi@serveur
+```
+
+- **Mettre une alerte en sourdine** (maintenance) : Alertmanager → Silences → New silence, par le tunnel.
+- **Option : connexion à Grafana avec Google**, en plus du compte admin. Dans Google Cloud, le client OAuth du site (ou un autre) reçoit l'adresse de retour `https://GRAFANA_DOMAIN/login/google`. Puis dans le `.env` :
+
+```env
+GRAFANA_GOOGLE_ENABLED=true
+GRAFANA_GOOGLE_CLIENT_ID=...apps.googleusercontent.com
+GRAFANA_GOOGLE_CLIENT_SECRET=...
+# Adresses acceptées : celles de OWNER_EMAILS, recopiées ici (toute autre adresse est refusée)
+GRAFANA_GOOGLE_ROLE_PATH=contains(['toi@gmail.com'], email) && 'Admin'
+```
+
+  `GF_AUTH_GOOGLE_ROLE_ATTRIBUTE_STRICT=true` (posé par le fichier) refuse toute adresse que la règle n'accepte pas ; sans règle, toute connexion avec Google est refusée.
+
+### Ce que mesure le backend
+
+- **django-prometheus** (`backend/core/metrics.py`, `settings.py`) : requêtes, temps de réponse, statuts et requêtes à la base, **par nom de vue** (`wealth.views.table_detail` pour `/api/data/<onglet>/`) : jamais l'adresse, donc ni nom d'onglet, ni paramètre, ni identifiant. Seuils des temps de réponse : de 10 ms à 30 s, 2 s compris (`PROMETHEUS_LATENCY_BUCKETS`).
+- **Workers gunicorn** : `overfolio_gunicorn_workers` (démarrés) et `overfolio_gunicorn_busy_workers` (en train de traiter une requête ; la lecture de Prometheus ne compte pas).
+- **Trois workers, un seul total** : avec `PROMETHEUS_MULTIPROC_DIR` (tmpfs), chaque worker écrit ses compteurs dans ce dossier et `/metrics` additionne ceux de tous. `backend/gunicorn.conf.py` vide le dossier au démarrage (les chiffres de `migrate` ne comptent pas) et retire des jauges un worker arrêté. Sans ce mode, chaque lecture ne verrait qu'un worker au hasard.
+- **`/metrics` fermé** : 404 sans `METRICS_ENABLED=True`, et 404 pour toute requête passée par nginx (en-têtes `X-Forwarded-For` ou `X-Real-IP`). nginx ne transmet que `/api/`, `/admin/` et `/static/`, et répond lui-même 404 sur `/metrics` (`nginx/default.conf`, vérifié par `core/tests_metrics.py`). Prometheus le lit sur `backend:8000` : avec `METRICS_ENABLED`, Django accepte aussi le nom d'hôte `backend`.
+
+### Alertes
+
+Dans `monitoring/prometheus/alerts.yml`, chacune avec un résumé en français (texte de la notification, `monitoring/alertmanager/templates/overfolio.tmpl`) ; une notification aussi quand l'alerte est résolue, rappel toutes les 4 heures tant qu'elle dure. Testées par `monitoring/prometheus/alerts.test.yml` (voir « Tests »).
+
+| Alerte | Quand | Gravité |
+|---|---|---|
+| `ProcesseurSature` | processeur de l'hôte > 85 % pendant 10 min | attention |
+| `MemoireBasse` | mémoire disponible < 10 % pendant 5 min | critique |
+| `DisquePresquePlein` | un disque > 85 % pendant 15 min | attention |
+| `ConteneurArrete` | `backend`, `db` ou `nginx` absent de cAdvisor pendant 2 min (pas si cAdvisor lui-même est arrêté) | critique |
+| `ConteneurRedemarreEnBoucle` | `backend`, `db` ou `nginx` démarré 3 fois ou plus en 15 min | critique |
+| `DonneesLentes` | p95 de `/api/data/<onglet>/` > 2 s pendant 5 min | attention |
+| `Erreurs5xx` | plus de 1 % de réponses 5xx pendant 5 min (avec au moins 3 requêtes par minute) | critique |
+| `Reponses429EnHausse` | plus de 0,1 réponse 429 par seconde, et deux fois plus que l'heure précédente, pendant 10 min (limites de Django) | attention |
+| `WorkersSatures` | tous les workers gunicorn occupés pendant 5 min | critique |
+| `ConnexionsPostgresNombreuses` | plus de 80 % de `max_connections` pendant 5 min | attention |
+| `SauvegardeTropAncienne` | aucune sauvegarde réussie depuis 26 h | critique |
+| `SauvegardeAbsente` | aucune sauvegarde dans `./backups` depuis 2 h de surveillance | critique |
+| `SauvegardeEchouee` | la sauvegarde échoue depuis 3 h | attention |
+| `CertificatExpireBientot` | certificat HTTPS du site ou de Grafana qui expire dans moins de 14 jours (avec HTTPS) | attention |
+| `SiteInjoignable` | le site ou Grafana ne répond pas en HTTPS pendant 5 min (avec HTTPS) | critique |
+| `CibleInjoignable` | Prometheus ne lit plus une cible (collecteur, backend…) pendant 5 min | attention |
+
+### Tableaux de bord
+
+- **Vue d'ensemble** (`monitoring/grafana/dashboards/vue-d-ensemble.json`, dossier Overfolio, page d'accueil de Grafana) : processeur, mémoire, disque, requêtes par seconde, workers occupés, âge de la dernière sauvegarde ; temps de réponse p50 et p95 par vue Django ; requêtes par vue, erreurs 5xx et réponses 429 ; workers ; requêtes à la base ; processeur, mémoire et réseau par conteneur ; état des conteneurs (en marche, démarrages sur 1 h, mémoire) ; alertes en cours ; connexions et taille de PostgreSQL ; requêtes et connexions de nginx.
+- **Référence** (dossier « Référence (grafana.com) ») : téléchargés au démarrage par `grafana-dashboards` dans le volume `grafana_reference`, la source de données remplacée par celle de Grafana. Sans accès à grafana.com, Grafana démarre sans eux (avertissement dans le journal de `grafana-dashboards`) ; ils arrivent au démarrage suivant. Une révision qui n'existe plus est remplacée par la dernière publiée ; la révision téléchargée est notée dans `versions.txt` du volume et dans le journal.
+
+| Tableau | grafana.com | Révision fixée |
+|---|---|---|
+| Node Exporter Full | 1860 | 37 |
+| cAdvisor exporter | 14282 | 1 |
+| PostgreSQL Database | 9628 | 7 |
+| NGINX exporter (officiel) | 12708 | 1 |
+
+Les tableaux sont en lecture seule dans Grafana (`allowUiUpdates: false`) : on les change dans le dépôt (ou dans `fetch-dashboards.sh` pour une autre révision), puis `docker compose up -d grafana-dashboards && docker compose restart grafana`. Une copie modifiée dans Grafana (« Save as ») reste dans `grafana_data`.
+
+### Limites
+
+- **Réseau de l'hôte** : node_exporter tourne dans le réseau Docker (sinon il faudrait publier son port) ; le trafic mesuré est celui de chaque conteneur (cAdvisor), pas celui de toute la machine.
+- **Réponses 429 de nginx** (limites par adresse IP de `nginx/default.conf`) : `stub_status` ne donne pas les statuts ; elles restent dans le journal de nginx. Les 429 comptés sont ceux de Django.
+- **Saturation** : quand tous les workers sont occupés, la lecture de Prometheus attend elle aussi et peut échouer : `WorkersSatures` et `CibleInjoignable` (job `django`) arrivent alors ensemble.
+- **Métriques de Caddy** : processus, certificats et proxy vers nginx. Celles de chaque requête demandent l'option globale `metrics` de Caddy 2.10 ou plus, non activée ici.
 
 ## Commandes utiles
 
@@ -1909,6 +2136,7 @@ cd frontend && npm audit && npm outdated
 - Le PDF du bouton PDF est fabriqué dans le navigateur et contient tout ton patrimoine : rien n'est envoyé au serveur, mais le fichier téléchargé est à garder comme une donnée sensible.
 - **Limites de requêtes** : nginx limite chaque adresse IP (API : 20 requêtes par seconde, rafale de 100 ; connexion avec Google et `/admin/` : 10 par minute), puis Django chaque compte et chaque adresse (`THROTTLE_*`, voir « Variables d'environnement »), avec en plus 30 synchronisations par heure et par compte. Au-delà : 429, message traduit (`throttled`). Les compteurs de Django sont dans le cache partagé, la table `django_cache` (créée au démarrage par `createcachetable`), commun aux trois processus de gunicorn : le verrou de 10 secondes de Tout actualiser l'est donc aussi.
 - **Journaux** : nginx écrit l'adresse sans ses paramètres (`log_format sans_parametres`), pour qu'un code OAuth (`/api/auth/google/callback/?code=…`) n'y figure jamais, ni Referer ni cookie ; `server_tokens off` cache sa version. Côté serveur, aucun jeton, secret ni code n'est écrit dans les logs (voir aussi « google_errors » ci-dessus).
+- **Surveillance** (`docker-compose.monitoring.yml`) : aucun port publié. Prometheus et Alertmanager ne se consultent que par un tunnel SSH ; Grafana seulement derrière Caddy, en HTTPS, avec connexion (inscription fermée, pas de compte anonyme). `/metrics` du backend : 404 par nginx et pour toute requête passée par lui. Les métriques ne contiennent ni adresse complète, ni montant, ni donnée de la feuille. postgres_exporter se connecte avec `overfolio_monitor` (rôle `pg_monitor`, lecture seule), sans le texte des requêtes. `GRAFANA_ADMIN_PASSWORD`, `POSTGRES_MONITOR_PASSWORD`, `ALERT_SMTP_PASSWORD` et `ALERT_TELEGRAM_BOT_TOKEN` sont des secrets (`.env` seulement) ; la configuration d'Alertmanager qui les contient est écrite dans son conteneur, jamais affichée.
 
 ### Chiffrement des secrets
 

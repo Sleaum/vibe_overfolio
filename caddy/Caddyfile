@@ -14,3 +14,7 @@
 
 	reverse_proxy nginx:80
 }
+
+# Sites en plus : Grafana et métriques de Caddy, avec docker-compose.monitoring-https.yml (caddy/monitoring.caddy).
+# Sans lui, aucun fichier ne correspond : Caddy l'écrit une fois dans son journal (avertissement), sans conséquence.
+import /etc/caddy/sites/*.caddy
