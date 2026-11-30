@@ -1,0 +1,142 @@
+# Tests des alertes : promtool test rules monitoring/prometheus/alerts.test.yml
+# (ou : docker run --rm -v "$PWD/monitoring/prometheus:/p" --entrypoint promtool prom/prometheus:v3.5.0 test rules /p/alerts.test.yml)
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # Sauvegarde vieille de 27 h : alerte ; d'1 h : rien
+  - interval: 1m
+    input_series:
+      - series: 'overfolio_backup_last_success_timestamp_seconds{job="node"}'
+        values: "-97200x20" # 27 h avant le début du test (temps 0)
+      - series: 'up{job="node"}'
+        values: "1x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: SauvegardeTropAncienne
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: node
+            exp_annotations:
+              summary: "Aucune sauvegarde réussie depuis 1d 3h 15m 0s (seuil : 26 h)."
+              description: "Voir le journal : docker compose logs --tail=50 backup"
+
+  - interval: 1m
+    input_series:
+      - series: 'overfolio_backup_last_success_timestamp_seconds{job="node"}'
+        values: "-3600x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: SauvegardeTropAncienne
+        exp_alerts: []
+
+  # 3 workers sur 3 occupés pendant 6 minutes : alerte ; 2 sur 3 : rien
+  - interval: 1m
+    input_series:
+      - series: 'overfolio_gunicorn_workers{job="django"}'
+        values: "3x10"
+      - series: 'overfolio_gunicorn_busy_workers{job="django"}'
+        values: "3x10"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: WorkersSatures
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: "Tous les workers gunicorn sont occupés depuis 5 minutes : les requêtes attendent."
+              description: "Si Prometheus ne lit plus le backend (alerte CibleInjoignable, job django), c'est souvent la même cause."
+
+  - interval: 1m
+    input_series:
+      - series: 'overfolio_gunicorn_workers{job="django"}'
+        values: "3x10"
+      - series: 'overfolio_gunicorn_busy_workers{job="django"}'
+        values: "2x10"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: WorkersSatures
+        exp_alerts: []
+
+  # 5 % de 5xx sur 2 requêtes par seconde : alerte
+  - interval: 1m
+    input_series:
+      - series: 'django_http_responses_total_by_status_view_method_total{status="200",view="wealth.views.table_detail",method="GET"}'
+        values: "0+114x20"
+      - series: 'django_http_responses_total_by_status_view_method_total{status="500",view="wealth.views.table_detail",method="GET"}'
+        values: "0+6x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: Erreurs5xx
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: "5% des réponses de l'API sont des erreurs 5xx (seuil : 1 %)."
+              description: "Voir le journal du backend : docker compose logs --tail=200 backend"
+
+  # Conteneur db disparu de cAdvisor : alerte pour lui seul ; cAdvisor arrêté : pas de fausse alerte
+  - interval: 1m
+    input_series:
+      - series: 'container_last_seen{name="backend"}'
+        values: "1x10"
+      - series: 'container_last_seen{name="nginx"}'
+        values: "1x10"
+      - series: 'up{job="cadvisor"}'
+        values: "1x10"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ConteneurArrete
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              name: db
+            exp_annotations:
+              summary: "Le conteneur db est arrêté."
+
+  - interval: 1m
+    input_series:
+      - series: 'up{job="cadvisor"}'
+        values: "0x10"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ConteneurArrete
+        exp_alerts: []
+
+  # Temps de réponse de /api/data/<onglet>/ : toutes les réponses entre 2 et 3 s pendant 10 minutes
+  - interval: 1m
+    input_series:
+      - series: 'django_http_requests_latency_seconds_by_view_method_bucket{view="wealth.views.table_detail",method="GET",le="2.0"}'
+        values: "0x15"
+      - series: 'django_http_requests_latency_seconds_by_view_method_bucket{view="wealth.views.table_detail",method="GET",le="3.0"}'
+        values: "0+60x15"
+      - series: 'django_http_requests_latency_seconds_by_view_method_bucket{view="wealth.views.table_detail",method="GET",le="+Inf"}'
+        values: "0+60x15"
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: DonneesLentes
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "/api/data/<onglet>/ : 95 % des réponses en moins de 3.0 s, au-delà de 2 s depuis 5 minutes."
+
+  # Certificat qui expire dans 10 jours
+  - interval: 1m
+    input_series:
+      - series: 'probe_ssl_earliest_cert_expiry{instance="https://overfolio.example.org",job="https"}'
+        values: "864000x70"
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: CertificatExpireBientot
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: https://overfolio.example.org
+              job: https
+            exp_annotations:
+              summary: "Le certificat HTTPS de https://overfolio.example.org expire dans 9d 22h 55m 0s."
+              description: "Caddy le renouvelle seul 30 jours avant : voir son journal (docker compose logs caddy) et le port 80."

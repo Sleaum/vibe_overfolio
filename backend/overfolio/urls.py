@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import path, include
 
+from core.metrics import metrics_view
 from googlesheet.data_views import sheet_config, sheet_tabs
 
 urlpatterns = [
@@ -14,6 +15,8 @@ urlpatterns = [
     path('api/auth/', include('accounts.urls')),
     path('api/billing/', include('billing.urls')),  # abonnement Stripe : checkout, portal, webhook
     path('api/owner/', include('ownerpanel.urls')),  # page Admin du propriétaire : lecture seule
+    # Prometheus seulement, dans le réseau Docker (METRICS_ENABLED) : nginx ne transmet jamais /metrics
+    path('metrics', metrics_view),
 ]
 
 # Admin Django seulement avec ADMIN_ENABLED=True (.env) : sinon /admin/ répond 404

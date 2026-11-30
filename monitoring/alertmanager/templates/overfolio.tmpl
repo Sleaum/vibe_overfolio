@@ -1,0 +1,18 @@
+{{/* Texte des notifications (mail et Telegram), en français : le résumé de chaque alerte (alerts.yml). */}}
+
+{{ define "overfolio.title" -}}
+[Overfolio] {{ if eq .Status "firing" }}{{ .Alerts.Firing | len }} alerte(s){{ else }}Résolu{{ end }} : {{ .CommonLabels.alertname }}
+{{- end }}
+
+{{ define "overfolio.text" -}}
+{{ template "overfolio.title" . }}
+{{ range .Alerts.Firing }}
+EN COURS depuis {{ .StartsAt.Format "02/01 15:04" }} (UTC) : {{ .Annotations.summary }}
+{{- if .Annotations.description }}
+  {{ .Annotations.description }}
+{{- end }}
+{{ end }}
+{{- range .Alerts.Resolved }}
+RÉSOLU à {{ .EndsAt.Format "02/01 15:04" }} (UTC) : {{ .Annotations.summary }}
+{{ end }}
+{{- end }}

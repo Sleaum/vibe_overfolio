@@ -1,0 +1,167 @@
+# Alertes évaluées par Prometheus, envoyées par Alertmanager (mail ou Telegram). Résumé en français dans
+# annotations.summary : c'est le texte des notifications. Tests : monitoring/prometheus/alerts.test.yml
+# (promtool test rules). Seuils à adapter ici ; voir README, « Surveillance ».
+
+groups:
+  - name: hote
+    rules:
+      - alert: ProcesseurSature
+        expr: 100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Processeur du serveur occupé à {{ $value | printf \"%.0f\" }} % depuis 10 minutes (seuil : 85 %)."
+
+      - alert: MemoireBasse
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Mémoire disponible sur le serveur : {{ $value | humanizePercentage }} (seuil : 10 %)."
+
+      - alert: DisquePresquePlein
+        expr: >
+          1 - node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs|nsfs|fuse.*"}
+            / node_filesystem_size_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs|nsfs|fuse.*"} > 0.85
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disque {{ $labels.mountpoint }} rempli à {{ $value | humanizePercentage }} (seuil : 85 %)."
+          description: "Les sauvegardes (./backups) et l'historique de Prometheus y grossissent chaque jour."
+
+  - name: conteneurs
+    rules:
+      - alert: ConteneurArrete
+        expr: >
+          (absent(container_last_seen{name="backend"})
+            or absent(container_last_seen{name="db"})
+            or absent(container_last_seen{name="nginx"}))
+          unless on() (up{job="cadvisor"} == 0)
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Le conteneur {{ $labels.name }} est arrêté."
+
+      - alert: ConteneurRedemarreEnBoucle
+        expr: changes(container_start_time_seconds{name=~"backend|db|nginx"}[15m]) >= 3
+        labels:
+          severity: critical
+        annotations:
+          summary: "Le conteneur {{ $labels.name }} a redémarré {{ $value }} fois en 15 minutes."
+          description: "Voir son journal : docker compose logs --tail=100 {{ $labels.name }}"
+
+  - name: django
+    rules:
+      - alert: DonneesLentes
+        expr: >
+          histogram_quantile(0.95,
+            sum by (le) (rate(django_http_requests_latency_seconds_by_view_method_bucket{view="wealth.views.table_detail"}[5m]))
+          ) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "/api/data/<onglet>/ : 95 % des réponses en moins de {{ $value | printf \"%.1f\" }} s, au-delà de 2 s depuis 5 minutes."
+
+      - alert: Erreurs5xx
+        expr: >
+          sum(rate(django_http_responses_total_by_status_view_method_total{status=~"5.."}[5m]))
+            / sum(rate(django_http_responses_total_by_status_view_method_total[5m])) > 0.01
+          and sum(rate(django_http_responses_total_by_status_view_method_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value | humanizePercentage }} des réponses de l'API sont des erreurs 5xx (seuil : 1 %)."
+          description: "Voir le journal du backend : docker compose logs --tail=200 backend"
+
+      - alert: Reponses429EnHausse
+        expr: >
+          sum(rate(django_http_responses_total_by_status_view_method_total{status="429"}[10m])) > 0.1
+          and sum(rate(django_http_responses_total_by_status_view_method_total{status="429"}[10m]))
+            > 2 * (sum(rate(django_http_responses_total_by_status_view_method_total{status="429"}[1h] offset 1h)) or vector(0))
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Réponses 429 (trop de requêtes) en hausse : {{ $value | printf \"%.2f\" }} par seconde."
+          description: "Limites de Django seulement ; celles de nginx n'apparaissent que dans son journal."
+
+      - alert: WorkersSatures
+        expr: sum(overfolio_gunicorn_busy_workers) >= sum(overfolio_gunicorn_workers) and sum(overfolio_gunicorn_workers) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Tous les workers gunicorn sont occupés depuis 5 minutes : les requêtes attendent."
+          description: "Si Prometheus ne lit plus le backend (alerte CibleInjoignable, job django), c'est souvent la même cause."
+
+  - name: postgres
+    rules:
+      - alert: ConnexionsPostgresNombreuses
+        expr: sum(pg_stat_activity_count) / max(pg_settings_max_connections) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL : {{ $value | humanizePercentage }} des connexions possibles sont utilisées (seuil : 80 %)."
+
+  - name: sauvegarde
+    rules:
+      - alert: SauvegardeTropAncienne
+        expr: time() - overfolio_backup_last_success_timestamp_seconds > 26 * 3600
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Aucune sauvegarde réussie depuis {{ $value | humanizeDuration }} (seuil : 26 h)."
+          description: "Voir le journal : docker compose logs --tail=50 backup"
+
+      - alert: SauvegardeAbsente
+        expr: absent(overfolio_backup_last_success_timestamp_seconds) unless on() (up{job="node"} == 0)
+        for: 2h
+        labels:
+          severity: critical
+        annotations:
+          summary: "Aucune sauvegarde de la base trouvée dans ./backups."
+
+      - alert: SauvegardeEchouee
+        expr: overfolio_backup_last_attempt_ok == 0
+        for: 3h
+        labels:
+          severity: warning
+        annotations:
+          summary: "La sauvegarde de la base échoue depuis 3 heures (nouvel essai chaque heure)."
+
+  - name: https
+    rules:
+      - alert: CertificatExpireBientot
+        expr: probe_ssl_earliest_cert_expiry - time() < 14 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Le certificat HTTPS de {{ $labels.instance }} expire dans {{ $value | humanizeDuration }}."
+          description: "Caddy le renouvelle seul 30 jours avant : voir son journal (docker compose logs caddy) et le port 80."
+
+      - alert: SiteInjoignable
+        expr: probe_success == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} ne répond pas en HTTPS depuis 5 minutes."
+
+  - name: surveillance
+    rules:
+      - alert: CibleInjoignable
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus ne lit plus {{ $labels.job }} ({{ $labels.instance }}) depuis 5 minutes."

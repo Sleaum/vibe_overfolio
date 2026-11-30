@@ -42,6 +42,18 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 # réseau, ajouter l'adresse IP locale du PC, par exemple : ALLOWED_HOSTS=localhost,127.0.0.1,192.168.1.20
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 
+# Surveillance (docker-compose.monitoring.yml, voir README « Surveillance ») : METRICS_ENABLED=True ouvre /metrics à
+# Prometheus, qui le lit sur backend:8000 dans le réseau Docker (nom d'hôte « backend » accepté seulement dans ce cas).
+# Les chiffres sont comptés dans tous les cas (django-prometheus, core/metrics.py) ; sans cette variable, /metrics
+# répond 404.
+METRICS_ENABLED = os.getenv('METRICS_ENABLED', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
+if METRICS_ENABLED and 'backend' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('backend')
+# Requêtes classées par nom de vue, jamais par adresse ; seuils des temps de réponse (secondes), 2 s compris pour
+# l'alerte sur /api/data/<onglet>/ (monitoring/prometheus/alerts.yml)
+PROMETHEUS_LATENCY_BUCKETS = (0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 30.0, float('inf'))
+PROMETHEUS_EXPORT_MIGRATIONS = False
+
 
 # Application definition
 
@@ -53,6 +65,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'django_prometheus',  # métriques de l'API et de la base (core/metrics.py)
     'core',
     'googlesheet',
     'wealth',
@@ -65,6 +78,9 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # Premier et dernier : temps de toute la requête et réponses par vue (django-prometheus, core/metrics.py)
+    'django_prometheus.middleware.PrometheusBeforeMiddleware',
+    'core.metrics.BusyWorkerMiddleware',  # workers gunicorn occupés
     # En tête, comme le demande django-cors-headers : les réponses produites plus bas (CommonMiddleware…) ont aussi leurs en-têtes CORS
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
@@ -75,6 +91,7 @@ MIDDLEWARE = [
     'accounts.middleware.LastSeenMiddleware',  # dernière activité du compte, au plus une écriture par minute
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'django_prometheus.middleware.PrometheusAfterMiddleware',
 ]
 
 ROOT_URLCONF = 'overfolio.urls'
@@ -100,7 +117,7 @@ WSGI_APPLICATION = 'overfolio.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
+        'ENGINE': 'django_prometheus.db.backends.postgresql',  # PostgreSQL, avec le compte des requêtes et des erreurs
         'NAME': os.environ.get('POSTGRES_DB', 'overfoliodb'),
         'USER': os.environ.get('POSTGRES_USER', 'overfoliouser'),
         'PASSWORD': os.environ.get('POSTGRES_PASSWORD', 'overfoliopwd'),

@@ -1,0 +1,200 @@
+# Surveillance : Prometheus, Grafana, Alertmanager et leurs collecteurs (voir README, « Surveillance »).
+# À ajouter aux autres fichiers, par exemple dans le .env :
+#
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.monitoring.yml
+#   GRAFANA_ADMIN_PASSWORD=…   POSTGRES_MONITOR_PASSWORD=…   (et les variables ALERT_… pour les notifications)
+#
+# Avec HTTPS, ajouter aussi docker-compose.https.yml puis docker-compose.monitoring-https.yml (Grafana sur son
+# sous-domaine, métriques de Caddy, certificats). Aucun port n'est publié sur l'hôte : Prometheus et Alertmanager se
+# consultent par un tunnel SSH, Grafana par Caddy (ou par un tunnel SSH sans HTTPS).
+# Sans ce fichier, rien ne change.
+
+services:
+  # --- Ce qui change dans les services du site ---
+
+  backend:
+    environment:
+      METRICS_ENABLED: "True" # ouvre /metrics à Prometheus (backend:8000, réseau Docker seulement)
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus # compteurs des 3 workers additionnés (backend/gunicorn.conf.py)
+    tmpfs:
+      - /tmp/prometheus:size=64m
+
+  nginx:
+    volumes:
+      - ./nginx/stub-status.conf:/etc/nginx/conf.d/10-stub-status.conf:ro # compteurs de nginx, port 8080 interne
+
+  db:
+    # pg_stat_statements : requêtes lentes, lues par postgres_exporter (redémarre la base une fois)
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=top"]
+
+  backup:
+    environment:
+      BACKUP_METRICS_FILE: /textfile/backup.prom # heure de la dernière sauvegarde, lue par node_exporter
+    volumes:
+      - node_textfile:/textfile
+
+  # Utilisateur PostgreSQL en lecture seule pour postgres_exporter, et extension pg_stat_statements.
+  # Relancé à chaque démarrage, sans effet s'il n'y a rien à changer ; s'arrête ensuite (Exited (0) : normal).
+  db-monitoring:
+    image: postgres:15-alpine # même version que db
+    container_name: db-monitoring
+    restart: "no"
+    env_file: .env
+    environment:
+      POSTGRES_MONITOR_PASSWORD: ${POSTGRES_MONITOR_PASSWORD:?POSTGRES_MONITOR_PASSWORD manque dans le .env (surveillance)}
+    entrypoint: ["sh", "/setup.sh"]
+    volumes:
+      - ./monitoring/postgres/setup.sh:/setup.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # --- Prometheus : lit les métriques de chaque service toutes les 15 s, garde l'historique, évalue les alertes ---
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: prometheus
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/etc/prometheus/entrypoint.sh"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-15d}
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: alertmanager
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/etc/alertmanager/entrypoint.sh"]
+    # Seulement les variables des notifications (jamais tout le .env) ; vides : pas de notification
+    environment:
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
+      ALERT_SMTP_HOST: ${ALERT_SMTP_HOST:-}
+      ALERT_SMTP_FROM: ${ALERT_SMTP_FROM:-}
+      ALERT_SMTP_USER: ${ALERT_SMTP_USER:-}
+      ALERT_SMTP_PASSWORD: ${ALERT_SMTP_PASSWORD:-}
+      ALERT_TELEGRAM_BOT_TOKEN: ${ALERT_TELEGRAM_BOT_TOKEN:-}
+      ALERT_TELEGRAM_CHAT_ID: ${ALERT_TELEGRAM_CHAT_ID:-}
+    volumes:
+      - ./monitoring/alertmanager:/etc/alertmanager:ro
+      - alertmanager_data:/alertmanager # alertes mises en sourdine
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    container_name: grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD manque dans le .env (surveillance)}
+      GF_USERS_ALLOW_SIGN_UP: "false" # pas d'inscription
+      GF_AUTH_ANONYMOUS_ENABLED: "false" # pas de compte anonyme
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true" # aucun téléchargement de module au démarrage
+      GF_METRICS_ENABLED: "false" # /metrics de Grafana fermé (il serait visible depuis Internet derrière Caddy)
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/overfolio/vue-d-ensemble.json
+      # Option : connexion avec Google, limitée aux adresses choisies (voir README, « Surveillance »)
+      GF_AUTH_GOOGLE_ENABLED: ${GRAFANA_GOOGLE_ENABLED:-false}
+      GF_AUTH_GOOGLE_CLIENT_ID: ${GRAFANA_GOOGLE_CLIENT_ID:-}
+      GF_AUTH_GOOGLE_CLIENT_SECRET: ${GRAFANA_GOOGLE_CLIENT_SECRET:-}
+      GF_AUTH_GOOGLE_ALLOW_SIGN_UP: "true" # compte Grafana créé à la première connexion… si la règle ci-dessous l'accepte
+      GF_AUTH_GOOGLE_ROLE_ATTRIBUTE_PATH: ${GRAFANA_GOOGLE_ROLE_PATH:-}
+      GF_AUTH_GOOGLE_ROLE_ATTRIBUTE_STRICT: "true" # adresse hors de la règle : connexion refusée
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards/overfolio:ro
+      - grafana_reference:/var/lib/grafana/dashboards/reference:ro
+    depends_on:
+      prometheus:
+        condition: service_started
+      grafana-dashboards:
+        condition: service_completed_successfully
+
+  # Tableaux de bord de référence de grafana.com (Node Exporter Full, cAdvisor, PostgreSQL, nginx), téléchargés au
+  # premier démarrage dans le volume grafana_reference, aux révisions fixées dans le script. S'arrête ensuite.
+  grafana-dashboards:
+    image: curlimages/curl:8.11.1
+    container_name: grafana-dashboards
+    restart: "no"
+    user: "0:0" # écrit dans le volume
+    entrypoint: ["sh", "/fetch-dashboards.sh", "/out"]
+    volumes:
+      - ./monitoring/grafana/fetch-dashboards.sh:/fetch-dashboards.sh:ro
+      - grafana_reference:/out
+
+  # --- Collecteurs : chacun expose des métriques que Prometheus vient lire ---
+
+  # Hôte : CPU, mémoire, disques (+ fichier de la dernière sauvegarde). Le réseau mesuré est celui du conteneur :
+  # celui de chaque service est dans cAdvisor.
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    container_name: node-exporter
+    restart: unless-stopped
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --collector.textfile.directory=/textfile
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|var/lib/docker/.+|var/lib/containers/.+)($$|/)
+    volumes:
+      - /:/host:ro,rslave
+      - node_textfile:/textfile:ro
+
+  # Conteneurs : CPU, mémoire, réseau, démarrages de chaque service
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    container_name: cadvisor
+    restart: unless-stopped
+    privileged: true
+    devices:
+      - /dev/kmsg
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=30s
+      - --store_container_labels=false
+      - --disable_metrics=advtcp,cpu_topology,cpuset,hugetlb,memory_numa,percpu,process,referenced_memory,resctrl,sched,tcp,udp
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+
+  # PostgreSQL : connexions, taille de la base, requêtes lentes (utilisateur overfolio_monitor, lecture seule)
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1
+    container_name: postgres-exporter
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_URI: db:5432/${POSTGRES_DB:-overfoliodb}?sslmode=disable
+      DATA_SOURCE_USER: overfolio_monitor
+      DATA_SOURCE_PASS: ${POSTGRES_MONITOR_PASSWORD:?POSTGRES_MONITOR_PASSWORD manque dans le .env (surveillance)}
+    command:
+      - --collector.stat_statements
+    depends_on:
+      db-monitoring:
+        condition: service_completed_successfully
+
+  # nginx : connexions et requêtes (stub_status du port 8080, nginx/stub-status.conf)
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.4.2
+    container_name: nginx-exporter
+    restart: unless-stopped
+    command:
+      - --nginx.scrape-uri=http://nginx:8080/stub_status
+    depends_on:
+      - nginx
+
+volumes:
+  prometheus_data:
+  alertmanager_data:
+  grafana_data:
+  grafana_reference:
+  node_textfile:
