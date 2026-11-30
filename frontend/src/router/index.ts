@@ -4,6 +4,7 @@ import { onLocaleChange, t } from '../i18n/index.js'
 // et ECharts n'est téléchargé que lorsqu'on ouvre une page de graphiques).
 import HeroSection from '../views/HeroSection.vue'
 import { UPCOMING_METHODS } from '../lib/simulationMenu.js'
+import { RESOURCE_ASSETS } from '../lib/resources.js'
 import { LEGACY_PAGES, legacyChartSlug } from './legacyPaths.js'
 import { session, sessionReady } from '../lib/auth.js'
 import { PUBLIC_PATHS, SUBSCRIPTION_PATH, guardTarget } from '../lib/access.js'
@@ -18,6 +19,17 @@ const routes: RouteRecordRaw[] = [
     name: 'Subscription',
     component: () => import('../views/SubscriptionPage.vue'),
     meta: { titleKey: 'pages.subscription' },
+  },
+  {
+    // Rubrique Resources : menu des actifs à gauche (ResourcesLayout.vue, lib/resources.js) ; /resources ouvre General
+    path: '/resources',
+    component: () => import('../views/ResourcesLayout.vue'),
+    children: RESOURCE_ASSETS.map((item) => ({
+      path: item.slug,
+      name: `Resources-${item.key}`,
+      component: () => import('../views/ResourcesPage.vue'),
+      meta: { titleKey: `resources.assets.${item.key}.title`, asset: item.key },
+    })),
   },
   // Page Admin : propriétaire du site seulement (garde du routeur, lib/access.js ; le serveur refuse les autres)
   { path: '/owner', name: 'Owner', component: () => import('../views/OwnerPage.vue'), meta: { titleKey: 'pages.owner' } },

@@ -1693,5 +1693,163 @@
     "pageOf": "Page {page} of {pages}",
     "previous": "Previous",
     "next": "Next"
+  },
+  "resources": {
+    "filtersLabel": "Filters",
+    "format": "Format",
+    "allFormats": "All formats",
+    "level": "Level",
+    "allLevels": "All levels",
+    "lang": "Language",
+    "allLangs": "All languages",
+    "reset": "Clear filters",
+    "empty": "No resources match these filters.",
+    "count": "Resources: {count}",
+    "newTab": "opens in a new tab",
+    "disclaimer": "Links for information only, with no affiliate links: neither investment advice nor a recommendation of any provider. Before investing, check the fees, the risks and each provider's authorisation.",
+    "derivativesWarning": "Complex products: with leverage, you can lose more than you put in. Only for those who understand how they work.",
+    "alternativesWarning": "Collectibles: no income, storage and insurance costs, fakes, slow resale, and their own tax rules (see Taxes & envelopes).",
+    "envelopesLink": "See your wealth by account type: Envelopes",
+    "formats": {
+      "book": "Books",
+      "video": "Videos",
+      "platform": "Platforms",
+      "software": "Software and wallets",
+      "guide": "Websites and guides"
+    },
+    "levels": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced"
+    },
+    "langs": {
+      "en": "English",
+      "fr": "French"
+    },
+    "groups": {
+      "collectibles": "Collectibles",
+      "royalties": "Royalties"
+    },
+    "assets": {
+      "general": {
+        "title": "Resources: the basics",
+        "intro": "Investing basics, asset allocation, psychology and tools to track your wealth."
+      },
+      "stocks": {
+        "title": "Resources: stocks",
+        "intro": "Individual stocks: company analysis, dividends, valuation."
+      },
+      "etfs": {
+        "title": "Resources: ETFs and funds",
+        "intro": "ETFs, index funds and passive investing."
+      },
+      "bonds": {
+        "title": "Resources: bonds",
+        "intro": "Government and corporate bonds, bond funds, yields and duration."
+      },
+      "cash": {
+        "title": "Resources: cash and savings",
+        "intro": "Savings accounts, term deposits, money market funds and emergency savings."
+      },
+      "realEstate": {
+        "title": "Resources: real estate",
+        "intro": "Direct property, listed real estate, property funds and crowdfunding."
+      },
+      "bitcoin": {
+        "title": "Resources: Bitcoin",
+        "intro": "How it works, holding your own keys, buying and security."
+      },
+      "crypto": {
+        "title": "Resources: crypto",
+        "intro": "Other cryptocurrencies, platforms and risks."
+      },
+      "commodities": {
+        "title": "Resources: commodities",
+        "intro": "Gold, silver and commodities."
+      },
+      "privateEquity": {
+        "title": "Resources: private equity",
+        "intro": "Unlisted companies, start-ups and private equity funds."
+      },
+      "alternatives": {
+        "title": "Resources: alternative assets",
+        "intro": "Collectibles (cards, wine, watches, cars, art) and royalties."
+      },
+      "derivatives": {
+        "title": "Resources: derivatives",
+        "intro": "Options, futures and leveraged products."
+      },
+      "taxes": {
+        "title": "Resources: taxes and account types",
+        "intro": "Taxes on investments and French account types: PEA, life insurance, PER, brokerage account."
+      }
+    },
+    "items": {
+      "psychologyOfMoney": "Why money decisions depend more on behaviour than on maths.",
+      "littleBookCommonSense": "Vanguard's founder makes the case for low-cost index funds.",
+      "randomWalk": "A classic on market efficiency and index investing.",
+      "intelligentInvestor": "The reference on value investing and the margin of safety.",
+      "yourMoneyOrYourLife": "Linking spending, work and life energy; a root of the FIRE movement.",
+      "benFelix": "A portfolio manager explains passive investing using research.",
+      "plainBagel": "Finance concepts explained simply, with no get-rich promises.",
+      "heureka": "French-language channel explaining markets, ETFs and economics.",
+      "khanFinance": "Free courses: interest, stocks, bonds, inflation.",
+      "portfolioPerformance": "Free, open-source portfolio tracker that runs on your computer.",
+      "ghostfolio": "Open-source wealth tracker you can host yourself.",
+      "googleFinance": "Prices and market data inside a Google Sheet.",
+      "amfEpargnants": "Guides from the French markets authority, with scam alerts.",
+      "oneUpOnWallStreet": "Spotting companies you understand before the professionals do.",
+      "commonStocksUncommonProfits": "Judging the long-term quality of a company.",
+      "littleBookValuation": "Valuation methods, made accessible.",
+      "damodaran": "Free classes, data and spreadsheets from the valuation professor.",
+      "interactiveBrokers": "International broker: stocks, ETFs, bonds, options, many markets.",
+      "tradeRepublic": "European online broker: stocks, ETFs, savings plans.",
+      "boursobank": "French online bank: brokerage account, PEA, life insurance.",
+      "fortuneo": "French online bank: brokerage account, PEA, life insurance.",
+      "bogleheadsGuide": "A simple method: few funds, low costs, discipline.",
+      "unconventionalSuccess": "Yale's endowment manager recommends diversified index funds to individuals.",
+      "justEtf": "Compare European ETFs: fees, index, replication, PEA eligibility.",
+      "bondBook": "Everything an individual needs on bonds: types, risks, prices.",
+      "agenceFranceTresor": "Issuer of French government debt: OATs, auctions, yields.",
+      "servicePublicEpargne": "Official site: regulated savings accounts, caps and rules.",
+      "banqueFranceTaux": "Livret A rate and statistics on savings.",
+      "rentalPropertyInvesting": "Buying and running a rental property: yield, financing, management.",
+      "primaliance": "SCPI property fund comparison and distribution.",
+      "aspimSCPI": "Property fund association: market figures for SCPI and OPCI.",
+      "bitcoinStandard": "Bitcoin through the history of money.",
+      "masteringBitcoin": "How Bitcoin works technically, in detail.",
+      "brokenMoney": "The monetary system, its limits, and where Bitcoin fits.",
+      "internetOfMoney": "A collection of accessible talks on Bitcoin.",
+      "antonopoulos": "Talks and Q&As on Bitcoin and cryptocurrencies.",
+      "kraken": "Cryptocurrency exchange.",
+      "coinbase": "Cryptocurrency exchange.",
+      "sparrow": "Desktop Bitcoin wallet that works with hardware wallets.",
+      "electrum": "Long-standing lightweight Bitcoin wallet for desktop and Android.",
+      "bitcoinOrg": "Introduction to Bitcoin and choosing a wallet.",
+      "learnMeABitcoin": "Bitcoin's inner workings, illustrated.",
+      "masteringEthereum": "How Ethereum and smart contracts work technically.",
+      "cryptopians": "The story of Ethereum's early days and the 2017 bubble.",
+      "rotki": "Open-source crypto portfolio tracker that keeps data on your computer.",
+      "amfCrypto": "Check that a crypto platform is authorised in France, and the blacklists.",
+      "powerOfGold": "The history of gold and its role in the economy.",
+      "hotCommodities": "Understanding commodity cycles.",
+      "bullionVault": "Buying physical gold and silver held in vaults.",
+      "aucoffre": "Buying, selling and storing physical gold in France.",
+      "ventureDeals": "Understanding a funding round and its terms.",
+      "moonfare": "Access to private equity funds with a smaller minimum.",
+      "wiseed": "Crowdfunding: start-ups and real estate.",
+      "psaCard": "Authentication and grading of trading cards, with price guides.",
+      "livEx": "Fine wine market and indices.",
+      "chrono24": "Watch marketplace, with price history.",
+      "hagerty": "Classic car insurance and valuations.",
+      "royaltyExchange": "Marketplace for music and other royalties.",
+      "songVest": "Shares of music royalties open to individuals.",
+      "hullOptions": "The reference textbook on derivatives.",
+      "natenberg": "Volatility and option pricing, for practitioners.",
+      "patrickBoyle": "Former fund manager on markets, derivatives and hedge funds.",
+      "optionsEducation": "Free courses on options, from vocabulary to strategies.",
+      "impotsGouv": "French tax authority: investment income, capital gains, tax return.",
+      "servicePublicPea": "Official PEA rules: cap, withdrawals, taxation."
+    }
   }
 }

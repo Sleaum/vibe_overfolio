@@ -1693,5 +1693,163 @@
     "pageOf": "Page {page} sur {pages}",
     "previous": "Précédent",
     "next": "Suivant"
+  },
+  "resources": {
+    "filtersLabel": "Filtres",
+    "format": "Format",
+    "allFormats": "Tous les formats",
+    "level": "Niveau",
+    "allLevels": "Tous les niveaux",
+    "lang": "Langue",
+    "allLangs": "Toutes les langues",
+    "reset": "Effacer les filtres",
+    "empty": "Aucune ressource ne correspond à ces filtres.",
+    "count": "Ressources : {count}",
+    "newTab": "s'ouvre dans un nouvel onglet",
+    "disclaimer": "Liens donnés à titre d'information, sans lien d'affiliation : ni conseil en investissement, ni recommandation d'un intermédiaire. Avant de placer de l'argent, vérifie les frais, les risques et l'agrément de chaque acteur.",
+    "derivativesWarning": "Produits complexes : avec l'effet de levier, tu peux perdre plus que ta mise. À réserver à qui en comprend le fonctionnement.",
+    "alternativesWarning": "Objets de collection : aucun revenu, frais de stockage et d'assurance, contrefaçons, revente lente, et une fiscalité à part (voir Taxes & envelopes).",
+    "envelopesLink": "Voir ton patrimoine par enveloppe : Envelopes",
+    "formats": {
+      "book": "Livres",
+      "video": "Vidéos",
+      "platform": "Plateformes",
+      "software": "Logiciels et portefeuilles",
+      "guide": "Sites et guides"
+    },
+    "levels": {
+      "beginner": "Débutant",
+      "intermediate": "Intermédiaire",
+      "advanced": "Avancé"
+    },
+    "langs": {
+      "en": "Anglais",
+      "fr": "Français"
+    },
+    "groups": {
+      "collectibles": "Objets de collection",
+      "royalties": "Droits d'auteur"
+    },
+    "assets": {
+      "general": {
+        "title": "Ressources : les bases",
+        "intro": "Bases de l'investissement, répartition entre actifs, psychologie et outils pour suivre ton patrimoine."
+      },
+      "stocks": {
+        "title": "Ressources : actions",
+        "intro": "Actions en direct : analyse des entreprises, dividendes, valorisation."
+      },
+      "etfs": {
+        "title": "Ressources : ETF et fonds",
+        "intro": "ETF, fonds indiciels et gestion passive."
+      },
+      "bonds": {
+        "title": "Ressources : obligations",
+        "intro": "Obligations d'État et d'entreprise, fonds obligataires, taux et durée."
+      },
+      "cash": {
+        "title": "Ressources : liquidités et épargne",
+        "intro": "Livrets, comptes à terme, fonds monétaires et épargne de précaution."
+      },
+      "realEstate": {
+        "title": "Ressources : immobilier",
+        "intro": "Immobilier en direct, foncières cotées, SCPI et financement participatif."
+      },
+      "bitcoin": {
+        "title": "Ressources : Bitcoin",
+        "intro": "Fonctionnement, garde de ses clés, achat et sécurité."
+      },
+      "crypto": {
+        "title": "Ressources : cryptomonnaies",
+        "intro": "Autres cryptomonnaies, plateformes et risques."
+      },
+      "commodities": {
+        "title": "Ressources : matières premières",
+        "intro": "Or, argent et matières premières."
+      },
+      "privateEquity": {
+        "title": "Ressources : non coté",
+        "intro": "Entreprises non cotées, start-ups et fonds de capital-investissement."
+      },
+      "alternatives": {
+        "title": "Ressources : actifs alternatifs",
+        "intro": "Objets de collection (cartes, vin, montres, voitures, art) et droits d'auteur."
+      },
+      "derivatives": {
+        "title": "Ressources : produits dérivés",
+        "intro": "Options, contrats à terme et produits à effet de levier."
+      },
+      "taxes": {
+        "title": "Ressources : fiscalité et enveloppes",
+        "intro": "Impôts sur les placements, PEA, assurance-vie, PER et compte-titres."
+      }
+    },
+    "items": {
+      "psychologyOfMoney": "Pourquoi nos décisions d'argent tiennent plus au comportement qu'aux calculs.",
+      "littleBookCommonSense": "Le fondateur de Vanguard défend les fonds indiciels à bas coûts.",
+      "randomWalk": "Classique sur l'efficience des marchés et l'investissement indiciel.",
+      "intelligentInvestor": "La référence de l'investissement « value » et de la marge de sécurité.",
+      "yourMoneyOrYourLife": "Relier dépenses, travail et temps de vie ; à l'origine du mouvement FIRE.",
+      "benFelix": "Gérant de portefeuille : l'investissement passif expliqué avec les études.",
+      "plainBagel": "Notions de finance expliquées simplement, sans promesse de gains.",
+      "heureka": "Chaîne francophone de vulgarisation : bourse, ETF, économie.",
+      "khanFinance": "Cours gratuits : intérêts, actions, obligations, inflation.",
+      "portfolioPerformance": "Logiciel libre de suivi de portefeuille, installé sur ton ordinateur.",
+      "ghostfolio": "Suivi de patrimoine libre, que tu peux héberger toi-même.",
+      "googleFinance": "Cours et données de marché dans une feuille Google Sheets.",
+      "amfEpargnants": "Guides de l'Autorité des marchés financiers et alertes sur les arnaques.",
+      "oneUpOnWallStreet": "Repérer des entreprises qu'on comprend avant les professionnels.",
+      "commonStocksUncommonProfits": "Analyser la qualité d'une entreprise sur le long terme.",
+      "littleBookValuation": "Les méthodes de valorisation, de façon accessible.",
+      "damodaran": "Cours, données et tableurs gratuits du professeur de valorisation.",
+      "interactiveBrokers": "Courtier international : actions, ETF, obligations, options, de nombreux marchés.",
+      "tradeRepublic": "Courtier en ligne européen : actions, ETF, plans d'investissement.",
+      "boursobank": "Banque en ligne française : compte-titres, PEA, assurance-vie.",
+      "fortuneo": "Banque en ligne française : compte-titres, PEA, assurance-vie.",
+      "bogleheadsGuide": "Méthode simple : peu de fonds, bas coûts, discipline.",
+      "unconventionalSuccess": "Le gérant de Yale conseille aux particuliers des fonds indiciels diversifiés.",
+      "justEtf": "Comparer les ETF européens : frais, indice, réplication, éligibilité au PEA.",
+      "bondBook": "Tout sur les obligations pour un particulier : types, risques, prix.",
+      "agenceFranceTresor": "Émetteur de la dette de l'État français : OAT, adjudications, taux.",
+      "servicePublicEpargne": "Site officiel : livrets réglementés, plafonds et règles.",
+      "banqueFranceTaux": "Taux du Livret A et statistiques sur l'épargne.",
+      "rentalPropertyInvesting": "Acheter et gérer un bien locatif : rendement, financement, gestion.",
+      "primaliance": "Comparateur et distributeur de SCPI.",
+      "aspimSCPI": "Association des fonds immobiliers : chiffres du marché des SCPI et OPCI.",
+      "bitcoinStandard": "Bitcoin vu par l'histoire de la monnaie.",
+      "masteringBitcoin": "Le fonctionnement technique de Bitcoin, en détail.",
+      "brokenMoney": "Le système monétaire, ses limites, et la place de Bitcoin.",
+      "internetOfMoney": "Recueil de conférences accessibles sur Bitcoin.",
+      "antonopoulos": "Conférences et questions-réponses sur Bitcoin et les cryptomonnaies.",
+      "kraken": "Plateforme d'échange de cryptomonnaies.",
+      "coinbase": "Plateforme d'échange de cryptomonnaies.",
+      "sparrow": "Portefeuille Bitcoin pour ordinateur, compatible avec les portefeuilles matériels.",
+      "electrum": "Portefeuille Bitcoin léger et ancien, pour ordinateur et Android.",
+      "bitcoinOrg": "Introduction à Bitcoin et choix d'un portefeuille.",
+      "learnMeABitcoin": "Le fonctionnement interne de Bitcoin, illustré.",
+      "masteringEthereum": "Le fonctionnement technique d'Ethereum et des contrats intelligents.",
+      "cryptopians": "Récit des débuts d'Ethereum et de la bulle de 2017.",
+      "rotki": "Suivi libre de portefeuilles crypto, données gardées sur ton ordinateur.",
+      "amfCrypto": "Vérifier qu'une plateforme crypto est autorisée en France, et les listes noires.",
+      "powerOfGold": "L'histoire de l'or et de son rôle dans l'économie.",
+      "hotCommodities": "Comprendre les cycles des matières premières.",
+      "bullionVault": "Achat d'or et d'argent physiques gardés en coffre.",
+      "aucoffre": "Achat, vente et garde d'or physique en France.",
+      "ventureDeals": "Comprendre une levée de fonds et ses conditions.",
+      "moonfare": "Accès à des fonds de capital-investissement avec un ticket réduit.",
+      "wiseed": "Financement participatif : start-ups et immobilier.",
+      "psaCard": "Authentification et notation de cartes à collectionner, avec cotes.",
+      "livEx": "Marché et indices des vins fins.",
+      "chrono24": "Place de marché des montres, avec historique des prix.",
+      "hagerty": "Assurance et cotes des voitures de collection.",
+      "royaltyExchange": "Place de marché de droits musicaux et d'autres royalties.",
+      "songVest": "Parts de droits musicaux ouvertes aux particuliers.",
+      "hullOptions": "Le manuel de référence des produits dérivés.",
+      "natenberg": "La volatilité et le prix des options, pour les praticiens.",
+      "patrickBoyle": "Ancien gérant de fonds : marchés, dérivés et fonds spéculatifs.",
+      "optionsEducation": "Cours gratuits sur les options, du vocabulaire aux stratégies.",
+      "impotsGouv": "Site officiel des impôts : revenus du capital, plus-values, déclaration.",
+      "servicePublicPea": "Règles officielles du PEA : plafond, retraits, fiscalité."
+    }
   }
 }
