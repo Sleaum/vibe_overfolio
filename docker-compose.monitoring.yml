@@ -144,7 +144,9 @@ services:
       - --collector.textfile.directory=/textfile
       - --collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|var/lib/docker/.+|var/lib/containers/.+)($$|/)
     volumes:
-      - /:/host:ro,rslave
+      # Sans « rslave » : il exige que / soit un montage partagé, ce qui n'est pas le cas partout (WSL, certains
+      # Docker). Conséquence seulement : un disque branché après le démarrage n'est vu qu'au redémarrage du conteneur.
+      - /:/host:ro
       - node_textfile:/textfile:ro
 
   # Conteneurs : CPU, mémoire, réseau, démarrages de chaque service
