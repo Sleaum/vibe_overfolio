@@ -119,6 +119,7 @@ overfolio/
 │       │   ├── NotFoundPage.vue    #   toute autre adresse
 │       │   ├── SubscriptionPage.vue #  /abonnement         abonnement : s'abonner (page Stripe), état de l'abonnement, portail client
 │       │   ├── OwnerPage.vue       #   /owner              page Admin du propriétaire : synthèse, comptes, liens de surveillance
+│       │   ├── ResourcesLayout.vue, ResourcesPage.vue   # /resources/…  rubrique Resources : livres, vidéos, plateformes, logiciels et sites, par actif
 │       │   └── NewPage.vue         #   /newpage            connexion avec Google
 │       ├── components/
 │       │   ├── Header.vue, Footer.vue   # en-tête : titre, date des positions, menus, bouton du compte tout à droite (Connexion ou photo) ; pied de page : pages, « Résilier mon abonnement » tant qu'un abonnement court
@@ -165,6 +166,7 @@ overfolio/
 │           ├── echartsThemes.js    # thèmes ECharts clair et sombre, faits de theme.js
 │           ├── simulation.js, simulation.worker.js         # calculs de Simulation > Monte Carlo
 │           ├── simulationMenu.js   # menu de la rubrique Simulation : méthodes, adresses, prêtes ou « bientôt »
+│           ├── resources.js        # rubrique Resources : actifs du menu, formats, liste des ressources, sections et filtres
 │           ├── snapshot.js         # calculs de la page Snapshot
 │           ├── returns.js          # calculs de la page Performance : patrimoine net, versements, TWR, IRR, perte maximale, volatilité, Sharpe
 │           ├── strategy.js         # calculs de la page Strategy
@@ -1317,6 +1319,7 @@ Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-cl
 | `/charts/snapshot` | `views/SnapshotPage.vue` et `lib/snapshot.js` | Le patrimoine d'aujourd'hui : variation de l'année, du mois et sur 24 h, anneau des types d'actifs, détail par type ; en mode Brut, la liste « Tes dettes ». Voir « Snapshot » |
 | `/charts/strategy` | `views/StrategyPage.vue`, `components/charts/StrategyCard.vue`, `components/charts/WorldMapCard.vue`, `lib/strategy.js`, `lib/charts/sunburst.js` et `lib/charts/worldMap.js` | Strategy : une carte du monde des pays de tes actions (colonne `Area`), puis tes actions en anneaux à deux niveaux (secteur, moat, localisation, note S&P, business, place de cotation, instruments), avec un choix d'enveloppe |
 | `/abonnement` | `views/SubscriptionPage.vue`, `lib/subscription.js`, `lib/access.js` | Abonnement (voir « Abonnement Stripe »), aussi dans le menu du compte (« Mon abonnement »). Membre : Charts, Simulation et Models y mènent (garde du routeur, réponse 402) ; bouton vers la page de paiement Stripe, lien vers GoogleSheet. Abonné : état de l'abonnement et « Gérer mon abonnement » (portail Stripe). Accès complet : « Continuer » vers la page demandée |
+| `/resources`, `/resources/<actif>` | `views/ResourcesLayout.vue` et `views/ResourcesPage.vue`, `lib/resources.js` | Rubrique Resources (lien de l'en-tête et du pied de page) : menu à gauche des actifs (General, Stocks, ETFs & funds, Bonds, Cash & savings, Real estate, Bitcoin, Crypto, Commodities, Private equity, Alternatives, Derivatives, Taxes & envelopes). Chaque page : livres, vidéos, plateformes, logiciels et portefeuilles, sites et guides, avec filtres (format, niveau, langue). Voir « Ressources » |
 | `/owner` | `views/OwnerPage.vue`, `lib/access.js` | Page Admin, propriétaire seulement (menu « Admin » du compte) : synthèse des comptes, des abonnements et de l'activité, liens vers Grafana et Prometheus, puis les comptes (recherche, tri, pages). Lecture seule. Voir « Page Admin » |
 | autre adresse | `views/NotFoundPage.vue` | Page introuvable |
 | `/newpage` | `views/NewPage.vue`, `lib/auth.js` | Connexion avec un compte Google (seule méthode). Connecté : e-mail du compte, Ouvrir Charts, Se déconnecter. Affiche le message traduit d'un échec (`?error=`), et un bouton grisé si Google n'est pas réglé sur le serveur. `?next=/page` : page où revenir après la connexion |
@@ -1652,6 +1655,7 @@ Charts, Models, Simulation et GoogleSheet partagent `components/SectionLayout.vu
 | Models (`views/ModelsLayout.vue`) | Target, Classic | adresse de la page | `lg:w-48`, `max-w-[88rem]` (tableau de Classic) | Brut / Net |
 | Simulation (`views/SimulationLayout.vue`) | `SIMULATION_MENU` de `lib/simulationMenu.js` ; mention « bientôt » (`badge`) sur les méthodes à venir | adresse de la page | `lg:w-52`, `max-w-[88rem]` | — |
 | GoogleSheet (`views/SheetLayout.vue`) | Tutorial, Connection | adresse de la page | `lg:w-48`, `max-w-[88rem]` (tableau des onglets) | — |
+| Resources (`views/ResourcesLayout.vue`) | `RESOURCE_ASSETS` de `lib/resources.js` (13 actifs) | adresse de la page | `lg:w-56`, `page-container` | — |
 
 Le bouton Brut / Net est `components/AmountModeToggle.vue`. Pour une nouvelle rubrique : une vue qui passe `title` (nom de `MENU_NAMES`), `items` (`[{ key, to, title, badge? }]`), `width` (`{ column, content }`, classes Tailwind écrites en entier) et, si besoin, `active-key` et les emplacements `above-menu` / `below-menu`.
 
@@ -1723,7 +1727,7 @@ t('nav.charts')     titre de l'onglet    nombres et dates       (menu de l'en-t�
 
 **Couverture** : tout le site est traduit, pages, graphiques (titres, explications, légendes, infobulles, vues tableau, textes pour les lecteurs d'écran), messages d'erreur du serveur, nombres, dates et pourcentages. Restent tels quels : les données de ta feuille, les noms de colonnes et d'onglets, les noms des menus et les messages destinés aux développeurs (console, ligne de commande). Les traductions thaïes sont à faire relire par une personne qui parle thaï.
 
-**Menus** : leurs noms sont toujours en anglais, dans toutes les langues : en-tête et pied de page (GoogleSheet, Charts, Simulation, Models), menu de la rubrique Charts (Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget) menu de la rubrique Simulation (Monte Carlo, Backtesting, Stress testing, Scenarios, Parametric, Bootstrap, Regimes, Macro factors) menu de la rubrique Models (Target, Classic) menu de la rubrique GoogleSheet (Tutorial, Connection) et, pour le propriétaire, le lien Admin du menu du compte. Ils sont dans `frontend/src/i18n/menu.js` (`MENU_NAMES`), pas dans les fichiers de langue. Tout le reste est traduit, titres des pages compris (« Historique du patrimoine » sous le menu Flow, « Patrimoine aujourd’hui » sous Snapshot…). Une phrase qui renvoie à un menu reprend son nom anglais (« la page Charts »).
+**Menus** : leurs noms sont toujours en anglais, dans toutes les langues : en-tête et pied de page (GoogleSheet, Charts, Simulation, Models, Resources), menu de la rubrique Charts (Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget) menu de la rubrique Simulation (Monte Carlo, Backtesting, Stress testing, Scenarios, Parametric, Bootstrap, Regimes, Macro factors) menu de la rubrique Models (Target, Classic) menu de la rubrique GoogleSheet (Tutorial, Connection), menu de la rubrique Resources (General, Stocks, ETFs & funds, Bonds, Cash & savings, Real estate, Bitcoin, Crypto, Commodities, Private equity, Alternatives, Derivatives, Taxes & envelopes) et, pour le propriétaire, le lien Admin du menu du compte. Ils sont dans `frontend/src/i18n/menu.js` (`MENU_NAMES`), pas dans les fichiers de langue. Tout le reste est traduit, titres des pages compris (« Historique du patrimoine » sous le menu Flow, « Patrimoine aujourd’hui » sous Snapshot…). Une phrase qui renvoie à un menu reprend son nom anglais (« la page Charts »).
 
 **Dans le code** : un graphique déclare son titre, son résumé, son explication et sa source par des getters (`get title() { return t('charts.<nom>.title') }`), lus au moment de l'affichage ; les paragraphes sont des listes (`tList()`). Un texte au pluriel s'écrit « un | plusieurs » et s'appelle `t('cle', { count }, count)`. Un paragraphe qui contient un lien utilise `<i18n-t keypath="…">` avec un emplacement par lien, pour que le lien tombe au bon endroit dans chaque langue.
 
@@ -1791,6 +1795,7 @@ docker run --rm -v "$PWD/monitoring/prometheus:/p" --entrypoint promtool prom/pr
 | `simulation.test.js` | `lib/simulation.js` | Monte Carlo : mêmes résultats avec la même graine, centiles ordonnés, rendement moyen égal à `mu`, cas sans hasard (versements, dette, frais, objectif, ruine) |
 | `echartsThemes.test.js` | `lib/echartsThemes.js`, `chartInk` | Thèmes clair et sombre faits des couleurs de `theme.js` ; aucune couleur claire dans le thème sombre |
 | `api.test.js` | `lib/api.js` | Les pages demandent les lignes lues par le serveur sans paramètre ; GoogleSheet demande `values=raw` ; une réponse 401 `login_required` ou 403 `email_not_allowed` renvoie vers `/newpage` ; 402 `subscription_required` renvoie vers `/abonnement` |
+| `resources.test.js` | `lib/resources.js` | Rubrique Resources : identifiants uniques, actifs, formats, niveaux et langues connus ; liens en https sans paramètre d'affiliation ; description de chaque ressource et textes de chaque actif dans les trois langues ; ordre des sections, sous-parties d'Alternatives, filtres |
 | `access.test.js` | `lib/access.js` | Garde du routeur : pages publiques, membres (GoogleSheet, Tutorial, abonnement), accès complet ; retour sur la page demandée |
 | `sheetTutorial.test.js` | `lib/sheetTutorial.js` | Tutorial : lien de copie du modèle (Google Sheets seulement, sur le compte connecté) ; les cinq onglets, portfolio seul indispensable ; colonnes connues et exemples complets ; menus cités existants ; chaque onglet et chaque colonne expliqués en français, anglais et thaï |
 | `subscription.test.js` | `lib/subscription.js` | Page `/abonnement` : situation selon l'abonnement (essai, actif, résilié, paiement refusé, accès gratuit, membre) ; seules les adresses de Stripe en https sont suivies ; attente de l'activation (accès ouvert, abandon, page quittée) ; résiliation proposée seulement pour un abonnement en cours, attente de son enregistrement |
@@ -1842,7 +1847,17 @@ Sur une machine neuve : `./init.sh` (base vide, migrations), puis ces trois comm
 
 **Surveillance** : avec `docker-compose.monitoring.yml`, `backup.sh` écrit après chaque passage l'heure et la taille de la sauvegarde la plus récente dans `backup.prom` (volume `node_textfile`, lu par node_exporter). Une alerte part si aucune sauvegarde n'a réussi depuis 26 heures (voir « Surveillance »).
 
-## Surveillance
+## Ressources
+
+La rubrique **Resources** (`/resources`, lien de l'en-tête) rassemble des ressources pour apprendre et investir, **rangées par actif** : une entrée du menu par actif (noms en anglais, `MENU_NAMES`), et dans chaque page une section par format, dans cet ordre : livres, vidéos, plateformes, logiciels et portefeuilles, sites et guides. Une section vide n'est pas affichée. La page Alternatives a deux sous-parties : objets de collection (cartes, vin, montres, voitures) et droits d'auteur.
+
+- **Données** : `frontend/src/lib/resources.js` (`RESOURCES`). Une ligne par ressource : identifiant, actifs (une ressource peut figurer sur plusieurs pages), format, titre, auteur, lien, langue de la ressource (`en`, `fr`), niveau (débutant, intermédiaire, avancé) et, pour Alternatives, sous-partie. Titres, auteurs et liens ne sont pas traduits ; la description courte l'est, clé `resources.items.<id>` dans `fr.json`, `en.json` et `th.json` (vérifié par `tests/resources.test.js`).
+- **Liens** : les livres renvoient à leur fiche Open Library (catalogue libre, sans lien d'achat) ; les autres au site officiel. Aucun lien d'affiliation ni paramètre de suivi (vérifié par les tests). Ils s'ouvrent dans un nouvel onglet (`rel="noopener noreferrer"`).
+- **Filtres** en haut de page : format (seulement ceux de la page), niveau, langue. Remis à zéro en changeant d'actif.
+- **Avertissements** : Derivatives (effet de levier : perte possible au-delà de la mise), Alternatives (pas de revenu, frais, contrefaçons, revente lente, fiscalité à part) ; en bas de chaque page, un rappel : information, ni conseil en investissement, ni recommandation d'un intermédiaire. Taxes & envelopes renvoie à la page Envelopes.
+- **Accès** : comme le reste du site, accès complet.
+- **Ajouter une ressource** : une ligne dans `RESOURCES`, sa description dans les trois fichiers de langue. **Ajouter un actif** : une entrée dans `RESOURCE_ASSETS`, son nom dans `MENU_NAMES` (`res_<clé>`), son titre et sa présentation (`resources.assets.<clé>`) dans les trois langues ; la route est créée seule.
+
 
 `docker-compose.monitoring.yml` ajoute la surveillance du serveur : **Prometheus** lit toutes les 15 secondes les chiffres de chaque service, **Grafana** les montre, **Alertmanager** envoie les alertes par mail ou Telegram. Le fichier est facultatif : sans lui, rien ne change. Aucun port n'est publié sur l'hôte.
 

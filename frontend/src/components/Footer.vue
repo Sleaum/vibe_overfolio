@@ -16,6 +16,7 @@
             <li><router-link to="/charts" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.charts }}</router-link></li>
             <li><router-link to="/simulation" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.simulation }}</router-link></li>
             <li><router-link to="/models" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.models }}</router-link></li>
+            <li><router-link to="/resources" class="text-ink-2 hover:text-ink hover:underline">{{ MENU_NAMES.resources }}</router-link></li>
             <!-- Résiliation en ligne : accessible depuis toutes les pages tant qu'un abonnement court -->
             <li v-if="canCancel(subscriptionState(session))">
               <router-link :to="SUBSCRIPTION_PATH" class="text-ink-2 hover:text-ink hover:underline" data-testid="footer-cancel">

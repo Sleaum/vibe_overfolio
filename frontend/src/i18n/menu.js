@@ -33,4 +33,19 @@ export const MENU_NAMES = {
   budget: 'Budget',
   // Menu du compte, propriétaire seulement (AccountMenu.vue, page /owner)
   owner: 'Admin',
+  // Rubrique Resources (ResourcesLayout.vue, lib/resources.js) : une entrée par actif
+  resources: 'Resources',
+  res_general: 'General',
+  res_stocks: 'Stocks',
+  res_etfs: 'ETFs & funds',
+  res_bonds: 'Bonds',
+  res_cash: 'Cash & savings',
+  res_realEstate: 'Real estate',
+  res_bitcoin: 'Bitcoin',
+  res_crypto: 'Crypto',
+  res_commodities: 'Commodities',
+  res_privateEquity: 'Private equity',
+  res_alternatives: 'Alternatives',
+  res_derivatives: 'Derivatives',
+  res_taxes: 'Taxes & envelopes',
 }
