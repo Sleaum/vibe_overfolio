@@ -931,12 +931,7 @@
     "backToMonteCarlo": "En attendant, ouvrir Monte Carlo",
     "backtest": {
       "title": "Backtesting historique",
-      "lead": "Rejoue une allocation d'actifs sur des données réelles passées pour mesurer ses rendements, ses pertes maximales (drawdowns) et sa volatilité.",
-      "will": [
-        "La valeur du portefeuille année par année sur la période choisie, avec rééquilibrage annuel.",
-        "Rendement annuel moyen, volatilité, pire année, perte maximale et temps pour s'en remettre.",
-        "La comparaison avec un portefeuille 100 % actions et avec un 60/40."
-      ]
+      "lead": "Rejoue une allocation d'actifs sur des données réelles passées pour mesurer ses rendements, ses pertes maximales (drawdowns) et sa volatilité."
     },
     "stress": {
       "title": "Tests de résistance",
@@ -992,6 +987,129 @@
         "Les situations où ton portefeuille souffre le plus (par exemple inflation forte et taux en hausse)."
       ]
     }
+  },
+  "backtestPage": {
+    "lead": "Rejoue une répartition sur les rendements réels du marché américain depuis 1928, avec un rééquilibrage chaque année, et la compare à un portefeuille 100 % actions et à un 60/40.",
+    "settings": "Portefeuille et période",
+    "source": {
+      "label": "Portefeuille à tester",
+      "mine": "Le tien",
+      "today": "Ta répartition d’aujourd’hui",
+      "target": "Ta cible (Models > Target)",
+      "models": "Portefeuilles modèles (Models > Classic)",
+      "todayShort": "Ton portefeuille",
+      "targetShort": "Ta cible",
+      "todayHint": "Tes actifs d’aujourd’hui, lus dans ta feuille et regroupés par classe d’actifs, dettes non déduites.",
+      "targetHint": "La répartition cible que tu as enregistrée dans Models > Target.",
+      "modelHint": "Un portefeuille modèle de Models > Classic, avec sa répartition publiée."
+    },
+    "period": {
+      "label": "Période",
+      "from": "Première année",
+      "to": "Dernière année",
+      "presets": {
+        "all": "Tout l’historique",
+        "since1970": "Depuis {year}",
+        "since2000": "Depuis {year}",
+        "last20": "20 dernières années"
+      }
+    },
+    "loading": "Lecture de ta feuille…",
+    "unavailable": {
+      "title": "Ce portefeuille ne peut pas être testé pour l’instant",
+      "sheet": "Ta feuille n’a pas pu être lue : {message}",
+      "sheetEmpty": "Ta feuille ne contient encore aucun actif à tester.",
+      "target": "Tu n’as pas encore enregistré de cible complète (100 %) dans Models > Target.",
+      "openTarget": "Ouvrir Models > Target",
+      "nothing": "Aucune classe d’actifs de cette répartition n’a de série historique (par exemple, uniquement des cryptos).",
+      "tryModel": "Tester le 60/40 à la place"
+    },
+    "results": "Résultats",
+    "startOf": "début {year}",
+    "runs": {
+      "stocks": "100 % actions",
+      "sixtyForty": "60/40"
+    },
+    "kpi": {
+      "cagr": "Rendement annualisé",
+      "cagrHint": "100 investis début {from} valent {value} fin {to}.",
+      "volatility": "Volatilité annuelle",
+      "volatilityHint": "Écart type des rendements annuels.",
+      "worst": "Pire année",
+      "worstHint": "En {year}.",
+      "drawdown": "Perte maximale",
+      "noDrawdown": "Aucune baisse sur la période.",
+      "drawdownOpen": "Sommet {peak}, creux fin {trough}, pas encore revenu au sommet fin {to}.",
+      "drawdownBack": "Sommet {peak}, creux fin {trough}, retour au sommet fin {recovery} ({count} an). | Sommet {peak}, creux fin {trough}, retour au sommet fin {recovery} ({count} ans)."
+    },
+    "chart": {
+      "valueTitle": "Valeur de 100 investis début {year}",
+      "drawdownTitle": "Baisse depuis le plus haut",
+      "valueNote": "Valeur en fin d’année, revenus réinvestis, sans frais ni impôts.",
+      "drawdownNote": "Écart entre la valeur de fin d’année et le plus haut atteint avant : 0 % quand le portefeuille est à son sommet.",
+      "metric": "Mesure",
+      "metrics": {
+        "value": "Valeur",
+        "drawdown": "Baisses"
+      },
+      "tableCaption": "Valeurs du graphique, année par année",
+      "log": "Échelle logarithmique",
+      "logHint": "Une même hausse en % a la même hauteur à toutes les époques : plus lisible sur une longue période.",
+      "endOf": "fin {year}",
+      "date": "Date",
+      "summary": "{name} : 100 investis début {from} valent {value} fin {to}, contre {stocks} pour 100 % actions et {sixtyForty} pour le 60/40."
+    },
+    "compare": {
+      "title": "Comparaison",
+      "note": "De début {from} à fin {to} ({count} an), rééquilibrage chaque année. | De début {from} à fin {to} ({count} ans), rééquilibrage chaque année.",
+      "measure": "Mesure",
+      "rows": {
+        "cagr": "Rendement annualisé",
+        "mean": "Moyenne des rendements annuels",
+        "volatility": "Volatilité annuelle",
+        "best": "Meilleure année",
+        "worst": "Pire année",
+        "negativeYears": "Années en perte",
+        "drawdown": "Perte maximale",
+        "recovery": "Temps pour revenir au plus haut",
+        "final": "Valeur finale de 100 investis"
+      },
+      "withYear": "{value} ({year})",
+      "outOf": "{count} sur {total}",
+      "yearsCount": "{count} an | {count} ans",
+      "notYet": "pas encore revenu"
+    },
+    "composition": {
+      "title": "Répartition testée",
+      "note": "Chaque classe d’actifs suit la série historique la plus proche. Les parts sont remises à leur niveau chaque début d’année.",
+      "class": "Classe d’actifs",
+      "share": "Part",
+      "series": "Série historique",
+      "proxy": "approchée",
+      "excluded": "{share} de la répartition n’a pas de série historique (cryptos, autres placements) : le reste est ramené à 100 %.",
+      "proxyHelp": "Approchée : faute de série propre sur toute la période, la série la plus proche la remplace (par exemple, les actions internationales suivent les actions américaines)."
+    },
+    "series": {
+      "stocks": "Actions américaines (S&P 500)",
+      "smallCaps": "Petites capitalisations américaines",
+      "bills": "Monétaire (bons du Trésor à 3 mois)",
+      "bonds": "Obligations d’État américaines à 10 ans",
+      "realEstate": "Immobilier (prix des logements américains)",
+      "gold": "Or"
+    },
+    "limitsTitle": "Source et limites",
+    "sourceText": "Rendements annuels publiés par {name}, mis à jour en {date}.",
+    "sourceLink": "Voir les données",
+    "limits": [
+      "Marché américain, en dollars : ni le change euro-dollar ni les marchés européens ne sont pris en compte.",
+      "Rendements nominaux : l’inflation n’est pas déduite.",
+      "Données annuelles : les baisses en cours d’année (mars 2020, par exemple) n’apparaissent pas, la perte maximale réelle a pu être plus forte.",
+      "Pas de frais, pas d’impôts, ni versements ni retraits en cours de route.",
+      "Rééquilibrage chaque 1er janvier, sans coût.",
+      "Les classes approchées suivent une série voisine, pas leur propre historique.",
+      "Le passé ne dit pas ce que feront les marchés demain."
+    ],
+    "notAdvice": "C’est une rétrospective, pas une prévision ni un conseil en investissement."
   },
   "login": {
     "lead": "Connecte-toi avec ton compte Google pour accéder à Overfolio.",

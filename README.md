@@ -110,8 +110,9 @@ overfolio/
 │       │   ├── StrategyPage.vue    #   /charts/strategy    les actions : carte du monde, puis anneaux à deux niveaux
 │       │   ├── EnvelopesPage.vue   #   /charts/envelopes   les enveloppes de placement (CTO, PEA, PER, PEE)
 │       │   ├── VolatilityPage.vue  #   /charts/volatility  variation du prix de chaque placement
-│       │   ├── SimulationLayout.vue #  /simulation         rubrique Simulation : menu à gauche (Monte Carlo et sept méthodes à venir), page choisie à droite
+│       │   ├── SimulationLayout.vue #  /simulation         rubrique Simulation : menu à gauche (Monte Carlo, Backtesting et six méthodes à venir), page choisie à droite
 │       │   ├── SimulationMonteCarloPage.vue # /simulation  Monte Carlo : simulation du patrimoine net, chance d'atteindre l'objectif
+│       │   ├── SimulationBacktestPage.vue # /simulation/backtesting  Backtesting : une répartition rejouée sur les rendements historiques depuis 1928, comparée au 100 % actions et au 60/40
 │       │   ├── SimulationMethodPage.vue # /simulation/<méthode>  présentation d'une méthode à venir (« bientôt »)
 │       │   ├── ModelsLayout.vue    #   /models             rubrique Models : bouton Brut / Net, menu à gauche (Target, Classic), page choisie à droite
 │       │   ├── ModelsClassicPage.vue # /models           Classic : portefeuilles modèles (lazy portfolios), comparés à ton patrimoine
@@ -156,7 +157,7 @@ overfolio/
 │           ├── types.js            # types partagés en JSDoc (Table, Row, TooltipRow), vérifiés au build, sans code
 │           ├── theme.js            # SOURCE UNIQUE des couleurs (clair et sombre)
 │           ├── countries.js        # pays de la carte du monde (Strategy) : écritures de la colonne Area, centres
-│           ├── preferences.js      # préférences gardées par le navigateur : thème, langue, devise, périodes de Volatility et de Snapshot, réglages de la simulation, brut / net, taux sans risque de Performance, Privacy
+│           ├── preferences.js      # préférences gardées par le navigateur : thème, langue, devise, périodes de Volatility et de Snapshot, réglages de la simulation et du Backtesting, brut / net, taux sans risque de Performance, Privacy
 │           ├── amounts.js          # bouton Brut / Net de Charts : montants bruts, nets ou dettes seules
 │           ├── pdfExport.js        # bouton PDF : tout le site en un PDF, une page web = une page PDF
 │           ├── language.js         # langue choisie : navigateur, et profil d'un compte connecté (vue-i18n la suit)
@@ -165,6 +166,8 @@ overfolio/
 │           ├── palette.js, chartTheme.js, echartsSetup.js   # couleurs et briques communes des graphiques
 │           ├── echartsThemes.js    # thèmes ECharts clair et sombre, faits de theme.js
 │           ├── simulation.js, simulation.worker.js         # calculs de Simulation > Monte Carlo
+│           ├── backtest.js         # calculs de Simulation > Backtesting : portefeuille testé (aujourd'hui, cible, modèle), rendements, repères
+│           ├── backtestData.js     # rendements annuels historiques 1928-2025 (Damodaran, NYU Stern) : actions, petites capitalisations, monétaire, obligations, immobilier, or
 │           ├── simulationMenu.js   # menu de la rubrique Simulation : méthodes, adresses, prêtes ou « bientôt »
 │           ├── resources.js        # rubrique Resources : actifs du menu, formats, liste des ressources, sections et filtres
 │           ├── snapshot.js         # calculs de la page Snapshot
@@ -174,7 +177,7 @@ overfolio/
 │           ├── target.js           # Models > Target : catégories, répartition actuelle, plan « versements puis ventes »
 │           ├── modelTarget.js      # Models > Target : ta cible, chargée et enregistrée sur le profil
 │           ├── sample.js           # données FICTIVES de la page de présentation
-│           └── charts/             # une spécification par graphique, index.js (liste et cartes) ; aides : sunburst, worldMap, assetDonut, evolution ; returns.js : graphiques de Performance
+│           └── charts/             # une spécification par graphique, index.js (liste et cartes) ; aides : sunburst, worldMap, assetDonut, evolution ; returns.js : graphiques de Performance ; backtest.js : courbes du Backtesting
 ├── backup/
 │   └── backup.sh                   # sauvegarde quotidienne de la base (service backup), 14 jours gardés
 ├── backups/                        # sauvegardes (créé par le service backup), NE PAS COMMITER
@@ -358,7 +361,7 @@ HSTS (HTTPS obligatoire) est posé par Caddy (voir « HTTPS et nom de domaine »
 | http://localhost | Page de présentation, page d'arrivée du site (logo Overfolio de l'en-tête) : promesse, avantages, la procédure page par page, une vitrine de graphiques, questions. Ouverte sans connexion : données fictives seulement |
 | http://localhost/googlesheet | GoogleSheet : les onglets de la base (menu déroulant, recherche, pagination, bouton Tout actualiser) |
 | http://localhost/charts | Rubrique Charts. Menu à gauche : Flow, Snapshot, Envelopes, Strategy, Volatility et Budget ; la page choisie s'affiche à droite (Flow par défaut) |
-| http://localhost/simulation | Rubrique Simulation (lien de l'en-tête). Menu à gauche : Monte Carlo (`/simulation`, simulation du patrimoine net), puis sept méthodes marquées « bientôt » : Backtesting (`/simulation/backtesting`), Stress testing (`/simulation/stress-testing`), Scenarios (`/simulation/scenarios`), Parametric (`/simulation/parametric`), Bootstrap (`/simulation/bootstrap`), Regimes (`/simulation/regimes`) et Macro factors (`/simulation/macro-factors`) |
+| http://localhost/simulation | Rubrique Simulation (lien de l'en-tête). Menu à gauche : Monte Carlo (`/simulation`, simulation du patrimoine net), Backtesting (`/simulation/backtesting`, ta répartition rejouée sur les rendements historiques depuis 1928), puis six méthodes marquées « bientôt » : Stress testing (`/simulation/stress-testing`), Scenarios (`/simulation/scenarios`), Parametric (`/simulation/parametric`), Bootstrap (`/simulation/bootstrap`), Regimes (`/simulation/regimes`) et Macro factors (`/simulation/macro-factors`) |
 | http://localhost/models | Rubrique Models (lien de l'en-tête). Menu à gauche : Target (`/models/target` : ta répartition cible et le plan pour l'atteindre) et Classic (`/models` : portefeuilles modèles, ressemblance avec ton patrimoine, réplication en France) |
 | http://localhost/abonnement | Abonnement : s'abonner, état de l'abonnement, « Gérer mon abonnement ». Là où mènent Charts, Simulation et Models pour un compte sans accès complet |
 | http://localhost/newpage | Connexion avec un compte Google (bouton « Connexion » tout à droite de l'en-tête, puis « Se connecter avec Google ») |
@@ -372,7 +375,7 @@ Le port 8000 du backend n'est **pas** exposé sur l'hôte : tout passe par nginx
 2. **Copier les données en base** : bouton **Tout actualiser** de la même page (ou `./init.sh --sync`). Les graphiques lisent la base, pas le Google Sheet : sans cette étape, ils restent vides. Recommencer après chaque mise à jour de la feuille, ou automatiser (« Synchronisation automatique »).
 3. **Lire les graphiques** : rubrique **Charts**, menu à gauche (Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget). Chaque graphique a une vue Tableau et une page d'explication (source des chiffres).
 4. **Brut ou net** : le bouton **Brut / Net** en haut du menu de Charts (et du menu de Models) choisit les montants de Flow, Snapshot, Envelopes et Models : tes actifs seuls, ou actifs moins dettes (voir « Brut ou net »).
-5. **Projeter** : rubrique **Simulation**, page Monte Carlo, réglages dans la page (d'autres méthodes arrivent dans le même menu : Backtesting, Stress testing…). **Comparer** : rubrique **Models**, page Classic, les grands portefeuilles modèles et ceux qui ressemblent le plus au tien. **Viser** : page Target, ta répartition cible pour une année et le plan pour l'atteindre.
+5. **Projeter** : rubrique **Simulation**, page Monte Carlo, réglages dans la page ; page Backtesting pour voir comment ta répartition se serait comportée depuis 1928 (d'autres méthodes arrivent dans le même menu : Stress testing, Scenarios…). **Comparer** : rubrique **Models**, page Classic, les grands portefeuilles modèles et ceux qui ressemblent le plus au tien. **Viser** : page Target, ta répartition cible pour une année et le plan pour l'atteindre.
 6. **Exporter en PDF** : « Tout le site en PDF », dans le menu du compte (bouton tout à droite de l'en-tête). Tout le site, une page web par page PDF, avec tes réglages du moment (voir « Le PDF »).
 7. **Mode clair / sombre** : le site suit le réglage du système ; l'interrupteur « Mode sombre » du menu du compte force l'un ou l'autre, et le choix est gardé par le navigateur (et sur ton compte si tu es connecté).
 8. **Se connecter** (obligatoire) : sans session, seules la présentation et `/newpage` s'ouvrent ; toute autre page mène à `/newpage`, « Continuer avec Google », avec une adresse qui a accès (propriétaire, ou accès accordé : voir « Comptes et droits »). Tes couleurs, ton mode clair / sombre, ta devise, ta langue et Privacy sont enregistrés sur ton compte et retrouvés sur tous tes appareils (voir « Connexion avec Google »).
@@ -1313,7 +1316,8 @@ Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-cl
 | `/charts/envelopes` | `views/EnvelopesPage.vue` et `lib/charts/envelopes.js` | Les enveloppes de placement (celles qui contiennent des actions, des ETF ou des fonds) : anneau enveloppe → instrument, évolution, répartition par sous-type et par zone. Montants bruts ou nets selon le bouton Brut / Net |
 | `/charts/volatility` | `views/VolatilityPage.vue` et `lib/charts/volatility.js` | Les périodes à afficher (1 mois, 3 mois et 1 an par défaut ; on en ajoute ou on en retire), puis un graphique par période : une bulle par placement, montant détenu et variation du prix unitaire |
 | `/simulation` | `views/SimulationLayout.vue` et `views/SimulationMonteCarloPage.vue`, `lib/simulationMenu.js`, `lib/simulation.js`, `lib/simulation.worker.js` et `lib/charts/simulationFan.js` | Rubrique Simulation (lien de l'en-tête) : menu à gauche des méthodes. Monte Carlo : simulation du patrimoine net (5 000 trajectoires mensuelles) et probabilité d'atteindre l'objectif. Voir « La simulation » |
-| `/simulation/<méthode>` | `views/SimulationMethodPage.vue`, `lib/simulationMenu.js` | Méthode à venir (backtest, stress, scenarios, parametrique, bootstrap, regimes, macro) : ce que la page montrera, et un lien vers Monte Carlo. Chaque méthode remplacera cette présentation par sa propre page |
+| `/simulation/backtesting` | `views/SimulationBacktestPage.vue`, `lib/backtest.js`, `lib/backtestData.js` et `lib/charts/backtest.js` | Backtesting : ta répartition d'aujourd'hui, ta cible ou un portefeuille modèle rejoué année par année sur les rendements historiques américains (1928-2025), rééquilibré chaque année, et comparé au 100 % actions et au 60/40. Voir « La simulation » |
+| `/simulation/<méthode>` | `views/SimulationMethodPage.vue`, `lib/simulationMenu.js` | Méthode à venir (stress, scenarios, parametrique, bootstrap, regimes, macro) : ce que la page montrera, et un lien vers Monte Carlo. Chaque méthode remplacera cette présentation par sa propre page |
 | `/models` | `views/ModelsLayout.vue` et `views/ModelsClassicPage.vue`, `lib/models.js`, `lib/charts/modelPie.js`, `components/models/` | Rubrique Models (lien de l'en-tête) : bouton Brut / Net et menu à gauche (Target, Classic). Classic : les portefeuilles modèles, ta ressemblance avec chacun et comment les répliquer en France. Voir « Les portefeuilles modèles » |
 | `/models/target` | `views/ModelsTargetPage.vue`, `lib/target.js`, `lib/modelTarget.js`, `lib/charts/targetPie.js` | Target : ta répartition cible pour une année, l'écart avec aujourd'hui et le plan d'actions. Voir « Ta cible (Models > Target) » |
 | `/charts/snapshot` | `views/SnapshotPage.vue` et `lib/snapshot.js` | Le patrimoine d'aujourd'hui : variation de l'année, du mois et sur 24 h, anneau des types d'actifs, détail par type ; en mode Brut, la liste « Tes dettes ». Voir « Snapshot » |
@@ -1543,7 +1547,7 @@ La page `/charts/strategy` reprend la page « Strategy » de Looker Studio : une
 
 « **Tout le site en PDF** », dans le menu du compte, fabrique un PDF de **tout le site** : une page web = une page PDF, à sa taille réelle, sans découpage en A4. Tout est dans `frontend/src/lib/pdfExport.js` :
 
-- le site parcourt lui-même chaque page (`sitePages()`) : accueil, GoogleSheet, Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, la page de chaque graphique (`/charts/<nom>`, Budget compris, Volatility pour les périodes choisies), Simulation (Monte Carlo ; les méthodes encore « bientôt » n'y sont pas), Models (Target, puis Classic) et la page de connexion. Une nouvelle page du site y est à ajouter ;
+- le site parcourt lui-même chaque page (`sitePages()`) : accueil, GoogleSheet, Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, la page de chaque graphique (`/charts/<nom>`, Budget compris, Volatility pour les périodes choisies), Simulation (Monte Carlo, Backtesting ; les méthodes encore « bientôt » n'y sont pas), Models (Target, puis Classic) et la page de connexion. Une nouvelle page du site y est à ajouter ;
 - pour chaque page, il attend la fin du chargement (plus aucun élément `role="status"` dans le contenu pendant près d'une seconde, 25 s au plus), puis la photographie en entier telle qu'elle s'affiche (`html2canvas`) : mise en page, largeur de la fenêtre, mode clair ou sombre, brut ou net, langue, en-tête et pied de page compris ;
 - les images sont assemblées en un PDF (`jsPDF`), téléchargé sous le nom `Overfolio AAAA-MM-JJ.pdf` ; la page de départ revient ensuite. Rien n'est envoyé au serveur ;
 - pendant l'export, un bandeau (`components/PdfProgress.vue`) montre la progression et permet d'annuler ; il n'apparaît pas dans le PDF (`data-pdf-ignore`), et les graphiques ne sont pas animés (`BaseChart.vue`) ;
@@ -1564,12 +1568,12 @@ L'interrupteur **Masquer les montants** (Privacy) du menu du compte masque tous 
 
 ### La simulation
 
-La rubrique Simulation (lien de l'en-tête, `views/SimulationLayout.vue`) a, comme Charts et Models, un menu à gauche (une rangée d'onglets au-dessus de la page sur petit écran) : le titre Simulation, puis les méthodes, dans l'ordre de `lib/simulationMenu.js`. Son contenu est aussi large que Models (jusqu'à 88 rem). Pas de bouton Brut / Net : Monte Carlo simule toujours le patrimoine net.
+La rubrique Simulation (lien de l'en-tête, `views/SimulationLayout.vue`) a, comme Charts et Models, un menu à gauche (une rangée d'onglets au-dessus de la page sur petit écran) : le titre Simulation, puis les méthodes, dans l'ordre de `lib/simulationMenu.js`. Son contenu est aussi large que Models (jusqu'à 88 rem). Pas de bouton Brut / Net : Monte Carlo simule toujours le patrimoine net, et Backtesting teste une répartition en pourcentages.
 
 | Menu | Adresse | Méthode | État |
 |---|---|---|---|
 | Monte Carlo | `/simulation` | Milliers de trajectoires aléatoires à partir de ton patrimoine et d'hypothèses de rendement et de volatilité | Prête (ci-dessous) |
-| Backtesting | `/simulation/backtest` | Backtesting historique : rejouer une allocation sur des données réelles passées (rendements, drawdowns, volatilité) | Bientôt |
+| Backtesting | `/simulation/backtesting` | Backtesting historique : rejouer une allocation sur des données réelles passées (rendements, pertes maximales, volatilité) | Prête (ci-dessous) |
 | Stress testing | `/simulation/stress` | Tests de résistance : chocs extrêmes (krach, inflation, hausse des taux, crise de liquidité) | Bientôt |
 | Scenarios | `/simulation/scenarios` | Analyse de scénarios déterministe : quelques scénarios définis à la main (optimiste, central, pessimiste) | Bientôt |
 | Parametric | `/simulation/parametrique` | Modèles paramétriques : VaR et frontière efficiente de Markowitz | Bientôt |
@@ -1586,6 +1590,15 @@ Une méthode « bientôt » ouvre `views/SimulationMethodPage.vue` : ce que la p
 - **Modèle** : rendements mensuels log-normaux, chocs de Student à 5 degrés de liberté (krachs plus fréquents qu'avec une loi normale) et corrélation par un facteur « marché actions ». Les versements sont répartis au prorata des actifs cochés, et les frais sont prélevés sur les actifs financiers. La dette baisse du capital remboursé chaque mois.
 - **Limites** : ni impôt à la sortie ni rééquilibrage. Les résultats sont reproductibles : une graine fixe donne le même résultat pour les mêmes hypothèses.
 - Tout se règle dans la page, et les réglages sont gardés par le navigateur (préférence `simulation` de `lib/preferences.js`). Le calcul tourne dans un Web Worker, en 0,3 s environ.
+
+**Backtesting** (`views/SimulationBacktestPage.vue`) rejoue une répartition année par année sur les rendements réels du marché américain, de 1928 à 2025, et la compare à un portefeuille 100 % actions et à un 60/40 (60 % actions, 40 % obligations).
+
+- **Portefeuille testé**, au choix : ta répartition d'aujourd'hui (table `portfolio`, actifs bruts, regroupés par classe d'actifs comme dans Target), ta cible de Models > Target (si elle fait 100 %) ou l'un des portefeuilles modèles de Classic. Sans feuille lisible ou sans cible, la page le dit et propose le 60/40.
+- **Données** : `lib/backtestData.js`, rendements annuels publiés par Aswath Damodaran (NYU Stern, `histretSP`), en dollars, nominaux : actions américaines (S&P 500, dividendes réinvestis), petites capitalisations, bons du Trésor à 3 mois, obligations d'État à 10 ans, immobilier (prix des logements) et or. Mise à jour une fois par an : ajouter la ligne de l'année dans `RAW` et les valeurs cumulées publiées dans `tests/backtest.test.js`, qui vérifie qu'aucune année ne manque et que les séries recomposées retombent sur les valeurs publiées.
+- **Classes d'actifs** : chaque classe de Models suit une série (`CLASS_SERIES` de `lib/backtest.js`). Celles sans série propre sur toute la période suivent la plus proche et sont marquées « approchée » (actions internationales et émergentes → actions américaines, obligations longues et indexées → obligations à 10 ans, matières premières → or, stratégies trend et long vol → monétaire…). La part sans série (cryptos, autres placements) est retirée et le reste ramené à 100 %, avec une phrase qui le dit.
+- **Calcul** : rééquilibrage chaque 1er janvier (rendement de l'année = moyenne des rendements pondérée par la répartition), 100 investis au départ. Repères : rendement annualisé, moyenne des rendements annuels, volatilité (écart type), meilleure et pire année, années en perte, perte maximale sur les valeurs de fin d'année et temps pour revenir au plus haut.
+- **Affichage** : quatre repères, un graphique (valeur en échelle logarithmique ou linéaire, ou baisse depuis le plus haut) avec sa vue Tableau, le tableau de comparaison et la répartition testée. Valeurs en base 100, pas en montants : le bouton Privacy n'a rien à masquer. Portefeuille, période (et ses raccourcis : tout l'historique, depuis 1970, depuis 2000, 20 dernières années) et courbe sont gardés par le navigateur (préférence `backtest` de `lib/preferences.js`).
+- **Limites**, écrites dans la page : marché américain en dollars (ni change ni marchés européens), inflation non déduite, données annuelles (les baisses en cours d'année n'apparaissent pas), ni frais ni impôts ni versements, séries approchées.
 
 ### Les portefeuilles modèles
 
@@ -1760,6 +1773,7 @@ t('nav.charts')     titre de l'onglet    nombres et dates       (menu de l'en-t�
 | simulation de Monte-Carlo / backtesting historique / tests de résistance | Monte Carlo simulation / historical backtesting / stress testing | การจำลองแบบมอนติคาร์โล / การทดสอบย้อนหลัง / การทดสอบภาวะวิกฤต |
 | analyse de scénarios / modèles à régimes / facteurs macroéconomiques | scenario analysis / regime-switching models / macroeconomic factors | การวิเคราะห์สถานการณ์ / แบบจำลองสลับสภาวะ / ปัจจัยเศรษฐกิจมหภาค |
 | perte maximale (drawdown) / volatilité / bientôt | maximum loss (drawdown) / volatility / soon | การขาดทุนสูงสุด (drawdown) / ความผันผวน / เร็ว ๆ นี้ |
+| rendement annualisé / rééquilibrage / série historique / approchée | annualized return / rebalancing / historical series / proxy | ผลตอบแทนเฉลี่ยต่อปี (ทบต้น) / ปรับสมดุล / ข้อมูลย้อนหลัง / ใช้ข้อมูลใกล้เคียง |
 | investi / gain / retraits | invested / gain / withdrawals | เงินที่ลงทุน / กำไร / เงินที่ถอนออก |
 | performance (TWR) / rendement annuel (IRR) / performance cumulée | performance (TWR) / annual return (IRR) / cumulative performance | ผลตอบแทน (TWR) / ผลตอบแทนต่อปี (IRR) / ผลตอบแทนสะสม |
 | ratio de Sharpe / taux sans risque | Sharpe ratio / risk-free rate | อัตราส่วนชาร์ป / อัตราผลตอบแทนที่ไม่มีความเสี่ยง |
@@ -1792,6 +1806,7 @@ docker run --rm -v "$PWD/monitoring/prometheus:/p" --entrypoint promtool prom/pr
 | `privacy.test.js` | `lib/privacy.js`, `lib/format.js` | Bouton Privacy : montants et axes masqués (symbole gardé, signe retiré, zéro visible), pourcentages et données fictives intacts, retour aux montants ; profil d'un compte connecté suivi, pas celui du site pour un visiteur |
 | `snapshot.test.js` | `lib/snapshot.js` | Page Snapshot en brut et en net : totaux, parts, dettes, détail par type, variations sur l'année, le mois et 24 h, `history` absente |
 | `target.test.js` | `lib/target.js` | Plan « versements puis ventes » de Models > Target : cible déjà atteinte, versements suffisants, ventes la dernière année ; bases types et classes |
+| `backtest.test.js` | `lib/backtestData.js`, `lib/backtest.js` | Backtesting : aucune année manquante et séries recomposées égales aux valeurs cumulées publiées par Damodaran ; chaque classe de Models a sa série ; part sans série retirée, cible incomplète refusée ; 60/40 de 2008, krach de 1929 (creux 1932, retour au plus haut fin 1936), perte pas encore effacée ; période ramenée aux années disponibles |
 | `simulation.test.js` | `lib/simulation.js` | Monte Carlo : mêmes résultats avec la même graine, centiles ordonnés, rendement moyen égal à `mu`, cas sans hasard (versements, dette, frais, objectif, ruine) |
 | `echartsThemes.test.js` | `lib/echartsThemes.js`, `chartInk` | Thèmes clair et sombre faits des couleurs de `theme.js` ; aucune couleur claire dans le thème sombre |
 | `api.test.js` | `lib/api.js` | Les pages demandent les lignes lues par le serveur sans paramètre ; GoogleSheet demande `values=raw` ; une réponse 401 `login_required` ou 403 `email_not_allowed` renvoie vers `/newpage` ; 402 `subscription_required` renvoie vers `/abonnement` |

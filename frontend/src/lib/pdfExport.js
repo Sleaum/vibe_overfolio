@@ -23,6 +23,7 @@ export function sitePages() {
     '/charts/volatility',
     ...allCharts().map((chart) => `/charts/${chart.slug}`), // Volatility : les périodes choisies
     '/simulation',
+    '/simulation/backtesting',
     '/models/target',
     '/models',
     '/newpage',
