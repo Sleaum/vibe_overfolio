@@ -7,7 +7,7 @@ import { MENU_NAMES } from '../i18n/menu.js'
 export const SIMULATION_MENU = [
   { key: 'monteCarlo', to: '/simulation', ready: true },
   { key: 'backtest', to: '/simulation/backtesting', ready: true },
-  { key: 'stress', to: '/simulation/stress-testing', ready: false },
+  { key: 'stress', to: '/simulation/stress-testing', ready: true },
   { key: 'scenarios', to: '/simulation/scenarios', ready: false },
   { key: 'parametric', to: '/simulation/parametric', ready: false },
   { key: 'bootstrap', to: '/simulation/bootstrap', ready: false },

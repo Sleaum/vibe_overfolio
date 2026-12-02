@@ -1,7 +1,7 @@
 <!--
   Présentation d'une méthode de la rubrique Simulation encore en préparation (route avec meta.method :
-  stress, scenarios, parametric, bootstrap, regimes, macro ; voir lib/simulationMenu.js). Backtesting a sa propre page
-  (SimulationBacktestPage.vue).
+  scenarios, parametric, bootstrap, regimes, macro ; voir lib/simulationMenu.js). Backtesting et Stress testing ont
+  leur propre page (SimulationBacktestPage.vue, SimulationStressPage.vue).
   Ce que fait la méthode, ce que la page montrera, et les données qu'elle utilisera. Textes : rubrique simMethods.
 -->
 <template>
