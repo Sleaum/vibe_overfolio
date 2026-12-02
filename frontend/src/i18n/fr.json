@@ -955,12 +955,7 @@
     },
     "macro": {
       "title": "Simulation par facteurs macroéconomiques",
-      "lead": "Relie les rendements des actifs à quelques variables clés (taux d'intérêt, croissance, inflation, écarts de crédit) simulées ensemble.",
-      "will": [
-        "Des trajectoires de l'inflation, des taux et de la croissance, simulées ensemble.",
-        "Les rendements de chaque classe d'actifs qui en découlent, selon leur sensibilité à chaque facteur.",
-        "Les situations où ton portefeuille souffre le plus (par exemple inflation forte et taux en hausse)."
-      ]
+      "lead": "Relie les rendements des actifs à quelques variables clés (taux d'intérêt, croissance, inflation, écarts de crédit) simulées ensemble."
     }
   },
   "testedPortfolio": {
@@ -1427,6 +1422,75 @@
       "Marché américain, en dollars, avant inflation : l’objectif est comparé en monnaie de l’époque.",
       "Rééquilibrage chaque 1er janvier, sans frais ni impôts ; le départ est ton patrimoine net, placé selon la répartition choisie.",
       "Les classes approchées suivent une série voisine ; la part sans historique est placée comme le reste."
+    ]
+  },
+  "macroPage": {
+    "lead": "Simule ensemble l’inflation, la croissance et les taux d’intérêt, en tire les rendements de chaque actif selon sa sensibilité à ces variables, puis projette ton patrimoine jusqu’à ton objectif.",
+    "results": "Résultats",
+    "kpi": {
+      "chance": "Chance d’atteindre l’objectif",
+      "chanceHint": "{amount} en {date}.",
+      "noGoal": "Pas d’objectif à venir : règle-le plus haut.",
+      "median": "Patrimoine médian",
+      "medianHint": "En {date}, en monnaie de l’époque.",
+      "real": "En monnaie d’aujourd’hui",
+      "realHint": "Le même patrimoine médian, une fois retirée l’inflation simulée.",
+      "worst": "Pire situation",
+      "worstHint": "Rendement moyen d’une année simulée : {situation}."
+    },
+    "factors": {
+      "title": "Inflation, croissance et taux simulés ensemble",
+      "note": "Point de départ, {year} : inflation {inflation}, croissance {growth}, taux à 10 ans {rate}. Chaque variable dépend des trois de l’année précédente, avec des chocs liés entre eux.",
+      "choose": "Variable affichée",
+      "inflation": "Inflation simulée, année par année",
+      "growth": "Croissance du PIB réel simulée, année par année",
+      "rate": "Taux à 10 ans simulé, en fin d’année",
+      "inflationShort": "Inflation",
+      "growthShort": "Croissance",
+      "rateShort": "Taux à 10 ans"
+    },
+    "sensitivity": {
+      "title": "Sensibilité des actifs à chaque variable",
+      "note": "Variation du rendement annuel, en points, quand une variable monte d’un point : estimée sur 1930-2025. Par exemple, -8 pour les obligations et le taux : une hausse d’un point du taux à 10 ans leur a coûté environ 8 points.",
+      "series": "Série",
+      "inflation": "Inflation",
+      "growth": "Croissance",
+      "rateChange": "Hausse du taux à 10 ans",
+      "r2": "Part expliquée",
+      "r2Note": "Part expliquée : la part des variations d’une année sur l’autre que ces trois variables expliquent. Le reste est tiré au hasard : faible pour les obligations, presque tout pour les actions."
+    },
+    "situations": {
+      "title": "Les situations où ton portefeuille souffre le plus",
+      "note": "Chaque année, simulée ou passée, rangée selon l’inflation (forte au-delà de {threshold}), le taux à 10 ans (en hausse ou non) et la croissance (récession ou non).",
+      "situation": "Situation",
+      "share": "Années simulées",
+      "simulated": "Rendement moyen simulé",
+      "pastYears": "Années passées",
+      "past": "Rendement moyen passé",
+      "sorted": "De la pire à la meilleure, selon le rendement moyen simulé. Rendement passé : celui de ta répartition ces années-là (survole le nombre pour les voir).",
+      "parts": {
+        "hot": "inflation forte",
+        "calm": "inflation modérée",
+        "up": "taux en hausse",
+        "down": "taux stables ou en baisse",
+        "recession": "récession",
+        "growth": "croissance"
+      }
+    },
+    "chart": {
+      "title": "Éventail de ton patrimoine",
+      "note": "{runs} trajectoires : médiane, la moitié des tirages (25-75 %) et huit sur dix (10-90 %), versements compris, en monnaie de l’époque.",
+      "date": "Date",
+      "summary": "{name} : patrimoine médian {median} en {date}, soit {real} en monnaie d’aujourd’hui."
+    },
+    "limitsTitle": "Sources et limites",
+    "sourceText": "Rendements annuels de {name} ; inflation, croissance et taux de :",
+    "limits": [
+      "Relations linéaires estimées sur 96 années : elles peuvent changer (la relation entre actions et obligations s’est inversée plusieurs fois).",
+      "Les actions dépendent peu de ces variables d’une année sur l’autre : leur hasard domine.",
+      "Les écarts de crédit ne sont pas simulés : pas de série assez longue ici.",
+      "Marché et économie américains, en dollars ; inflation américaine pour la monnaie d’aujourd’hui.",
+      "Rééquilibrage chaque 1er janvier, sans frais ni impôts ; le départ est ton patrimoine net, placé selon la répartition choisie."
     ]
   },
   "login": {

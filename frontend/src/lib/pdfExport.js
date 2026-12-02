@@ -29,6 +29,7 @@ export function sitePages() {
     '/simulation/parametric',
     '/simulation/bootstrap',
     '/simulation/regimes',
+    '/simulation/macro-factors',
     '/models/target',
     '/models',
     '/newpage',

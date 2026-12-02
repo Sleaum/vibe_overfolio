@@ -955,12 +955,7 @@
     },
     "macro": {
       "title": "Macroeconomic factor simulation",
-      "lead": "Links asset returns to a few key variables (interest rates, growth, inflation, credit spreads) simulated together.",
-      "will": [
-        "Paths for inflation, rates and growth, simulated together.",
-        "The resulting returns of each asset class, according to their sensitivity to each factor.",
-        "The situations where your portfolio suffers most (for example high inflation and rising rates)."
-      ]
+      "lead": "Links asset returns to a few key variables (interest rates, growth, inflation, credit spreads) simulated together."
     }
   },
   "testedPortfolio": {
@@ -1427,6 +1422,75 @@
       "US market, in dollars, before inflation: the goal is compared in the money of the time.",
       "Rebalanced every January 1, no fees or taxes; the start is your net worth, invested according to the chosen allocation.",
       "Proxy classes follow a neighboring series; the part with no history is invested like the rest."
+    ]
+  },
+  "macroPage": {
+    "lead": "Simulates inflation, growth and interest rates together, derives each asset's returns from its sensitivity to these variables, then projects your wealth up to your goal.",
+    "results": "Results",
+    "kpi": {
+      "chance": "Chance of reaching the goal",
+      "chanceHint": "{amount} by {date}.",
+      "noGoal": "No upcoming goal: set it above.",
+      "median": "Median wealth",
+      "medianHint": "In {date}, in the money of the time.",
+      "real": "In today's money",
+      "realHint": "The same median wealth, once the simulated inflation is removed.",
+      "worst": "Worst situation",
+      "worstHint": "Average return of a simulated year: {situation}."
+    },
+    "factors": {
+      "title": "Inflation, growth and rates simulated together",
+      "note": "Starting point, {year}: inflation {inflation}, growth {growth}, 10-year rate {rate}. Each variable depends on all three in the previous year, with linked shocks.",
+      "choose": "Variable shown",
+      "inflation": "Simulated inflation, year by year",
+      "growth": "Simulated real GDP growth, year by year",
+      "rate": "Simulated 10-year rate, at year end",
+      "inflationShort": "Inflation",
+      "growthShort": "Growth",
+      "rateShort": "10-year rate"
+    },
+    "sensitivity": {
+      "title": "Sensitivity of assets to each variable",
+      "note": "Change in yearly return, in points, when a variable rises by one point: estimated on 1930-2025. For example, -8 for bonds and the rate: a one-point rise in the 10-year rate cost them about 8 points.",
+      "series": "Series",
+      "inflation": "Inflation",
+      "growth": "Growth",
+      "rateChange": "Rise in 10-year rate",
+      "r2": "Share explained",
+      "r2Note": "Share explained: the part of year-to-year changes that these three variables explain. The rest is drawn at random: little for bonds, almost everything for stocks."
+    },
+    "situations": {
+      "title": "Situations where your portfolio suffers most",
+      "note": "Each year, simulated or past, sorted by inflation (high above {threshold}), the 10-year rate (rising or not) and growth (recession or not).",
+      "situation": "Situation",
+      "share": "Simulated years",
+      "simulated": "Average simulated return",
+      "pastYears": "Past years",
+      "past": "Average past return",
+      "sorted": "From worst to best, by average simulated return. Past return: your allocation's return in those years (hover over the number to see them).",
+      "parts": {
+        "hot": "high inflation",
+        "calm": "moderate inflation",
+        "up": "rising rates",
+        "down": "stable or falling rates",
+        "recession": "recession",
+        "growth": "growth"
+      }
+    },
+    "chart": {
+      "title": "Range of your wealth",
+      "note": "{runs} paths: median, half of the draws (25-75%) and eight in ten (10-90%), contributions included, in the money of the time.",
+      "date": "Date",
+      "summary": "{name}: median wealth {median} in {date}, that is {real} in today's money."
+    },
+    "limitsTitle": "Sources and limits",
+    "sourceText": "Yearly returns from {name}; inflation, growth and rates from:",
+    "limits": [
+      "Linear relationships estimated on 96 years: they can change (the link between stocks and bonds has flipped several times).",
+      "Stocks depend little on these variables from one year to the next: randomness dominates.",
+      "Credit spreads are not simulated: no long enough series here.",
+      "US market and economy, in dollars; US inflation for today's money.",
+      "Rebalanced every January 1, no fees or taxes; the start is your net worth, invested according to the chosen allocation."
     ]
   },
   "login": {
