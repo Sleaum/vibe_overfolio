@@ -931,12 +931,7 @@
     "backToMonteCarlo": "In the meantime, open Monte Carlo",
     "backtest": {
       "title": "Historical backtesting",
-      "lead": "Replays an asset allocation on real past data to measure its returns, maximum losses (drawdowns) and volatility.",
-      "will": [
-        "The portfolio's value year by year over the chosen period, with yearly rebalancing.",
-        "Average annual return, volatility, worst year, maximum drawdown and time to recover.",
-        "A comparison with a 100% stock portfolio and with a 60/40."
-      ]
+      "lead": "Replays an asset allocation on real past data to measure its returns, maximum losses (drawdowns) and volatility."
     },
     "stress": {
       "title": "Stress testing",
@@ -992,6 +987,129 @@
         "The situations where your portfolio suffers most (for example high inflation and rising rates)."
       ]
     }
+  },
+  "backtestPage": {
+    "lead": "Replays an allocation on actual US market returns since 1928, rebalanced every year, and compares it with a 100% stock portfolio and a 60/40.",
+    "settings": "Portfolio and period",
+    "source": {
+      "label": "Portfolio to test",
+      "mine": "Yours",
+      "today": "Your allocation today",
+      "target": "Your target (Models > Target)",
+      "models": "Model portfolios (Models > Classic)",
+      "todayShort": "Your portfolio",
+      "targetShort": "Your target",
+      "todayHint": "Your assets today, read from your sheet and grouped by asset class, debts not deducted.",
+      "targetHint": "The target allocation you saved in Models > Target.",
+      "modelHint": "A model portfolio from Models > Classic, with its published allocation."
+    },
+    "period": {
+      "label": "Period",
+      "from": "First year",
+      "to": "Last year",
+      "presets": {
+        "all": "Full history",
+        "since1970": "Since {year}",
+        "since2000": "Since {year}",
+        "last20": "Last 20 years"
+      }
+    },
+    "loading": "Reading your sheet…",
+    "unavailable": {
+      "title": "This portfolio can't be tested right now",
+      "sheet": "Your sheet couldn't be read: {message}",
+      "sheetEmpty": "Your sheet doesn't have any assets to test yet.",
+      "target": "You haven't saved a complete target (100%) in Models > Target yet.",
+      "openTarget": "Open Models > Target",
+      "nothing": "None of the asset classes in this allocation has a historical series (for example, crypto only).",
+      "tryModel": "Test the 60/40 instead"
+    },
+    "results": "Results",
+    "startOf": "start of {year}",
+    "runs": {
+      "stocks": "100% stocks",
+      "sixtyForty": "60/40"
+    },
+    "kpi": {
+      "cagr": "Annualized return",
+      "cagrHint": "100 invested at the start of {from} is worth {value} at the end of {to}.",
+      "volatility": "Annual volatility",
+      "volatilityHint": "Standard deviation of yearly returns.",
+      "worst": "Worst year",
+      "worstHint": "In {year}.",
+      "drawdown": "Maximum loss",
+      "noDrawdown": "No decline over the period.",
+      "drawdownOpen": "Peak {peak}, trough end of {trough}, not back to the peak by the end of {to}.",
+      "drawdownBack": "Peak {peak}, trough end of {trough}, back to the peak at the end of {recovery} ({count} year). | Peak {peak}, trough end of {trough}, back to the peak at the end of {recovery} ({count} years)."
+    },
+    "chart": {
+      "valueTitle": "Value of 100 invested at the start of {year}",
+      "drawdownTitle": "Decline from the high",
+      "valueNote": "Year-end value, income reinvested, no fees or taxes.",
+      "drawdownNote": "Gap between the year-end value and the highest value reached before: 0% when the portfolio is at its peak.",
+      "metric": "Measure",
+      "metrics": {
+        "value": "Value",
+        "drawdown": "Declines"
+      },
+      "tableCaption": "Chart values, year by year",
+      "log": "Logarithmic scale",
+      "logHint": "The same % gain has the same height in every era: easier to read over a long period.",
+      "endOf": "end of {year}",
+      "date": "Date",
+      "summary": "{name}: 100 invested at the start of {from} is worth {value} at the end of {to}, versus {stocks} for 100% stocks and {sixtyForty} for the 60/40."
+    },
+    "compare": {
+      "title": "Comparison",
+      "note": "From the start of {from} to the end of {to} ({count} year), rebalanced every year. | From the start of {from} to the end of {to} ({count} years), rebalanced every year.",
+      "measure": "Measure",
+      "rows": {
+        "cagr": "Annualized return",
+        "mean": "Average yearly return",
+        "volatility": "Annual volatility",
+        "best": "Best year",
+        "worst": "Worst year",
+        "negativeYears": "Losing years",
+        "drawdown": "Maximum loss",
+        "recovery": "Time to get back to the high",
+        "final": "Final value of 100 invested"
+      },
+      "withYear": "{value} ({year})",
+      "outOf": "{count} of {total}",
+      "yearsCount": "{count} year | {count} years",
+      "notYet": "not back yet"
+    },
+    "composition": {
+      "title": "Allocation tested",
+      "note": "Each asset class follows the closest historical series. Weights are reset at the start of every year.",
+      "class": "Asset class",
+      "share": "Weight",
+      "series": "Historical series",
+      "proxy": "proxy",
+      "excluded": "{share} of the allocation has no historical series (crypto, other investments): the rest is scaled back up to 100%.",
+      "proxyHelp": "Proxy: with no series of its own over the whole period, the closest series stands in (for example, international stocks follow US stocks)."
+    },
+    "series": {
+      "stocks": "US stocks (S&P 500)",
+      "smallCaps": "US small caps",
+      "bills": "Cash (3-month Treasury bills)",
+      "bonds": "10-year US Treasury bonds",
+      "realEstate": "Real estate (US home prices)",
+      "gold": "Gold"
+    },
+    "limitsTitle": "Source and limits",
+    "sourceText": "Yearly returns published by {name}, updated {date}.",
+    "sourceLink": "See the data",
+    "limits": [
+      "US market, in dollars: neither the euro-dollar exchange rate nor European markets are taken into account.",
+      "Nominal returns: inflation is not deducted.",
+      "Yearly data: declines within a year (March 2020, for example) don't show up, so the actual maximum loss may have been deeper.",
+      "No fees, no taxes, no contributions or withdrawals along the way.",
+      "Rebalanced every January 1, at no cost.",
+      "Proxy classes follow a neighboring series, not their own history.",
+      "The past doesn't tell what markets will do tomorrow."
+    ],
+    "notAdvice": "This is a look back, not a forecast or investment advice."
   },
   "login": {
     "lead": "Sign in with your Google account to use Overfolio.",
