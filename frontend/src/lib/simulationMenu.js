@@ -8,7 +8,7 @@ export const SIMULATION_MENU = [
   { key: 'monteCarlo', to: '/simulation', ready: true },
   { key: 'backtest', to: '/simulation/backtesting', ready: true },
   { key: 'stress', to: '/simulation/stress-testing', ready: true },
-  { key: 'scenarios', to: '/simulation/scenarios', ready: false },
+  { key: 'scenarios', to: '/simulation/scenarios', ready: true },
   { key: 'parametric', to: '/simulation/parametric', ready: false },
   { key: 'bootstrap', to: '/simulation/bootstrap', ready: false },
   { key: 'regimes', to: '/simulation/regimes', ready: false },

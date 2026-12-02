@@ -25,6 +25,7 @@ export function sitePages() {
     '/simulation',
     '/simulation/backtesting',
     '/simulation/stress-testing',
+    '/simulation/scenarios',
     '/models/target',
     '/models',
     '/newpage',

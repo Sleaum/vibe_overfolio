@@ -8,6 +8,7 @@
 //                  testable : partie testable de la répartition (testable() de lib/backtest.js)
 //   tested.name    nom court du portefeuille (« Ton portefeuille », « Ta cible », nom du modèle)
 //   tested.hint    phrase d'aide sous le choix
+//   tested.portfolio  table portfolio (useTable) : les pages qui projettent ton patrimoine la relisent
 //   tested.amount  montant testé, dans la devise d'affichage : ton patrimoine brut d'aujourd'hui (feuille), sans la
 //                  part écartée faute d'historique ; null tant que la feuille n'est pas lue (ou si elle est illisible)
 
@@ -75,5 +76,5 @@ export function useTestedPortfolio(source) {
     return current.value.total * (1 - state.value.testable.excluded)
   })
 
-  return { state, name, hint, amount }
+  return { state, name, hint, amount, portfolio }
 }

@@ -9,6 +9,7 @@ export const PREFERENCES = {
   locale: 'overfolio-locale', // code de langue (lib/language.js ; profil aussi pour un compte connecté) ; absente = langue du navigateur
   simulation: 'overfolio.simulation.v1', // réglages de la page Simulation (JSON)
   backtest: 'overfolio.backtest.v1', // choix de la page Simulation > Backtesting : portefeuille, période, courbe (JSON)
+  scenarios: 'overfolio.scenarios.v1', // choix de la page Simulation > Scenarios : portefeuille, départ, objectif, rendements saisis (JSON)
   stress: 'overfolio.stress.v1', // choix de la page Simulation > Stress testing : portefeuille, crise détaillée, choc sur mesure (JSON)
   amounts: 'overfolio-amounts', // 'gross' | 'net' : bouton Brut / Net de Charts (lib/amounts.js)
   currency: 'overfolio-currency', // devise d'affichage de Charts et Simulation (lib/displayCurrency.js) ; absente = euro
