@@ -1,7 +1,7 @@
 <!--
-  Présentation d'une méthode de la rubrique Simulation encore en préparation (route avec meta.method :
-  macro ; voir lib/simulationMenu.js). Les méthodes prêtes ont leur propre page
-  (SimulationBacktestPage.vue, SimulationStressPage.vue, SimulationScenariosPage.vue…).
+  Présentation d'une méthode de la rubrique Simulation encore en préparation (route avec meta.method ; voir
+  lib/simulationMenu.js). Toutes les méthodes du menu sont prêtes, chacune avec sa page (SimulationBacktestPage.vue,
+  SimulationStressPage.vue…) : celle-ci servira à la prochaine, le temps de la faire.
   Ce que fait la méthode, ce que la page montrera, et les données qu'elle utilisera. Textes : rubrique simMethods.
 -->
 <template>

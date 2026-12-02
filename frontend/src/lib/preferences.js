@@ -13,6 +13,7 @@ export const PREFERENCES = {
   parametric: 'overfolio.parametric.v1', // choix de la page Simulation > Parametric : portefeuille, données utilisées (JSON)
   bootstrap: 'overfolio.bootstrap.v1', // choix de la page Simulation > Bootstrap : portefeuille, départ, objectif, taille des blocs (JSON)
   regimes: 'overfolio.regimes.v1', // choix de la page Simulation > Regimes : portefeuille, départ, objectif (JSON)
+  macro: 'overfolio.macro.v1', // choix de la page Simulation > Macro factors : portefeuille, départ, objectif, variable affichée (JSON)
   stress: 'overfolio.stress.v1', // choix de la page Simulation > Stress testing : portefeuille, crise détaillée, choc sur mesure (JSON)
   amounts: 'overfolio-amounts', // 'gross' | 'net' : bouton Brut / Net de Charts (lib/amounts.js)
   currency: 'overfolio-currency', // devise d'affichage de Charts et Simulation (lib/displayCurrency.js) ; absente = euro

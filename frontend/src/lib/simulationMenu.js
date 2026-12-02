@@ -12,7 +12,7 @@ export const SIMULATION_MENU = [
   { key: 'parametric', to: '/simulation/parametric', ready: true },
   { key: 'bootstrap', to: '/simulation/bootstrap', ready: true },
   { key: 'regimes', to: '/simulation/regimes', ready: true },
-  { key: 'macro', to: '/simulation/macro-factors', ready: false },
+  { key: 'macro', to: '/simulation/macro-factors', ready: true },
 ].map((item) => ({ ...item, title: MENU_NAMES[item.key] }))
 
 /** Méthodes encore en préparation : une route de présentation chacune. */
