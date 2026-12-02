@@ -935,12 +935,7 @@
     },
     "stress": {
       "title": "Tests de résistance",
-      "lead": "Soumet le portefeuille à des chocs extrêmes (krach boursier, pic d'inflation, hausse brutale des taux, crise de liquidité) pour tester sa résilience.",
-      "will": [
-        "Des chocs historiques rejoués sur ta répartition : 1929, 1973-1974, 2000-2002, 2008, 2020, 2022.",
-        "La perte en pourcentage et en montant pour chaque choc, catégorie par catégorie.",
-        "Un choc sur mesure : tu règles la baisse de chaque classe d'actifs."
-      ]
+      "lead": "Soumet le portefeuille à des chocs extrêmes (krach boursier, pic d'inflation, hausse brutale des taux, crise de liquidité) pour tester sa résilience."
     },
     "scenarios": {
       "title": "Analyse de scénarios",
@@ -988,9 +983,7 @@
       ]
     }
   },
-  "backtestPage": {
-    "lead": "Rejoue une répartition sur les rendements réels du marché américain depuis 1928, avec un rééquilibrage chaque année, et la compare à un portefeuille 100 % actions et à un 60/40.",
-    "settings": "Portefeuille et période",
+  "testedPortfolio": {
     "source": {
       "label": "Portefeuille à tester",
       "mine": "Le tien",
@@ -1003,6 +996,31 @@
       "targetHint": "La répartition cible que tu as enregistrée dans Models > Target.",
       "modelHint": "Un portefeuille modèle de Models > Classic, avec sa répartition publiée."
     },
+    "loading": "Lecture de ta feuille…",
+    "unavailable": {
+      "title": "Ce portefeuille ne peut pas être testé pour l’instant",
+      "sheet": "Ta feuille n’a pas pu être lue : {message}",
+      "sheetEmpty": "Ta feuille ne contient encore aucun actif à tester.",
+      "target": "Tu n’as pas encore enregistré de cible complète (100 %) dans Models > Target.",
+      "openTarget": "Ouvrir Models > Target",
+      "nothing": "Aucune classe d’actifs de cette répartition n’a de série historique (par exemple, uniquement des cryptos).",
+      "tryModel": "Tester le 60/40 à la place"
+    },
+    "series": {
+      "stocks": "Actions américaines (S&P 500)",
+      "smallCaps": "Petites capitalisations américaines",
+      "bills": "Monétaire (bons du Trésor à 3 mois)",
+      "bonds": "Obligations d’État américaines à 10 ans",
+      "realEstate": "Immobilier (prix des logements américains)",
+      "gold": "Or"
+    },
+    "proxy": "approchée",
+    "proxyHelp": "Approchée : faute de série propre sur toute la période, la série la plus proche la remplace (par exemple, les actions internationales suivent les actions américaines).",
+    "excluded": "{share} de la répartition n’a pas de série historique (cryptos, autres placements) : le reste est ramené à 100 %."
+  },
+  "backtestPage": {
+    "lead": "Rejoue une répartition sur les rendements réels du marché américain depuis 1928, avec un rééquilibrage chaque année, et la compare à un portefeuille 100 % actions et à un 60/40.",
+    "settings": "Portefeuille et période",
     "period": {
       "label": "Période",
       "from": "Première année",
@@ -1013,16 +1031,6 @@
         "since2000": "Depuis {year}",
         "last20": "20 dernières années"
       }
-    },
-    "loading": "Lecture de ta feuille…",
-    "unavailable": {
-      "title": "Ce portefeuille ne peut pas être testé pour l’instant",
-      "sheet": "Ta feuille n’a pas pu être lue : {message}",
-      "sheetEmpty": "Ta feuille ne contient encore aucun actif à tester.",
-      "target": "Tu n’as pas encore enregistré de cible complète (100 %) dans Models > Target.",
-      "openTarget": "Ouvrir Models > Target",
-      "nothing": "Aucune classe d’actifs de cette répartition n’a de série historique (par exemple, uniquement des cryptos).",
-      "tryModel": "Tester le 60/40 à la place"
     },
     "results": "Résultats",
     "startOf": "début {year}",
@@ -1084,18 +1092,7 @@
       "note": "Chaque classe d’actifs suit la série historique la plus proche. Les parts sont remises à leur niveau chaque début d’année.",
       "class": "Classe d’actifs",
       "share": "Part",
-      "series": "Série historique",
-      "proxy": "approchée",
-      "excluded": "{share} de la répartition n’a pas de série historique (cryptos, autres placements) : le reste est ramené à 100 %.",
-      "proxyHelp": "Approchée : faute de série propre sur toute la période, la série la plus proche la remplace (par exemple, les actions internationales suivent les actions américaines)."
-    },
-    "series": {
-      "stocks": "Actions américaines (S&P 500)",
-      "smallCaps": "Petites capitalisations américaines",
-      "bills": "Monétaire (bons du Trésor à 3 mois)",
-      "bonds": "Obligations d’État américaines à 10 ans",
-      "realEstate": "Immobilier (prix des logements américains)",
-      "gold": "Or"
+      "series": "Série historique"
     },
     "limitsTitle": "Source et limites",
     "sourceText": "Rendements annuels publiés par {name}, mis à jour en {date}.",
@@ -1108,6 +1105,99 @@
       "Rééquilibrage chaque 1er janvier, sans coût.",
       "Les classes approchées suivent une série voisine, pas leur propre historique.",
       "Le passé ne dit pas ce que feront les marchés demain."
+    ],
+    "notAdvice": "C’est une rétrospective, pas une prévision ni un conseil en investissement."
+  },
+  "stressPage": {
+    "lead": "Rejoue les grandes crises sur ta répartition : ce que tu aurais perdu, en % et en montant, catégorie par catégorie. Puis règle ton propre choc.",
+    "amount": "Montants calculés sur {amount} : ton patrimoine brut d’aujourd’hui, sans la part sans historique.",
+    "noAmount": "Sans ta feuille, les pertes sont en % seulement.",
+    "results": "Résultats",
+    "period": "{from} – {to}",
+    "runs": {
+      "stocks": "100 % actions",
+      "sixtyForty": "60/40"
+    },
+    "kpi": {
+      "worst": "Pire crise",
+      "worstHint": "{name} ; 100 % actions : {stocks}.",
+      "worstAmount": "Perte dans la pire crise",
+      "worstAmountHint": "Si « {name} » se reproduisait sur ton patrimoine d’aujourd’hui.",
+      "custom": "Ton choc sur mesure",
+      "customHint": "Réglé plus bas, classe par classe.",
+      "customAmountHint": "Soit {amount} sur ton patrimoine d’aujourd’hui."
+    },
+    "chart": {
+      "title": "Ton portefeuille dans chaque crise",
+      "note": "Du plus haut au plus bas des actions américaines. Traits : le même choc sur un portefeuille 100 % actions et sur un 60/40.",
+      "summary": "{name} : pire crise « {worst} », {loss} (100 % actions : {stocks})."
+    },
+    "table": {
+      "crisis": "Crise",
+      "period": "Période"
+    },
+    "detail": {
+      "title": "Une crise, catégorie par catégorie",
+      "choose": "Crise à détailler",
+      "class": "Classe d’actifs",
+      "share": "Part",
+      "shock": "Variation de la classe",
+      "effect": "Effet sur le total",
+      "amount": "Montant",
+      "series": "Série historique",
+      "total": "Total",
+      "proxyHelp": "Approchée : la classe suit la série la plus proche, qui a pu moins baisser qu’elle (actions internationales, émergentes et petites capitalisations : S&P 500 ; immobilier coté : prix des logements)."
+    },
+    "custom": {
+      "title": "Ton choc sur mesure",
+      "note": "Règle la variation de chaque classe d’actifs de ton portefeuille, en % (de {min} à {max}). Une case vide compte pour 0.",
+      "startFrom": "Repartir de",
+      "apply": "Appliquer",
+      "change": "Variation",
+      "result": "Effet sur ton portefeuille : {total}.",
+      "resultAmount": "Effet sur ton portefeuille : {total}, soit {amount}.",
+      "name": "Ton choc sur mesure",
+      "what": "La variation que tu as réglée pour chaque classe d’actifs, plus bas.",
+      "series": "Ta variation"
+    },
+    "episodes": {
+      "crash1929": {
+        "name": "Krach de 1929",
+        "what": "Krach d’octobre 1929 puis Grande Dépression : faillites bancaires en chaîne et chômage de masse."
+      },
+      "oil1973": {
+        "name": "Choc pétrolier de 1973",
+        "what": "Embargo pétrolier, forte inflation et récession : les actions baissent pendant près de deux ans."
+      },
+      "dotcom2000": {
+        "name": "Bulle internet",
+        "what": "Éclatement de la bulle des valeurs internet, aggravé par le 11 septembre et les scandales comptables."
+      },
+      "gfc2008": {
+        "name": "Crise financière de 2008",
+        "what": "Crise des subprimes et faillite de Lehman Brothers : crise bancaire et récession mondiale."
+      },
+      "covid2020": {
+        "name": "Covid-19",
+        "what": "Confinements dans le monde entier : le marché baissier le plus court de l’histoire, en 33 jours."
+      },
+      "inflation2022": {
+        "name": "Inflation de 2022",
+        "what": "Inflation au plus haut depuis 40 ans et hausse rapide des taux : actions et obligations baissent ensemble."
+      }
+    },
+    "limitsTitle": "Sources et limites",
+    "sourceText": "Dates et baisses des actions : tables du S&P 500 de {stocks}. Autres séries : rendements annuels de {others}.",
+    "sourceStocks": "Tables du S&P 500",
+    "sourceOthers": "Rendements annuels",
+    "limits": [
+      "Actions : baisse du S&P 500 de son plus haut à son plus bas, en cours de clôture, hors dividendes.",
+      "Obligations, monétaire, immobilier et or : faute de cours quotidiens, leur rendement annuel est réparti régulièrement sur la période, ce qui lisse leurs mouvements brusques (en mars 2020, par exemple).",
+      "Les classes approchées suivent une série voisine : les actions internationales et émergentes, les petites capitalisations et l’immobilier coté ont souvent baissé davantage.",
+      "Marché américain, en dollars : sans effet de change.",
+      "Seul ton patrimoine brut est testé : tes dettes ne changent pas.",
+      "La part sans historique (cryptos, autres placements) n’est pas testée.",
+      "La prochaine crise ne ressemblera à aucune de celles-ci : le choc sur mesure sert à tester d’autres hypothèses."
     ],
     "notAdvice": "C’est une rétrospective, pas une prévision ni un conseil en investissement."
   },

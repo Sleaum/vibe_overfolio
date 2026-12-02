@@ -19,19 +19,7 @@
     <section class="mt-8 rounded-xl border border-line bg-paper p-4 shadow-soft sm:p-6" aria-labelledby="titre-reglages">
       <h2 id="titre-reglages" class="sr-only">{{ t('backtestPage.settings') }}</h2>
       <div class="grid gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <div>
-          <label for="bt-source" class="block text-sm font-medium text-ink">{{ t('backtestPage.source.label') }}</label>
-          <select id="bt-source" v-model="prefs.source" :class="selectClass" class="mt-1 w-full max-w-md" aria-describedby="bt-source-aide">
-            <optgroup :label="t('backtestPage.source.mine')">
-              <option value="today">{{ t('backtestPage.source.today') }}</option>
-              <option value="target">{{ t('backtestPage.source.target') }}</option>
-            </optgroup>
-            <optgroup :label="t('backtestPage.source.models')">
-              <option v-for="model in MODEL_CHOICES" :key="model.key" :value="`model:${model.key}`">{{ model.name }}</option>
-            </optgroup>
-          </select>
-          <p id="bt-source-aide" class="mt-1 text-sm text-ink-3">{{ sourceHint }}</p>
-        </div>
+        <PortfolioPicker id="bt-source" v-model="prefs.source" :hint="sourceHint" />
 
         <fieldset>
           <legend class="block text-sm font-medium text-ink">{{ t('backtestPage.period.label') }}</legend>
@@ -64,17 +52,7 @@
     </section>
 
     <!-- Portefeuille indisponible : feuille illisible, pas de cible, rien de testable -->
-    <div v-if="state.status === 'loading'" role="status" class="mt-8 flex h-64 items-center justify-center rounded-xl bg-wash text-ink-2 motion-safe:animate-pulse">
-      {{ t('backtestPage.loading') }}
-    </div>
-    <div v-else-if="state.status === 'unavailable'" role="alert" class="mt-8 max-w-3xl rounded-xl border border-line bg-paper p-5 shadow-soft sm:p-6">
-      <p class="font-semibold text-ink">{{ t('backtestPage.unavailable.title') }}</p>
-      <p class="mt-1 text-ink-2">{{ state.message }}</p>
-      <div class="mt-4 flex flex-wrap gap-3">
-        <AppButton v-if="state.link" :to="state.link.to" variant="secondary" size="sm">{{ state.link.label }}</AppButton>
-        <AppButton variant="secondary" size="sm" @click="prefs.source = 'model:sixtyForty'">{{ t('backtestPage.unavailable.tryModel') }}</AppButton>
-      </div>
-    </div>
+    <PortfolioUnavailable v-if="state.status !== 'ready'" class="mt-8" :state="state" @fallback="prefs.source = FALLBACK_SOURCE" />
 
     <template v-else-if="result">
       <!-- Repères du portefeuille testé -->
@@ -166,16 +144,16 @@
                 <th scope="row" class="py-2 pr-4 font-medium text-ink">{{ t(`modelsPage.classes.${row.cls}`) }}</th>
                 <td class="py-2 pr-4 text-right tabular-nums text-ink">{{ percent(row.share) }}</td>
                 <td class="py-2 text-ink-2">
-                  {{ t(`backtestPage.series.${row.series}`) }}
-                  <span v-if="row.proxy" class="ml-2 rounded-md border border-line bg-wash px-1.5 py-0.5 text-xs text-ink-3">{{ t('backtestPage.composition.proxy') }}</span>
+                  {{ t(`testedPortfolio.series.${row.series}`) }}
+                  <span v-if="row.proxy" class="ml-2 rounded-md border border-line bg-wash px-1.5 py-0.5 text-xs text-ink-3">{{ t('testedPortfolio.proxy') }}</span>
                 </td>
               </tr>
             </tbody>
           </table>
           <p v-if="state.testable.excluded > 0.0005" class="mt-4 text-sm text-ink-2">
-            {{ t('backtestPage.composition.excluded', { share: percent(state.testable.excluded) }) }}
+            {{ t('testedPortfolio.excluded', { share: percent(state.testable.excluded) }) }}
           </p>
-          <p v-if="state.testable.classes.some((row) => row.proxy)" class="mt-2 text-sm text-ink-3">{{ t('backtestPage.composition.proxyHelp') }}</p>
+          <p v-if="state.testable.classes.some((row) => row.proxy)" class="mt-2 text-sm text-ink-3">{{ t('testedPortfolio.proxyHelp') }}</p>
         </div>
       </section>
 
@@ -198,18 +176,18 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AppButton from '../components/ui/AppButton.vue'
 import SegmentedControl from '../components/ui/SegmentedControl.vue'
 import BaseChart from '../components/charts/BaseChart.vue'
 import DataTableView from '../components/charts/DataTableView.vue'
-import { useTable } from '../composables/useTable.js'
+import PortfolioPicker from '../components/simulation/PortfolioPicker.vue'
+import PortfolioUnavailable from '../components/simulation/PortfolioUnavailable.vue'
+import { FALLBACK_SOURCE, PORTFOLIO_SOURCES, useTestedPortfolio } from '../composables/useTestedPortfolio.js'
 import { MENU_NAMES } from '../i18n/menu.js'
 import { tList } from '../i18n/index.js'
 import { LAST_YEAR, SOURCE, YEARS } from '../lib/backtestData.js'
-import { MODEL_CHOICES, PRESETS, clampPeriod, runBacktest, sheetClasses, targetClasses, testable } from '../lib/backtest.js'
+import { PRESETS, clampPeriod, runBacktest } from '../lib/backtest.js'
 import { backtestOption } from '../lib/charts/backtest.js'
 import { formatMonthYear, formatNumber, percent } from '../lib/format.js'
-import { modelTarget } from '../lib/modelTarget.js'
 import { readPreference, writePreference } from '../lib/preferences.js'
 
 const { t } = useI18n()
@@ -229,14 +207,13 @@ const sourceDate = formatMonthYear(Date.parse(`${SOURCE.updated}-01T00:00:00Z`))
 /* ---------- Choix retenus par le navigateur ---------- */
 
 const DEFAULTS = { source: 'today', from: 1970, to: LAST_YEAR, metric: 'value', log: true }
-const SOURCES = ['today', 'target', ...MODEL_CHOICES.map((model) => `model:${model.key}`)]
 
 function load() {
   try {
     const saved = JSON.parse(readPreference('backtest') ?? 'null')
     if (saved && typeof saved === 'object') {
       const merged = { ...DEFAULTS, ...saved }
-      if (!SOURCES.includes(merged.source)) merged.source = DEFAULTS.source
+      if (!PORTFOLIO_SOURCES.includes(merged.source)) merged.source = DEFAULTS.source
       if (!['value', 'drawdown'].includes(merged.metric)) merged.metric = DEFAULTS.metric
       return { ...merged, ...clampPeriod(merged.from, merged.to), log: Boolean(merged.log) }
     }
@@ -266,53 +243,7 @@ function setPeriod([from, to]) {
 
 /* ---------- Portefeuille testé ---------- */
 
-// Table portfolio : seulement pour « ta répartition d'aujourd'hui » ; les modèles se testent sans feuille
-const portfolio = useTable('portfolio')
-
-const model = computed(() => MODEL_CHOICES.find((choice) => `model:${choice.key}` === prefs.source) ?? null)
-
-const sourceName = computed(() => {
-  if (prefs.source === 'today') return t('backtestPage.source.todayShort')
-  if (prefs.source === 'target') return t('backtestPage.source.targetShort')
-  return model.value?.name ?? ''
-})
-
-const sourceHint = computed(() => {
-  if (prefs.source === 'today') return t('backtestPage.source.todayHint')
-  if (prefs.source === 'target') return t('backtestPage.source.targetHint')
-  return t('backtestPage.source.modelHint')
-})
-
-/** { status: 'loading' | 'unavailable' | 'ready', message, link, testable } */
-const state = computed(() => {
-  let classes = null
-  if (prefs.source === 'today') {
-    if (!portfolio.data.value && !portfolio.error.value) return { status: 'loading' }
-    if (portfolio.error.value) {
-      return {
-        status: 'unavailable',
-        message: t('backtestPage.unavailable.sheet', { message: portfolio.error.value.message }),
-        link: { to: '/sheet', label: t('chartUi.openSheet') },
-      }
-    }
-    classes = sheetClasses(portfolio.data.value)
-    if (!classes) return { status: 'unavailable', message: t('backtestPage.unavailable.sheetEmpty'), link: { to: '/sheet', label: t('chartUi.openSheet') } }
-  } else if (prefs.source === 'target') {
-    classes = targetClasses(modelTarget.value)
-    if (!classes) {
-      return {
-        status: 'unavailable',
-        message: t('backtestPage.unavailable.target'),
-        link: { to: '/models/target', label: t('backtestPage.unavailable.openTarget') },
-      }
-    }
-  } else {
-    classes = model.value?.classes ?? null
-  }
-  const tested = testable(classes)
-  if (!tested) return { status: 'unavailable', message: t('backtestPage.unavailable.nothing'), link: null }
-  return { status: 'ready', testable: tested }
-})
+const { state, name: sourceName, hint: sourceHint } = useTestedPortfolio(() => prefs.source)
 
 /* ---------- Calcul et affichage ---------- */
 
