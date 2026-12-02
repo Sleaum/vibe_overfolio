@@ -951,12 +951,7 @@
     },
     "regimes": {
       "title": "Regime-switching models",
-      "lead": "Makes the market switch between several states (expansion and crisis, low and high volatility), with probabilities of moving from one to another (Markov chain).",
-      "will": [
-        "Two regimes estimated from history, with their returns, volatility and average length.",
-        "Paths that move from one regime to another, and the probability of reaching your goal.",
-        "The time spent in crisis over the period, and its effect on the result."
-      ]
+      "lead": "Makes the market switch between several states (expansion and crisis, low and high volatility), with probabilities of moving from one to another (Markov chain)."
     },
     "macro": {
       "title": "Macroeconomic factor simulation",
@@ -1371,6 +1366,66 @@
       "US market, in dollars, before inflation: the goal is compared in the money of the time.",
       "Rebalanced every January 1, no fees or taxes; each year's return spread over its twelve months.",
       "The start is your net worth, entirely invested according to the chosen allocation; your debts don't change.",
+      "Proxy classes follow a neighboring series; the part with no history is invested like the rest."
+    ]
+  },
+  "regimesPage": {
+    "lead": "Makes the market switch between expansion and crisis, as it has since 1928, then projects your wealth up to your goal through these regime changes.",
+    "results": "Results",
+    "years": "{count} year | {count} years",
+    "kpi": {
+      "chance": "Chance of reaching the goal",
+      "chanceHint": "{amount} by {date}.",
+      "noGoal": "No upcoming goal: set it above.",
+      "median": "Median wealth",
+      "medianHint": "In {date}: half of the draws do better.",
+      "crisisTime": "Time spent in crisis",
+      "crisisTimeHint": "On average over the next {years} years, across the draws.",
+      "crisisLength": "Average length of a crisis",
+      "crisisLengthHint": "And {expansion} for an expansion."
+    },
+    "regimes": {
+      "title": "Two regimes estimated on history",
+      "note": "Each year gets a probability of being in crisis, based on US stock returns. Years classified as crisis: {years}.",
+      "chartTitle": "US stock return each year, by regime",
+      "regime": "Regime",
+      "stocksMean": "Stocks: return",
+      "stocksVol": "Volatility",
+      "mineMean": "{name}: return",
+      "mineVol": "Volatility",
+      "duration": "Average length",
+      "time": "Share of time",
+      "expansion": "Expansion",
+      "crisis": "Crisis",
+      "transitions": "Each year, an expansion goes on with a probability of {stay}; a crisis ends with a probability of {leave}.",
+      "stocksReturn": "US stocks",
+      "probability": "Probability of crisis",
+      "year": "Year"
+    },
+    "chart": {
+      "title": "Range of your wealth",
+      "note": "{runs} paths that switch from one regime to the other: median, half of the draws (25-75%) and eight in ten (10-90%), contributions included.",
+      "date": "Date",
+      "summary": "{name}: median wealth {median} in {date}, chance of reaching the goal {chance}."
+    },
+    "effect": {
+      "title": "Effect of time spent in crisis",
+      "note": "Draws grouped by the share of the next {years} years spent in crisis.",
+      "time": "Years in crisis",
+      "share": "Share of draws",
+      "chance": "Chance of reaching the goal",
+      "median": "Median wealth in {date}",
+      "between": "From {low} to {high}",
+      "more": "{low} or more"
+    },
+    "limitsTitle": "Source and limits",
+    "sourceText": "Regimes estimated on the yearly returns published by {name}.",
+    "sourceLink": "See the data",
+    "limits": [
+      "Only two regimes, estimated on 98 years: other splits are possible (boom years versus ordinary years, for example).",
+      "The regime is estimated on US stocks; in each regime, your allocation's return follows a normal distribution with its average and volatility.",
+      "US market, in dollars, before inflation: the goal is compared in the money of the time.",
+      "Rebalanced every January 1, no fees or taxes; the start is your net worth, invested according to the chosen allocation.",
       "Proxy classes follow a neighboring series; the part with no history is invested like the rest."
     ]
   },

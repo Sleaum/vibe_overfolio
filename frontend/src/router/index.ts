@@ -64,7 +64,7 @@ const routes: RouteRecordRaw[] = [
     // Rubrique Simulation : menu des méthodes à gauche (SimulationLayout.vue, lib/simulationMenu.js) ; /simulation ouvre
     // Monte Carlo, /simulation/backtesting le Backtesting, /simulation/stress-testing le Stress testing, /simulation/scenarios
     // les Scenarios, /simulation/parametric les modèles paramétriques,
-    // /simulation/bootstrap le Bootstrap. Les méthodes encore en préparation ont une page de présentation (SimulationMethodPage.vue).
+    // /simulation/bootstrap le Bootstrap, /simulation/regimes les modèles à régimes. Les méthodes encore en préparation ont une page de présentation (SimulationMethodPage.vue).
     path: '/simulation',
     component: () => import('../views/SimulationLayout.vue'),
     children: [
@@ -98,6 +98,12 @@ const routes: RouteRecordRaw[] = [
         name: 'Simulation-bootstrap',
         component: () => import('../views/SimulationBootstrapPage.vue'),
         meta: { titleKey: 'simMethods.bootstrap.title' },
+      },
+      {
+        path: 'regimes',
+        name: 'Simulation-regimes',
+        component: () => import('../views/SimulationRegimesPage.vue'),
+        meta: { titleKey: 'simMethods.regimes.title' },
       },
       ...UPCOMING_METHODS.map((item) => ({
         path: item.to.replace('/simulation/', ''),
