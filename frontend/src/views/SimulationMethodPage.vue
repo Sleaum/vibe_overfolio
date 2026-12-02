@@ -1,6 +1,6 @@
 <!--
   Présentation d'une méthode de la rubrique Simulation encore en préparation (route avec meta.method :
-  parametric, bootstrap, regimes, macro ; voir lib/simulationMenu.js). Les méthodes prêtes ont leur propre page
+  bootstrap, regimes, macro ; voir lib/simulationMenu.js). Les méthodes prêtes ont leur propre page
   (SimulationBacktestPage.vue, SimulationStressPage.vue, SimulationScenariosPage.vue…).
   Ce que fait la méthode, ce que la page montrera, et les données qu'elle utilisera. Textes : rubrique simMethods.
 -->

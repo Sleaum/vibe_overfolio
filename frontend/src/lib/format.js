@@ -25,6 +25,7 @@ const currencyCompact = (code) =>
   number(`currencyCompact-${code}`, { style: 'currency', currency: code, notation: 'compact', maximumFractionDigits: 1 })
 const euroFormat = () => currencyFormat('EUR')
 const oneDecimal = () => number('oneDecimal', { maximumFractionDigits: 1 })
+const twoDecimals = () => number('twoDecimals', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const integer = () => number('integer', { maximumFractionDigits: 0 })
 const percentFormat = () => number('percent', { style: 'percent', maximumFractionDigits: 1 })
 const percentTwo = () => number('percentTwo', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -130,6 +131,12 @@ export function percentPrecise(fraction) {
 export function formatDecimal(value) {
   const n = Number(value)
   return Number.isFinite(n) ? oneDecimal().format(n) : '–'
+}
+
+/** 0.456 -> "0,46" (toujours deux décimales : corrélations de Simulation > Parametric). */
+export function formatDecimal2(value) {
+  const n = Number(value)
+  return Number.isFinite(n) ? twoDecimals().format(n) : '–'
 }
 
 /** 5000 -> "5 000" (séparateurs de la langue active). */

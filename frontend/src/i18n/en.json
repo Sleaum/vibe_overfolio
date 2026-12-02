@@ -943,12 +943,7 @@
     },
     "parametric": {
       "title": "Parametric models",
-      "lead": "Computes risk and return measures directly with formulas, without random draws: parametric Value-at-Risk, Markowitz efficient frontier.",
-      "will": [
-        "Value-at-Risk and the average loss beyond it (CVaR) at 95% and 99%, over a month and a year.",
-        "The efficient frontier: the best allocations for each level of risk, and where your portfolio sits.",
-        "The returns, volatilities and correlations used, taken from historical data."
-      ]
+      "lead": "Computes risk and return measures directly with formulas, without random draws: parametric Value-at-Risk, Markowitz efficient frontier."
     },
     "bootstrap": {
       "title": "Block bootstrap",
@@ -1257,6 +1252,82 @@
       "Suggested returns are in dollars, on the US market; proxy classes follow a neighboring series."
     ],
     "notAdvice": "This is a projection tool, not a forecast or investment advice."
+  },
+  "parametricPage": {
+    "lead": "Uses formulas, with no random draws, to compute what your allocation can lose in a month or a year (Value-at-Risk), and where it sits on the Markowitz efficient frontier.",
+    "settings": "Portfolio and data",
+    "period": "Data used",
+    "periods": {
+      "all": "Since {year}",
+      "since1970": "Since {year}",
+      "since2000": "Since {year}",
+      "last20": "Last 20 years"
+    },
+    "results": "Results",
+    "kpi": {
+      "mean": "Expected return",
+      "meanHint": "Per year, average of yearly returns.",
+      "vol": "Volatility",
+      "volHint": "Standard deviation of yearly returns.",
+      "var": "1-year VaR at 95%",
+      "varHint": "Loss exceeded one year in twenty.",
+      "varAmount": "That is {amount} on your assets.",
+      "cvar": "1-year CVaR at 99%",
+      "cvarHint": "Average loss in the worst year in a hundred."
+    },
+    "var": {
+      "title": "Value-at-Risk and expected loss beyond it",
+      "note": "VaR: the loss exceeded only with a 5% (or 1%) probability over the period. CVaR: the average loss when it is. Computed with a normal distribution, from the expected return and the volatility.",
+      "horizon": "Period",
+      "level": "Confidence",
+      "var": "VaR",
+      "cvar": "CVaR",
+      "amount": "Amount",
+      "month": "1 month",
+      "year": "1 year",
+      "noAmount": "Without your sheet, losses are shown in % only.",
+      "amountNote": "Amounts based on {amount}: your gross assets today, without the part with no history."
+    },
+    "frontier": {
+      "title": "Efficient frontier",
+      "note": "For each level of risk, the mix of historical series with the best expected return, without short selling. The further your point is below the curve, the better another allocation would have done for the same risk.",
+      "curve": "Efficient frontier",
+      "seriesPoints": "Single series",
+      "alternatives": "On the frontier",
+      "sameRisk": "Same risk",
+      "sameReturn": "Same return",
+      "gmv": "Minimum variance",
+      "allocations": "Allocations compared",
+      "allocationsNote": "Same risk: the best allocation on the frontier for your volatility. Same return: the least volatile one for your expected return. Minimum variance: the least volatile of all. These allocations depend heavily on the data: they describe the past, they are not advice.",
+      "summary": "{name}: expected return {mean}, volatility {vol}; the frontier offers {better} for the same risk."
+    },
+    "stats": {
+      "title": "Returns, volatilities and correlations used",
+      "note": "Yearly returns from {from} to {to} ({count} years), in dollars, before inflation.",
+      "series": "Series",
+      "mean": "Expected return",
+      "vol": "Volatility",
+      "corrNote": "Right-hand columns: correlation between two series, from -1 (they move in opposite directions) to 1 (they move together)."
+    },
+    "short": {
+      "stocks": "Stocks",
+      "smallCaps": "Small caps",
+      "bonds": "Bonds",
+      "bills": "Cash",
+      "realEstate": "Real estate",
+      "gold": "Gold"
+    },
+    "limitsTitle": "Source and limits",
+    "sourceText": "Yearly returns published by {name}.",
+    "sourceLink": "See the data",
+    "limits": [
+      "The normal distribution underestimates crashes: real extreme losses are more frequent (see Stress testing and Bootstrap).",
+      "Averages, volatilities and correlations change with the chosen period, and so does the frontier.",
+      "Yearly data: the 1-month VaR is derived with a simple rule (average / 12, volatility / √12).",
+      "US market, in dollars, before inflation, no fees or taxes; proxy classes follow a neighboring series.",
+      "The part with no history (crypto, other investments) is not counted."
+    ],
+    "notAdvice": "These are calculations on the past, not a forecast or investment advice."
   },
   "login": {
     "lead": "Sign in with your Google account to use Overfolio.",

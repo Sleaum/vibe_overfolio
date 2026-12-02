@@ -943,12 +943,7 @@
     },
     "parametric": {
       "title": "Modèles paramétriques",
-      "lead": "Calcule directement des mesures de risque et de rendement par des formules, sans tirage aléatoire : Value-at-Risk paramétrique, frontière efficiente de Markowitz.",
-      "will": [
-        "La Value-at-Risk et la perte moyenne au-delà (CVaR) à 95 % et 99 %, sur un mois et sur un an.",
-        "La frontière efficiente : les meilleures répartitions pour chaque niveau de risque, et la place de ton portefeuille.",
-        "Les rendements, volatilités et corrélations utilisés, tirés des données historiques."
-      ]
+      "lead": "Calcule directement des mesures de risque et de rendement par des formules, sans tirage aléatoire : Value-at-Risk paramétrique, frontière efficiente de Markowitz."
     },
     "bootstrap": {
       "title": "Bootstrap par blocs",
@@ -1257,6 +1252,82 @@
       "Rendements proposés en dollars, sur le marché américain ; les classes approchées suivent une série voisine."
     ],
     "notAdvice": "C’est un outil de projection, pas une prévision ni un conseil en investissement."
+  },
+  "parametricPage": {
+    "lead": "Calcule, par des formules et sans tirage au hasard, ce que ta répartition peut perdre en un mois ou en un an (Value-at-Risk), et la place qu’elle occupe sur la frontière efficiente de Markowitz.",
+    "settings": "Portefeuille et données",
+    "period": "Données utilisées",
+    "periods": {
+      "all": "Depuis {year}",
+      "since1970": "Depuis {year}",
+      "since2000": "Depuis {year}",
+      "last20": "20 dernières années"
+    },
+    "results": "Résultats",
+    "kpi": {
+      "mean": "Rendement attendu",
+      "meanHint": "Par an, moyenne des rendements annuels.",
+      "vol": "Volatilité",
+      "volHint": "Écart type des rendements annuels.",
+      "var": "VaR à 95 % sur 1 an",
+      "varHint": "Perte dépassée une année sur vingt.",
+      "varAmount": "Soit {amount} sur ton patrimoine.",
+      "cvar": "CVaR à 99 % sur 1 an",
+      "cvarHint": "Perte moyenne dans la pire année sur cent."
+    },
+    "var": {
+      "title": "Value-at-Risk et perte moyenne au-delà",
+      "note": "VaR : la perte qui n’est dépassée qu’avec une probabilité de 5 % (ou de 1 %) sur la période. CVaR : la perte moyenne quand elle l’est. Calcul avec une loi normale, à partir du rendement attendu et de la volatilité.",
+      "horizon": "Période",
+      "level": "Confiance",
+      "var": "VaR",
+      "cvar": "CVaR",
+      "amount": "Montant",
+      "month": "1 mois",
+      "year": "1 an",
+      "noAmount": "Sans ta feuille, les pertes sont en % seulement.",
+      "amountNote": "Montants calculés sur {amount} : ton patrimoine brut d’aujourd’hui, sans la part sans historique."
+    },
+    "frontier": {
+      "title": "Frontière efficiente",
+      "note": "Pour chaque niveau de risque, la répartition entre les séries historiques qui a le meilleur rendement attendu, sans vente à découvert. Plus ton point est sous la courbe, plus une autre répartition aurait fait mieux pour le même risque.",
+      "curve": "Frontière efficiente",
+      "seriesPoints": "Séries seules",
+      "alternatives": "Sur la frontière",
+      "sameRisk": "Même risque",
+      "sameReturn": "Même rendement",
+      "gmv": "Variance minimale",
+      "allocations": "Répartitions comparées",
+      "allocationsNote": "Même risque : la meilleure répartition de la frontière pour ta volatilité. Même rendement : la moins volatile pour ton rendement attendu. Variance minimale : la moins volatile de toutes. Ces répartitions dépendent beaucoup des données : elles décrivent le passé, pas un conseil.",
+      "summary": "{name} : rendement attendu {mean}, volatilité {vol} ; la frontière offre {better} pour le même risque."
+    },
+    "stats": {
+      "title": "Rendements, volatilités et corrélations utilisés",
+      "note": "Rendements annuels de {from} à {to} ({count} ans), en dollars, avant inflation.",
+      "series": "Série",
+      "mean": "Rendement attendu",
+      "vol": "Volatilité",
+      "corrNote": "Colonnes de droite : corrélation entre deux séries, de -1 (elles vont en sens contraire) à 1 (elles vont ensemble)."
+    },
+    "short": {
+      "stocks": "Actions",
+      "smallCaps": "Petites cap.",
+      "bonds": "Obligations",
+      "bills": "Monétaire",
+      "realEstate": "Immobilier",
+      "gold": "Or"
+    },
+    "limitsTitle": "Source et limites",
+    "sourceText": "Rendements annuels publiés par {name}.",
+    "sourceLink": "Voir les données",
+    "limits": [
+      "La loi normale sous-estime les krachs : les vraies pertes extrêmes sont plus fréquentes (voir Stress testing et Bootstrap).",
+      "Les moyennes, volatilités et corrélations changent selon la période choisie, et la frontière avec elles.",
+      "Données annuelles : la VaR sur un mois en est tirée par une règle simple (moyenne / 12, volatilité / √12).",
+      "Marché américain, en dollars, avant inflation, sans frais ni impôts ; les classes approchées suivent une série voisine.",
+      "La part sans historique (cryptos, autres placements) n’est pas comptée."
+    ],
+    "notAdvice": "Ce sont des calculs sur le passé, pas une prévision ni un conseil en investissement."
   },
   "login": {
     "lead": "Connecte-toi avec ton compte Google pour accéder à Overfolio.",
