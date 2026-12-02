@@ -28,6 +28,7 @@ export function sitePages() {
     '/simulation/scenarios',
     '/simulation/parametric',
     '/simulation/bootstrap',
+    '/simulation/regimes',
     '/models/target',
     '/models',
     '/newpage',

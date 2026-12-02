@@ -951,12 +951,7 @@
     },
     "regimes": {
       "title": "Modèles à régimes",
-      "lead": "Fait alterner le marché entre plusieurs états (expansion et crise, volatilité faible et forte), avec des probabilités de passer de l'un à l'autre (chaîne de Markov).",
-      "will": [
-        "Deux régimes estimés sur l'historique, avec leurs rendements, leur volatilité et leur durée moyenne.",
-        "Des trajectoires qui passent d'un régime à l'autre, et la probabilité d'atteindre ton objectif.",
-        "Le temps passé en crise sur la période, et son effet sur le résultat."
-      ]
+      "lead": "Fait alterner le marché entre plusieurs états (expansion et crise, volatilité faible et forte), avec des probabilités de passer de l'un à l'autre (chaîne de Markov)."
     },
     "macro": {
       "title": "Simulation par facteurs macroéconomiques",
@@ -1371,6 +1366,66 @@
       "Marché américain, en dollars, avant inflation : l’objectif est comparé en monnaie de l’époque.",
       "Rééquilibrage chaque 1er janvier, sans frais ni impôts ; rendement de l’année réparti sur ses douze mois.",
       "Le départ est ton patrimoine net, placé tout entier selon la répartition choisie ; tes dettes ne changent pas.",
+      "Les classes approchées suivent une série voisine ; la part sans historique est placée comme le reste."
+    ]
+  },
+  "regimesPage": {
+    "lead": "Fait alterner le marché entre expansion et crise, comme depuis 1928, puis projette ton patrimoine jusqu’à ton objectif à travers ces changements de régime.",
+    "results": "Résultats",
+    "years": "{count} an | {count} ans",
+    "kpi": {
+      "chance": "Chance d’atteindre l’objectif",
+      "chanceHint": "{amount} en {date}.",
+      "noGoal": "Pas d’objectif à venir : règle-le plus haut.",
+      "median": "Patrimoine médian",
+      "medianHint": "En {date} : la moitié des tirages fait mieux.",
+      "crisisTime": "Temps passé en crise",
+      "crisisTimeHint": "En moyenne sur les {years} ans à venir, selon les tirages.",
+      "crisisLength": "Durée moyenne d’une crise",
+      "crisisLengthHint": "Et {expansion} pour une expansion."
+    },
+    "regimes": {
+      "title": "Deux régimes estimés sur l’historique",
+      "note": "Chaque année reçoit une probabilité d’être en crise, d’après les rendements des actions américaines. Années classées en crise : {years}.",
+      "chartTitle": "Rendement des actions américaines chaque année, par régime",
+      "regime": "Régime",
+      "stocksMean": "Actions : rendement",
+      "stocksVol": "Volatilité",
+      "mineMean": "{name} : rendement",
+      "mineVol": "Volatilité",
+      "duration": "Durée moyenne",
+      "time": "Part du temps",
+      "expansion": "Expansion",
+      "crisis": "Crise",
+      "transitions": "Chaque année, une expansion continue avec une probabilité de {stay} ; une crise se termine avec une probabilité de {leave}.",
+      "stocksReturn": "Actions américaines",
+      "probability": "Probabilité de crise",
+      "year": "Année"
+    },
+    "chart": {
+      "title": "Éventail de ton patrimoine",
+      "note": "{runs} trajectoires qui passent d’un régime à l’autre : médiane, la moitié des tirages (25-75 %) et huit sur dix (10-90 %), versements compris.",
+      "date": "Date",
+      "summary": "{name} : patrimoine médian {median} en {date}, chance d’atteindre l’objectif {chance}."
+    },
+    "effect": {
+      "title": "Effet du temps passé en crise",
+      "note": "Les tirages groupés selon la part des {years} prochaines années passées en crise.",
+      "time": "Années en crise",
+      "share": "Part des tirages",
+      "chance": "Chance d’atteindre l’objectif",
+      "median": "Patrimoine médian en {date}",
+      "between": "De {low} à {high}",
+      "more": "{low} ou plus"
+    },
+    "limitsTitle": "Source et limites",
+    "sourceText": "Régimes estimés sur les rendements annuels publiés par {name}.",
+    "sourceLink": "Voir les données",
+    "limits": [
+      "Deux régimes seulement, estimés sur 98 années : d’autres découpages sont possibles (années fastes contre années ordinaires, par exemple).",
+      "Le régime est estimé sur les actions américaines ; dans chaque régime, le rendement de ta répartition suit une loi normale de sa moyenne et de sa volatilité.",
+      "Marché américain, en dollars, avant inflation : l’objectif est comparé en monnaie de l’époque.",
+      "Rééquilibrage chaque 1er janvier, sans frais ni impôts ; le départ est ton patrimoine net, placé selon la répartition choisie.",
       "Les classes approchées suivent une série voisine ; la part sans historique est placée comme le reste."
     ]
   },

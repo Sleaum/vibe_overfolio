@@ -40,8 +40,9 @@ export function quantile(sorted, p) {
 /**
  * Toutes les trajectoires d'une méthode au hasard : `drawYear(run, k)` donne le rendement de l'année k du tirage.
  * Renvoie { checkpoints: [{ month, values: [p10..p90] }], goalChance, reachedMedianMonth, finals (triés) }.
+ * `onRun(run, path)` (facultatif) reçoit chaque trajectoire (projectPath) : pour relier un résultat à son tirage.
  */
-export function projectRuns(drawYear, { runs, start, contribution, months, goal = null }) {
+export function projectRuns(drawYear, { runs, start, contribution, months, goal = null, onRun = null }) {
   const width = Math.ceil(months / 12)
   const columns = Array.from({ length: width }, () => new Float64Array(runs))
   const finals = new Float64Array(runs)
@@ -53,6 +54,7 @@ export function projectRuns(drawYear, { runs, start, contribution, months, goal 
     path.checkpoints.forEach((point, c) => (columns[c][r] = point.value))
     if (r === 0) checkpointMonths = path.checkpoints.map((point) => point.month)
     finals[r] = path.final
+    onRun?.(r, path)
     if (path.reached !== null) {
       reached++
       reachedMonths.push(path.reached)
