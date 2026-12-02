@@ -939,12 +939,7 @@
     },
     "scenarios": {
       "title": "Scenario analysis",
-      "lead": "Projects the portfolio's growth under a few fixed assumptions (central, optimistic, pessimistic), without random draws.",
-      "will": [
-        "Three curves up to your goal: central, optimistic and pessimistic.",
-        "Fixed returns per asset class, which you can change, and your contributions.",
-        "The year each scenario reaches your goal, if it does."
-      ]
+      "lead": "Projects the portfolio's growth under a few fixed assumptions (central, optimistic, pessimistic), without random draws."
     },
     "parametric": {
       "title": "Parametric models",
@@ -1017,6 +1012,25 @@
     "proxy": "proxy",
     "proxyHelp": "Proxy: with no series of its own over the whole period, the closest series stands in (for example, international stocks follow US stocks).",
     "excluded": "{share} of the allocation has no historical series (crypto, other investments): the rest is scaled back up to 100%."
+  },
+  "projectionInputs": {
+    "legend": "Start, contribution and goal",
+    "start": "Start",
+    "contribution": "Monthly contribution",
+    "goalAmount": "Goal",
+    "goalDate": "Goal date",
+    "perMonth": "{currency} / month",
+    "reset": "Back to the suggested values",
+    "today": "Today",
+    "goal": "Goal",
+    "hint": {
+      "start": "Your net worth today (assets minus debts), invested according to the chosen allocation.",
+      "startManual": "Your sheet can't be read: set the starting amount.",
+      "contribution": "Average of your last 12 months (inflows - outflows - taxes from the inout tab).",
+      "contributionManual": "No readable inout tab: set your contribution.",
+      "goal": "Your next goal from the history tab.",
+      "goalManual": "No goal in the history tab: twice the start in 15 years, to adjust."
+    }
   },
   "backtestPage": {
     "lead": "Replays an allocation on actual US market returns since 1928, rebalanced every year, and compares it with a 100% stock portfolio and a 60/40.",
@@ -1200,6 +1214,49 @@
       "The next crisis won't look like any of these: the custom shock is there to test other assumptions."
     ],
     "notAdvice": "This is a look back, not a forecast or investment advice."
+  },
+  "scenariosPage": {
+    "lead": "Projects your wealth up to your goal under three fixed assumptions, with no random draws: pessimistic, central and optimistic.",
+    "results": "Results",
+    "names": {
+      "pessimistic": "Pessimistic",
+      "central": "Central",
+      "optimistic": "Optimistic"
+    },
+    "kpi": {
+      "label": "{name} ({rate} a year)",
+      "noGoal": "Value in 15 years: the goal date has passed.",
+      "notReached": "Goal not reached by {date}.",
+      "already": "Goal already reached today.",
+      "reached": "Goal reached in {date}."
+    },
+    "chart": {
+      "title": "Your wealth in the three scenarios",
+      "note": "Year-end value, contributions included, fixed returns, no fees or taxes.",
+      "date": "Date",
+      "summary": "{name}, central scenario: {value} on the goal date. {reach}"
+    },
+    "returns": {
+      "title": "Returns by asset class",
+      "note": "Suggested from US history since 1928: central, the series' annualized return; pessimistic and optimistic, the worst 10% and the best 10% of {years}-year periods. Change a box to enter your own assumption.",
+      "reset": "Back to the suggested returns",
+      "class": "Asset class",
+      "share": "Weight",
+      "cell": "Yearly return, {scenario}, {cls}",
+      "portfolio": "Your portfolio"
+    },
+    "excluded": "{share} of the allocation (crypto, other investments) has no historical series: in the projection, it is invested like the rest.",
+    "limitsTitle": "Source and limits",
+    "sourceText": "Suggested returns based on the yearly returns published by {name}.",
+    "sourceLink": "See the data",
+    "limits": [
+      "A fixed return every year: real years alternate gains and losses, and the order of bad years matters (see Bootstrap and Monte Carlo).",
+      "Nominal amounts, inflation not deducted: the goal is compared in the money of the time.",
+      "Rebalanced every January 1, no fees or taxes.",
+      "The start is your net worth, entirely invested according to the chosen allocation; your debts don't change.",
+      "Suggested returns are in dollars, on the US market; proxy classes follow a neighboring series."
+    ],
+    "notAdvice": "This is a projection tool, not a forecast or investment advice."
   },
   "login": {
     "lead": "Sign in with your Google account to use Overfolio.",
