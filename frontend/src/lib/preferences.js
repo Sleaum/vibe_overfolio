@@ -11,6 +11,7 @@ export const PREFERENCES = {
   backtest: 'overfolio.backtest.v1', // choix de la page Simulation > Backtesting : portefeuille, période, courbe (JSON)
   scenarios: 'overfolio.scenarios.v1', // choix de la page Simulation > Scenarios : portefeuille, départ, objectif, rendements saisis (JSON)
   parametric: 'overfolio.parametric.v1', // choix de la page Simulation > Parametric : portefeuille, données utilisées (JSON)
+  bootstrap: 'overfolio.bootstrap.v1', // choix de la page Simulation > Bootstrap : portefeuille, départ, objectif, taille des blocs (JSON)
   stress: 'overfolio.stress.v1', // choix de la page Simulation > Stress testing : portefeuille, crise détaillée, choc sur mesure (JSON)
   amounts: 'overfolio-amounts', // 'gross' | 'net' : bouton Brut / Net de Charts (lib/amounts.js)
   currency: 'overfolio-currency', // devise d'affichage de Charts et Simulation (lib/displayCurrency.js) ; absente = euro

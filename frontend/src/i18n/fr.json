@@ -947,12 +947,7 @@
     },
     "bootstrap": {
       "title": "Bootstrap par blocs",
-      "lead": "Tire au hasard dans les rendements historiques réels, par blocs d'années consécutives, pour garder les enchaînements et les années extrêmes.",
-      "will": [
-        "Des milliers de trajectoires faites de vraies années de marché, tirées par blocs.",
-        "Le même éventail que Monte Carlo (médiane, fourchettes) et la probabilité d'atteindre ton objectif.",
-        "La taille des blocs à régler, et la comparaison avec Monte Carlo."
-      ]
+      "lead": "Tire au hasard dans les rendements historiques réels, par blocs d'années consécutives, pour garder les enchaînements et les années extrêmes."
     },
     "regimes": {
       "title": "Modèles à régimes",
@@ -1328,6 +1323,56 @@
       "La part sans historique (cryptos, autres placements) n’est pas comptée."
     ],
     "notAdvice": "Ce sont des calculs sur le passé, pas une prévision ni un conseil en investissement."
+  },
+  "bootstrapPage": {
+    "lead": "Fabrique {runs} trajectoires de ton patrimoine avec de vraies années de marché (1928-2025), tirées au hasard par blocs d’années consécutives pour garder les enchaînements et les années extrêmes.",
+    "block": "Taille des blocs",
+    "blockHint": "Des blocs longs gardent les enchaînements (krach puis reprise, inflation qui dure).",
+    "years": "{count} an | {count} ans",
+    "results": "Résultats",
+    "kpi": {
+      "chance": "Chance d’atteindre l’objectif",
+      "chanceHint": "{amount} en {date}.",
+      "noGoal": "Pas d’objectif à venir : règle-le plus haut.",
+      "median": "Patrimoine médian",
+      "medianHint": "En {date} : la moitié des tirages fait mieux.",
+      "range": "Dans les 10 % les moins bons",
+      "rangeHint": "Et {high} ou plus dans les 10 % les meilleurs.",
+      "normal": "Avec une loi normale",
+      "normalHint": "Chance d’atteindre l’objectif, mêmes moyenne et volatilité (comme Monte Carlo)."
+    },
+    "chart": {
+      "title": "Éventail de ton patrimoine",
+      "note": "Fin de chaque année, versements compris : médiane, la moitié des tirages (25-75 %) et huit sur dix (10-90 %). Blocs de {block}.",
+      "date": "Date",
+      "summary": "{name} : patrimoine médian {median} en {date}, chance d’atteindre l’objectif {chance}."
+    },
+    "compare": {
+      "title": "Blocs, années une à une, loi normale",
+      "note": "Même portefeuille, mêmes versements. Loi normale : rendements annuels tirés au hasard avec la moyenne ({mean}) et la volatilité ({vol}) des vraies années, comme le fait Monte Carlo.",
+      "measure": "Mesure",
+      "blocks": "Blocs de {block}",
+      "single": "Années une à une",
+      "normal": "Loi normale",
+      "rows": {
+        "chance": "Chance d’atteindre l’objectif",
+        "p10": "10 % les moins bons, en {date}",
+        "median": "Médiane, en {date}",
+        "p90": "10 % les meilleurs, en {date}",
+        "reach": "La moitié des tirages atteint l’objectif"
+      },
+      "monteCarlo": "Monte Carlo suit chaque type d’actif avec ses propres hypothèses, mois par mois :"
+    },
+    "limitsTitle": "Source et limites",
+    "sourceText": "Années tirées des rendements annuels publiés par {name}.",
+    "sourceLink": "Voir les données",
+    "limits": [
+      "Le futur est fait des années passées, recomposées : rien de pire que la pire année américaine depuis 1928.",
+      "Marché américain, en dollars, avant inflation : l’objectif est comparé en monnaie de l’époque.",
+      "Rééquilibrage chaque 1er janvier, sans frais ni impôts ; rendement de l’année réparti sur ses douze mois.",
+      "Le départ est ton patrimoine net, placé tout entier selon la répartition choisie ; tes dettes ne changent pas.",
+      "Les classes approchées suivent une série voisine ; la part sans historique est placée comme le reste."
+    ]
   },
   "login": {
     "lead": "Connecte-toi avec ton compte Google pour accéder à Overfolio.",

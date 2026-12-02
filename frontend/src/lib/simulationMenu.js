@@ -10,7 +10,7 @@ export const SIMULATION_MENU = [
   { key: 'stress', to: '/simulation/stress-testing', ready: true },
   { key: 'scenarios', to: '/simulation/scenarios', ready: true },
   { key: 'parametric', to: '/simulation/parametric', ready: true },
-  { key: 'bootstrap', to: '/simulation/bootstrap', ready: false },
+  { key: 'bootstrap', to: '/simulation/bootstrap', ready: true },
   { key: 'regimes', to: '/simulation/regimes', ready: false },
   { key: 'macro', to: '/simulation/macro-factors', ready: false },
 ].map((item) => ({ ...item, title: MENU_NAMES[item.key] }))
