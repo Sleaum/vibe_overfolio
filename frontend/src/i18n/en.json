@@ -947,12 +947,7 @@
     },
     "bootstrap": {
       "title": "Block bootstrap",
-      "lead": "Draws at random from real historical returns, in blocks of consecutive years, to keep sequences and extreme years.",
-      "will": [
-        "Thousands of paths made of real market years, drawn in blocks.",
-        "The same fan as Monte Carlo (median, ranges) and the probability of reaching your goal.",
-        "Adjustable block size, and a comparison with Monte Carlo."
-      ]
+      "lead": "Draws at random from real historical returns, in blocks of consecutive years, to keep sequences and extreme years."
     },
     "regimes": {
       "title": "Regime-switching models",
@@ -1328,6 +1323,56 @@
       "The part with no history (crypto, other investments) is not counted."
     ],
     "notAdvice": "These are calculations on the past, not a forecast or investment advice."
+  },
+  "bootstrapPage": {
+    "lead": "Builds {runs} paths for your wealth from real market years (1928-2025), drawn at random in blocks of consecutive years to keep sequences and extreme years.",
+    "block": "Block size",
+    "blockHint": "Long blocks keep sequences (crash then recovery, lasting inflation).",
+    "years": "{count} year | {count} years",
+    "results": "Results",
+    "kpi": {
+      "chance": "Chance of reaching the goal",
+      "chanceHint": "{amount} by {date}.",
+      "noGoal": "No upcoming goal: set it above.",
+      "median": "Median wealth",
+      "medianHint": "In {date}: half of the draws do better.",
+      "range": "In the worst 10%",
+      "rangeHint": "And {high} or more in the best 10%.",
+      "normal": "With a normal distribution",
+      "normalHint": "Chance of reaching the goal, same average and volatility (like Monte Carlo)."
+    },
+    "chart": {
+      "title": "Range of your wealth",
+      "note": "End of each year, contributions included: median, half of the draws (25-75%) and eight in ten (10-90%). Blocks of {block}.",
+      "date": "Date",
+      "summary": "{name}: median wealth {median} in {date}, chance of reaching the goal {chance}."
+    },
+    "compare": {
+      "title": "Blocks, single years, normal distribution",
+      "note": "Same portfolio, same contributions. Normal distribution: yearly returns drawn at random with the average ({mean}) and volatility ({vol}) of the real years, as Monte Carlo does.",
+      "measure": "Measure",
+      "blocks": "Blocks of {block}",
+      "single": "Single years",
+      "normal": "Normal distribution",
+      "rows": {
+        "chance": "Chance of reaching the goal",
+        "p10": "Worst 10%, in {date}",
+        "median": "Median, in {date}",
+        "p90": "Best 10%, in {date}",
+        "reach": "Half of the draws reach the goal"
+      },
+      "monteCarlo": "Monte Carlo follows each asset type with its own assumptions, month by month:"
+    },
+    "limitsTitle": "Source and limits",
+    "sourceText": "Years drawn from the yearly returns published by {name}.",
+    "sourceLink": "See the data",
+    "limits": [
+      "The future is made of past years, reshuffled: nothing worse than the worst US year since 1928.",
+      "US market, in dollars, before inflation: the goal is compared in the money of the time.",
+      "Rebalanced every January 1, no fees or taxes; each year's return spread over its twelve months.",
+      "The start is your net worth, entirely invested according to the chosen allocation; your debts don't change.",
+      "Proxy classes follow a neighboring series; the part with no history is invested like the rest."
+    ]
   },
   "login": {
     "lead": "Sign in with your Google account to use Overfolio.",

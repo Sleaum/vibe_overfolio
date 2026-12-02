@@ -27,6 +27,7 @@ export function sitePages() {
     '/simulation/stress-testing',
     '/simulation/scenarios',
     '/simulation/parametric',
+    '/simulation/bootstrap',
     '/models/target',
     '/models',
     '/newpage',
