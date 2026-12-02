@@ -9,7 +9,7 @@ export const SIMULATION_MENU = [
   { key: 'backtest', to: '/simulation/backtesting', ready: true },
   { key: 'stress', to: '/simulation/stress-testing', ready: true },
   { key: 'scenarios', to: '/simulation/scenarios', ready: true },
-  { key: 'parametric', to: '/simulation/parametric', ready: false },
+  { key: 'parametric', to: '/simulation/parametric', ready: true },
   { key: 'bootstrap', to: '/simulation/bootstrap', ready: false },
   { key: 'regimes', to: '/simulation/regimes', ready: false },
   { key: 'macro', to: '/simulation/macro-factors', ready: false },
