@@ -20,6 +20,10 @@
 //   POST   /api/auth/google/drive/revoke/ -> retire l'accès aux feuilles (mode 3)
 //   GET    /api/owner/summary/      -> page Admin (propriétaire seulement) : comptes par accès, abonnements, activité
 //   GET    /api/owner/accounts/?page=&page_size=&q=&sort= -> { count, page, pages, page_size, sort, results[] }
+//   GET    /api/demo/               -> { profiles: [{ id, group, highlight, months, tabs, date, assets, liabilities, net,
+//                                    lines, allocation: [{ asset, amount }] }] } : feuilles de démo (montants en euros)
+//   GET    /api/demo/<profil>/data/<onglet>/ -> comme /api/data/<onglet>/, sur la feuille de démo du profil
+//   (feuilles de démo : ouvertes aux membres, lecture seule ; lib/demo.js)
 //   Les données (/api/data/) et la configuration (/api/sheet-config/) sont celles du compte connecté.
 //   Toute route exige un compte connecté et autorisé (sauf /api/auth/me/, logout et la connexion avec Google) :
 //   401 login_required sans session, 402 subscription_required pour un membre hors de la page GoogleSheet,
@@ -142,14 +146,27 @@ export const listTables = () => request('/api/data/')
 // currency : devise d'affichage (lib/displayCurrency.js) ; absente = montants en euros.
 // projection : history avec en plus le mois prochain, tiré de portfolio (graphiques de Flow).
 // raw : cellules telles que la feuille les donne (page GoogleSheet) ; sinon lignes lues par googlesheet/schema.py.
-export function getTable(name, currency = '', { projection = false, raw = false } = {}) {
+export function getTable(name, currency = '', options = {}) {
+  return request(`/api/data/${encodeURIComponent(name)}/${tableQuery(currency, options)}`)
+}
+
+/** Même réponse que getTable, sur la feuille de démo du profil `profile` (lib/demo.js). */
+export function getDemoTable(profile, name, currency = '', options = {}) {
+  return request(`/api/demo/${encodeURIComponent(profile)}/data/${encodeURIComponent(name)}/${tableQuery(currency, options)}`)
+}
+
+/** « ?currency=…&projection=1&values=raw », ou '' sans option. */
+function tableQuery(currency = '', { projection = false, raw = false } = {}) {
   const query = new URLSearchParams()
   if (currency) query.set('currency', currency)
   if (projection) query.set('projection', '1')
   if (raw) query.set('values', 'raw')
   const search = query.toString()
-  return request(`/api/data/${encodeURIComponent(name)}/${search ? `?${search}` : ''}`)
+  return search ? `?${search}` : ''
 }
+
+// Profils des feuilles de démo, avec leurs montants et leur répartition (page GoogleSheet > Demo)
+export const listDemoProfiles = () => request('/api/demo/')
 
 // Devises proposées pour l'affichage, avec leur dernier taux : { date, currencies: [{ code, rate }] }
 export const getCurrencies = () => request('/api/fx/currencies/')

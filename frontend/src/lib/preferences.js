@@ -21,6 +21,7 @@ export const PREFERENCES = {
   performance: 'overfolio-performance', // périodes de Snapshot en jours, « 30,90 » (lib/performanceWindows.js) ; absente = 30,90,365
   privacy: 'overfolio-privacy', // 'on' : montants masqués (bouton Privacy de l'en-tête, lib/privacy.js) ; absente = visibles
   riskFree: 'overfolio-risk-free', // taux sans risque de la page Performance, en % par an (« 2.5 ») ; absente = 0
+  demo: 'overfolio-demo', // profil de la feuille de démo affiché dans Charts (lib/demo.js) ; absente = ta feuille
   // Ancien emplacement des couleurs des types d'actifs : elles sont désormais sur le profil, en base.
   // Lu une fois pour les recopier sur le profil, puis effacé (assetColorsSetting de lib/palette.js).
   assetColors: 'overfolio-asset-colors',

@@ -1,0 +1,171 @@
+"""Feuilles de démo : profils (profiles.py), tables écrites en base (services.py), API /api/demo/ (views.py)."""
+import datetime
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+
+from core.tests_access import account
+from googlesheet.models import SheetTable
+from googlesheet.schema import ASSETS, LIABILITIES, normalize_rows, table_schema
+from fx.ecb import Update
+
+from .profiles import PROFILES, TABS, build_tables, find_profile, month_starts, summary
+from .services import demo_owner, is_demo_user, source_of
+
+TODAY = datetime.date(2026, 12, 4)
+NO_RATES = mock.patch("wealth.currencies.update_rates", return_value=Update())
+
+
+class ProfileTests(TestCase):
+    def test_month_starts_end_with_the_current_month(self):
+        self.assertEqual(
+            month_starts(datetime.date(2026, 2, 17), 3),
+            [datetime.date(2025, 12, 1), datetime.date(2026, 1, 1), datetime.date(2026, 2, 1)],
+        )
+
+    def test_every_tab_uses_known_columns_only(self):
+        for profile in PROFILES:
+            for name, (columns, rows) in build_tables(profile, TODAY).items():
+                with self.subTest(profile=profile.id, tab=name):
+                    known = {column.name for column in table_schema(name)}
+                    self.assertEqual(set(columns) - known, set())
+                    normalized = normalize_rows(name, columns, rows)
+                    self.assertEqual(normalized.invalid_cells, 0)
+                    self.assertTrue(rows)
+
+    def test_portfolio_is_the_last_month_of_history(self):
+        for profile in PROFILES:
+            tables = build_tables(profile, TODAY)
+            _, portfolio = tables["portfolio"]
+            _, history = tables["history"]
+            last = [row for row in history if row["Date"] == "2026-12-01"]
+            with self.subTest(profile=profile.id):
+                self.assertEqual(len(history), profile.months * len(profile.lines))
+                self.assertEqual({row["Date"] for row in portfolio}, {"2026-12-04"})
+                self.assertEqual([row[ASSETS] for row in portfolio], [row[ASSETS] for row in last])
+                self.assertEqual([row[LIABILITIES] for row in portfolio], [row[LIABILITIES] for row in last])
+
+    def test_debts_are_negative_and_shrink(self):
+        _, history = build_tables(find_profile("family"), TODAY)["history"]
+        mortgage = [row[LIABILITIES] for row in history if row["Instrument"] == "Mortgage"]
+        self.assertTrue(all(value < 0 for value in mortgage))
+        self.assertLess(mortgage[0], mortgage[-1])  # -215 000 au départ, moins à la fin
+        self.assertTrue(all(row[ASSETS] is None for row in history if row["Instrument"] == "Mortgage"))
+
+    def test_inout_counts_purchases_and_repayments(self):
+        tables = build_tables(find_profile("family"), TODAY)
+        _, inout = tables["inout"]
+        self.assertEqual(len(inout), find_profile("family").months - 1)  # pas de versement au premier relevé
+        self.assertTrue(all(row["In"] > 850 + 350 for row in inout))  # au moins le capital remboursé des deux prêts
+
+    def test_stock_attributes_only_for_the_stock_picker(self):
+        picker, _ = build_tables(find_profile("picker"), TODAY)["portfolio"]
+        starter, _ = build_tables(find_profile("starter"), TODAY)["portfolio"]
+        self.assertIn("Sector", picker)
+        self.assertNotIn("Sector", starter)
+
+    def test_budget_balances(self):
+        """Ce qui entre dans un poste en ressort : les montants de chaque profil se tiennent."""
+        for profile in PROFILES:
+            flows = profile.budget
+            inside = {target: 0.0 for _, target, _ in flows}
+            outside = {source: 0.0 for source, _, _ in flows}
+            for source, target, value in flows:
+                inside[target] += value
+                outside[source] += value
+            with self.subTest(profile=profile.id):
+                for name in set(inside) & set(outside):
+                    self.assertEqual(inside[name], outside[name], name)
+
+    def test_summary(self):
+        data = summary(find_profile("family"), TODAY)
+        self.assertEqual(data["tabs"], list(TABS))
+        self.assertEqual(data["allocation"][0]["asset"], "real estate")
+        self.assertAlmostEqual(data["net"], data["assets"] + data["liabilities"])
+        self.assertLess(data["liabilities"], 0)
+        self.assertAlmostEqual(sum(item["amount"] for item in data["allocation"]), data["assets"])
+
+    def test_find_profile(self):
+        self.assertEqual(find_profile(" Young ").id, "young")
+        self.assertIsNone(find_profile("nobody"))
+
+
+class ServiceTests(TestCase):
+    def test_tables_are_written_once_per_month(self):
+        profile = find_profile("young")
+        with NO_RATES:
+            owner = demo_owner(profile, TODAY)
+            self.assertTrue(is_demo_user(owner))
+            self.assertFalse(owner.has_usable_password())
+            tables = SheetTable.objects.filter(user=owner)
+            self.assertEqual(sorted(tables.values_list("name", flat=True)), sorted(TABS))
+            self.assertEqual(set(tables.values_list("source", flat=True)), {source_of(profile, TODAY)})
+            first = tables.get(name="history").synced_at
+
+            self.assertEqual(demo_owner(profile, TODAY + datetime.timedelta(days=3)), owner)
+            self.assertEqual(tables.get(name="history").synced_at, first)  # même mois : rien n'est réécrit
+
+            demo_owner(profile, datetime.date(2027, 1, 2))
+            history = tables.get(name="history")
+            self.assertEqual(history.source, source_of(profile, datetime.date(2027, 1, 2)))
+            self.assertEqual(history.rows.last().data["Date"], "2027-01-01")
+
+    def test_profiles_have_separate_owners(self):
+        with NO_RATES:
+            young = demo_owner(find_profile("young"), TODAY)
+            retire = demo_owner(find_profile("retire"), TODAY)
+        self.assertNotEqual(young, retire)
+        self.assertFalse(SheetTable.objects.filter(user__isnull=True).exists())  # les données du site ne bougent pas
+
+
+@override_settings(API_LOGIN_REQUIRED=True, ACCESS_EVERYONE_FOR_TESTS=False)
+class ApiTests(TestCase):
+    """Ouverte aux membres (sans abonnement), fermée sans session ; ne touche jamais aux tables du compte."""
+
+    def setUp(self):
+        self.member = account()  # membre : ni abonnement, ni accès gratuit
+        self.client.force_login(self.member)
+
+    def test_profiles(self):
+        response = self.client.get("/api/demo/")
+        self.assertEqual(response.status_code, 200, response.content)
+        profiles = response.json()["profiles"]
+        self.assertEqual([item["id"] for item in profiles], [profile.id for profile in PROFILES])
+        self.assertTrue(all(item["net"] > 0 for item in profiles))
+
+    def test_table_for_a_member(self):
+        with NO_RATES:
+            response = self.client.get("/api/demo/picker/data/portfolio/")
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertEqual(body["name"], "portfolio")
+        self.assertIn("Sector", body["columns"])
+        self.assertEqual(body["types"][ASSETS], "amount")
+        self.assertFalse(SheetTable.objects.filter(user=self.member).exists())
+        # La vraie table du membre reste réservée à l'accès complet
+        self.assertEqual(self.client.get("/api/data/portfolio/").status_code, 402)
+
+    def test_history_with_projection(self):
+        with NO_RATES:
+            response = self.client.get("/api/demo/fire/data/history/?projection=1")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIsNotNone(response.json()["projection"])
+
+    def test_unknown_profile_and_tab(self):
+        self.assertEqual(self.client.get("/api/demo/nobody/data/portfolio/").json()["code"], "demo_not_found")
+        with NO_RATES:
+            response = self.client.get("/api/demo/young/data/stock/")
+        self.assertEqual((response.status_code, response.json()["code"]), (404, "table_not_found"))
+
+    def test_signed_out(self):
+        self.client.logout()
+        self.assertEqual(self.client.get("/api/demo/").status_code, 401)
+        self.assertEqual(self.client.get("/api/demo/young/data/portfolio/").status_code, 401)
+
+    def test_demo_owners_cannot_sign_in(self):
+        with NO_RATES:
+            self.client.get("/api/demo/young/data/portfolio/")
+        owner = get_user_model().objects.get(username="demo-young")
+        self.assertFalse(owner.is_active)
+        self.assertFalse(hasattr(owner, "google_account"))

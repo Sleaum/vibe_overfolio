@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getTable } from '../src/lib/api.js'
+import { getDemoTable, getTable, listDemoProfiles } from '../src/lib/api.js'
 
 describe('getTable', () => {
   afterEach(() => vi.unstubAllGlobals())
@@ -18,6 +18,25 @@ describe('getTable', () => {
 
   it('la page GoogleSheet demande les cellules de la feuille', async () => {
     expect(await urlOf('budget', '', { raw: true })).toBe('/api/data/budget/?values=raw')
+  })
+})
+
+describe('feuilles de démo', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const urlOf = async (call) => {
+    const fetch = vi.fn(async () => new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetch)
+    await call()
+    return fetch.mock.calls[0][0]
+  }
+
+  it('même requête que getTable, sur la feuille du profil', async () => {
+    expect(await urlOf(() => listDemoProfiles())).toBe('/api/demo/')
+    expect(await urlOf(() => getDemoTable('young', 'portfolio'))).toBe('/api/demo/young/data/portfolio/')
+    expect(await urlOf(() => getDemoTable('fire', 'history', 'USD', { projection: true }))).toBe(
+      '/api/demo/fire/data/history/?currency=USD&projection=1',
+    )
   })
 })
 
