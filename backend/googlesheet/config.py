@@ -5,9 +5,10 @@ Ils sont saisis sur la page GoogleSheet et enregistrés en base (modèle SheetCo
 Tant que rien n'a été enregistré, les valeurs du .env s'appliquent : ce sont aussi
 les valeurs proposées par défaut dans le formulaire.
 
-Deux façons de lire la feuille (SheetSettings.mode) :
+Trois façons de lire la feuille (SheetSettings.mode), dans l'ordre de la page :
 - « public_link » : le lien d'une feuille partagée « Tous les utilisateurs disposant du lien » -> export Excel ;
 - « google » : compte Google de la personne connectée (feuille choisie dans le sélecteur de Google, scope drive.file) ;
+- « excel » : fichier Excel importé depuis l'ordinateur, gardé en base (modèle SheetWorkbook, save_excel) ;
 - « none » : rien de configuré.
 (L'ancien mode « compte de service » a été retiré : migration googlesheet 0010.)
 
@@ -27,7 +28,7 @@ from typing import Dict, List, Mapping, Optional
 
 from django.db import IntegrityError, transaction
 
-from .models import SheetConfig
+from .models import SheetConfig, SheetWorkbook
 
 DEFAULT_TABS = ["portfolio", "inout", "stock", "budget", "history"]
 
@@ -122,7 +123,14 @@ def _row_values(row: SheetConfig) -> Dict[str, str]:
     return values
 
 
+# Clé du document en mode Excel (SheetTable.source) : un seul fichier par propriétaire, qu'on remplace en l'important de
+# nouveau. Ses tables restent donc celles du « même document » d'un import à l'autre, comme une feuille Google mise à jour.
+EXCEL_DOCUMENT = "excel"
+
+
 def _mode(values: Mapping[str, str]) -> str:
+    if values.get("method") == "excel":
+        return "excel" if values.get("doc_name") else "none"
     if not normalize_sheet_id(values.get("sheet_id", "")):
         return "none"
     return "google" if values.get("method") == "google" else "public_link"
@@ -154,8 +162,13 @@ class SheetSettings:
 
     @property
     def mode(self) -> str:
-        """'google' (compte Google), 'public_link' (lien d'une feuille partagée) ou 'none'."""
+        """'google' (compte Google), 'public_link' (lien d'une feuille partagée), 'excel' (fichier importé) ou 'none'."""
         return _mode(self.values)
+
+    @property
+    def document(self) -> str:
+        """Clé du document lu (SheetTable.source) : l'identifiant de la feuille Google, ou « excel »."""
+        return EXCEL_DOCUMENT if self.mode == "excel" else self.sheet_id
 
     @property
     def sheet_id(self) -> str:
@@ -163,7 +176,7 @@ class SheetSettings:
 
     @property
     def doc_name(self) -> str:
-        """Nom affiché de la feuille (mode compte Google), sinon ""."""
+        """Nom affiché de la feuille (mode compte Google) ou du fichier (mode Excel), sinon ""."""
         return self.values["doc_name"]
 
     @property
@@ -202,6 +215,14 @@ def google_view(owner=None) -> dict:
     }
 
 
+def excel_view(owner=None) -> Optional[dict]:
+    """Mode 3 : le fichier Excel importé (nom, taille, date), sans son contenu ; None s'il n'y en a pas."""
+    workbook = SheetWorkbook.objects.filter(user=owner).only("name", "size", "uploaded_at").first()
+    if workbook is None:
+        return None
+    return {"name": workbook.name, "size": workbook.size, "uploaded_at": workbook.uploaded_at.isoformat()}
+
+
 def public_view(settings: SheetSettings) -> dict:
     """Ce que la page reçoit : la configuration en vigueur, et celle du .env (site) pour « Revenir aux valeurs du .env »."""
     env = base_values(settings.owner)
@@ -211,6 +232,8 @@ def public_view(settings: SheetSettings) -> dict:
         "mode": settings.mode,
         "method": settings.method,
         "google": google_view(settings.owner),
+        # Fichier importé : lu seulement en mode Excel (les autres modes le suppriment), une requête de plus
+        "excel": excel_view(settings.owner) if settings.method == "excel" else None,
         "updated_at": settings.updated_at.isoformat() if settings.updated_at else None,
         "values": {field: settings.values[field] for field in FIELD_NAMES},
         "env": {"values": {field: env[field] for field in FIELD_NAMES}},
@@ -232,6 +255,8 @@ def save(data: dict, owner=None) -> SheetSettings:
 
     method="google" (compte connecté seulement) : feuille choisie dans le sélecteur de Google ; sinon, lien d'une
     feuille partagée par lien. L'identifiant du document (sheet_id, ou l'adresse complète) est obligatoire.
+    Le fichier Excel d'un import précédent (mode 3) est alors supprimé : il ne sert plus. Le mode Excel s'enregistre
+    avec save_excel.
     """
     row = _saved_row(owner)
     google_mode = data.get("method") == "google"
@@ -243,7 +268,27 @@ def save(data: dict, owner=None) -> SheetSettings:
     values["method"] = "google" if google_mode else ""
     if not google_mode:
         values["doc_name"] = ""  # le nom ne vient que du sélecteur de Google
-    return settings_from_row(_store(owner, values, row), owner)
+    with transaction.atomic():
+        stored = _store(owner, values, row)
+        SheetWorkbook.objects.filter(user=owner).delete()
+    return settings_from_row(stored, owner)
+
+
+def save_excel(name: str, content: bytes, owner=None) -> SheetSettings:
+    """
+    Mode 3 : garde le fichier Excel importé (vérifié avant : services.check_excel_file) à la place du précédent, et
+    passe la configuration en mode Excel. Les onglets à synchroniser ne changent pas.
+    """
+    name = (name or "").replace("\\", "/").rsplit("/", 1)[-1].strip()[:200] or "classeur.xlsx"
+    row = _saved_row(owner)
+    values = dict(settings_from_row(row, owner).values)
+    values.update({"method": "excel", "sheet_id": "", "doc_name": name})
+    with transaction.atomic():
+        workbook = SheetWorkbook.objects.filter(user=owner).first() or SheetWorkbook(user=owner)
+        workbook.name, workbook.content, workbook.size = name, content, len(content)
+        workbook.save()
+        stored = _store(owner, values, row)
+    return settings_from_row(stored, owner)
 
 
 def _check_google_mode(owner) -> None:
@@ -336,8 +381,13 @@ def save_tabs(raw, owner=None) -> SheetSettings:
 
 
 def reset(owner=None) -> SheetSettings:
-    """Supprime les valeurs saisies : le .env s'applique de nouveau (site), ou plus rien n'est configuré (compte)."""
-    SheetConfig.objects.filter(user=owner).delete()
+    """
+    Supprime les valeurs saisies, et le fichier Excel importé : le .env s'applique de nouveau (site), ou plus rien
+    n'est configuré (compte).
+    """
+    with transaction.atomic():
+        SheetConfig.objects.filter(user=owner).delete()
+        SheetWorkbook.objects.filter(user=owner).delete()
     return settings_from_row(None, owner)
 
 

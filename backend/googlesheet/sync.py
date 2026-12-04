@@ -44,8 +44,8 @@ class SyncResults(list):
 
 
 def document_source(settings: config.SheetSettings) -> str:
-    """Clé du document configuré : son identifiant."""
-    return settings.sheet_id
+    """Clé du document configuré : l'identifiant de la feuille Google, ou « excel » pour le fichier importé."""
+    return settings.document
 
 
 @transaction.atomic

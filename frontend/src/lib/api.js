@@ -10,10 +10,12 @@
 //   PUT    /api/sheet-config/       -> enregistre les paramètres saisis
 //   DELETE /api/sheet-config/       -> revient aux valeurs du .env
 //   GET    /api/sheet-config/tabs/  -> onglets du document : { mode, tabs[], selected[] }
+//   POST   /api/sheet-config/excel/ (multipart, champ file) -> mode 3, fichier Excel importé depuis l'ordinateur :
+//                                    { config: comme GET /api/sheet-config/, sync: comme POST /api/data/sync/ }
 //   GET    /api/profile/            -> réglages gardés en base : { asset_colors, theme, chart_currencies, display_currency,
 //                                    volatility_months, performance_days, model_target, updated_at }
 //   PUT    /api/profile/            { un ou plusieurs de ces champs } -> enregistre ceux-là, les autres ne changent pas
-//   (mode : 'public_link' = lien public, 'google' = compte Google, 'none' = rien de configuré)
+//   (mode : 'public_link' = lien public, 'google' = compte Google, 'excel' = fichier Excel importé, 'none' = rien de configuré)
 //   GET    /api/auth/me/            -> { configured, authenticated, user?: { email, name, picture }, first_login? }
 //   POST   /api/auth/logout/        -> déconnexion
 //   GET    /api/auth/google/picker-token/ -> { access_token, expires_in, api_key, app_id } (mode 3, compte connecté)
@@ -185,7 +187,18 @@ export const saveSheetConfig = (values) =>
 
 export const resetSheetConfig = () => request('/api/sheet-config/', { method: 'DELETE', headers: scopeHeader() })
 
-// Onglets du document (lien public ou compte Google) : { mode, tabs: [noms], selected: [noms] }
+/** Taille maximale d'un fichier Excel importé (backend : services.EXCEL_MAX_BYTES). */
+export const EXCEL_MAX_BYTES = 10 * 1024 * 1024
+
+// Mode 3 : envoie le fichier Excel choisi sur l'ordinateur ; le serveur le garde et lit tout de suite ses onglets.
+// Pas de Content-Type : le navigateur pose celui du formulaire (multipart, avec sa limite).
+export function uploadExcel(file) {
+  const body = new FormData()
+  body.append('file', file)
+  return request('/api/sheet-config/excel/', { method: 'POST', headers: scopeHeader(), body })
+}
+
+// Onglets du document (lien public, compte Google ou fichier Excel importé) : { mode, tabs: [noms], selected: [noms] }
 export const getSheetTabs = () => request('/api/sheet-config/tabs/')
 
 // Enregistre seulement la liste des onglets à synchroniser ("portfolio, budget") ; renvoie la configuration

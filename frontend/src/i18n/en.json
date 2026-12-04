@@ -140,7 +140,12 @@
     "owner_required": "This page is for the site owner only.",
     "invalid_sort": "Invalid sort “{sort}” (allowed: {allowed}).",
     "invalid_page": "Invalid page number or size (at most {max} rows per page).",
-    "demo_not_found": "This demo sheet does not exist."
+    "demo_not_found": "This demo sheet does not exist.",
+    "excel_file_required": "Choose an Excel file (.xlsx).",
+    "excel_too_big": "File too large: {max} MB at most.",
+    "excel_not_xlsx": "This file is not an .xlsx Excel workbook. Save it in Excel format (.xlsx), then try again.",
+    "excel_unreadable": "Unreadable Excel file: {detail}",
+    "excel_file_missing": "No Excel file has been imported: choose one, then click Import."
   },
   "data": {
     "unknown": "Not specified",
@@ -483,7 +488,7 @@
       },
       "access": {
         "q": "Can Overfolio change my sheet or see my bank accounts?",
-        "a": "No. Overfolio connects to no bank: it only reads the sheet you point it to (through its public link, or picked from your Google Drive), without writing anything to it. The rows it reads are copied to its database so that pages load quickly. If you remove the sharing or the access, Overfolio can no longer read it."
+        "a": "No. Overfolio connects to no bank: it only reads the sheet you point it to (through its public link, picked from your Google Drive, or imported from an Excel file), without writing anything to it. The rows it reads are copied to its database so that pages load quickly. If you remove the sharing or the access, Overfolio can no longer read it."
       },
       "update": {
         "q": "How are the numbers updated?",
@@ -731,6 +736,7 @@
     "listError": "Couldn’t load the list of tabs",
     "tab": "Tab",
     "refreshTitle": "Rereads every tab in Google Sheets and updates the database",
+    "refreshTitleExcel": "Rereads every tab of the imported Excel file and updates the database",
     "refreshing": "Refreshing…",
     "refreshAll": "Refresh all",
     "search": "Search in the tab",
@@ -739,6 +745,7 @@
     "loadingTab": "Loading the tab…",
     "unsyncedTitle": "This tab hasn’t been synced yet",
     "unsyncedText": "Click Refresh all to read the tabs in Google Sheets and save them.",
+    "unsyncedTextExcel": "Click Refresh all to read the tabs of the imported file and save them.",
     "tabError": "Couldn’t load the “{tab}” tab",
     "emptyTitle": "This tab is empty",
     "emptyText": "No rows were read. Add data to your sheet, then click Refresh all.",
@@ -765,7 +772,7 @@
     "tutorialHint": "No sheet yet, or unsure about the columns? It’s all explained in"
   },
   "sheetSettings": {
-    "title": "Google Sheets connection",
+    "title": "Connect your sheet",
     "loading": "Loading settings…",
     "unavailable": "Settings unavailable",
     "savedHere": "Values saved on this page.",
@@ -791,18 +798,23 @@
     },
     "mode": {
       "public_link": "Read by link: the sheet must be shared with “Anyone with the link”.",
-      "none": "No access set up: paste your sheet’s link.",
-      "google": "Read with your Google account: “{name}”."
+      "none": "No access set up: paste your sheet’s link, pick it from your Drive, or import an Excel file.",
+      "google": "Read with your Google account: “{name}”.",
+      "excel": "Read from an imported Excel file: “{name}”."
     },
     "method": {
       "legend": "Connection method",
       "public_link": {
-        "title": "1. Public link",
+        "title": "1. Link to your Google Sheet",
         "text": "The link is enough. The sheet must be shared with “Anyone with the link”: anyone who has the link can read it."
       },
       "google": {
-        "title": "2. Google account",
-        "text": "You sign in with your Google account and choose your sheet. Overfolio can only access that sheet."
+        "title": "2. Select from your Drive",
+        "text": "You sign in with your Google account and pick your sheet from your Drive. Overfolio can only access that sheet."
+      },
+      "excel": {
+        "title": "3. Select an Excel file on your computer",
+        "text": "You pick your .xlsx file on your computer and import it. Nothing to share; import it again whenever you update it."
       }
     },
     "google": {
@@ -823,6 +835,19 @@
       "connected": "Access granted. Now choose your sheet.",
       "saved": "Sheet “{name}” saved. Choose your tabs, then click Refresh all.",
       "pickerFailed": "Google’s file picker could not open. Check your connection, then try again."
+    },
+    "excel": {
+      "title": "Your Excel file",
+      "text": "The same tabs and columns as a Google sheet (see Tutorial), in an .xlsx file: Excel, or LibreOffice and Numbers by saving in Excel format. Overfolio reads the file as soon as it is imported and keeps a copy, which Refresh all reads again. When you change your file, import it again.",
+      "current": "Imported file: “{name}”, on {date}.",
+      "file": "Excel file (.xlsx)",
+      "choose": "Choose a file",
+      "noFile": "No file chosen",
+      "help": "{max} MB at most. Formulas count for the value saved in the file.",
+      "import": "Import",
+      "reimport": "Import this file instead",
+      "importing": "Importing…",
+      "imported": "“{name}” imported."
     },
     "savedAccount": "Saved to your account.",
     "savedAccountOn": "Saved to your account on {date}.",
@@ -2084,7 +2109,7 @@
         "title": "Connect the sheet",
         "items": [
           "Open Connection, in the left menu.",
-          "Choose “2. Google account” (recommended: your sheet stays private and Overfolio only sees this file), click “Allow access to my sheet”, then “Choose my sheet”. Or “1. Public link”, if you accept that anyone with the link can see your sheet.",
+          "Choose “2. Select from your Drive” (recommended: your sheet stays private and Overfolio only sees this file), click “Allow access to my sheet”, then “Choose my sheet”. Or “1. Link to your Google Sheet”, if you accept that anyone with the link can see your sheet. Or “3. Select an Excel file on your computer”, if you keep track of your wealth in Excel: pick the file, then “Import”.",
           "Check the tabs to sync (“Suggest the document’s tabs”), then click Refresh all.",
           "Pick each tab in the drop-down menu: you see your rows as Overfolio read them."
         ]
