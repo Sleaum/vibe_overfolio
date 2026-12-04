@@ -49,10 +49,13 @@ def document_source(settings: config.SheetSettings) -> str:
 
 
 @transaction.atomic
-def _save_table(
+def save_table(
     tab: str, header_row: int, columns: List[str], rows: List[dict], source: str = "", owner=None, currency: str = "EUR"
 ) -> None:
-    """Remplace d'un seul bloc le contenu d'un onglet (de ce propriétaire) : tout est écrit, ou rien."""
+    """
+    Remplace d'un seul bloc le contenu d'un onglet (de ce propriétaire) : tout est écrit, ou rien.
+    Utilisée aussi pour les feuilles de démo (demo/services.py).
+    """
     table, _ = SheetTable.objects.update_or_create(
         user=owner,
         name=tab,
@@ -126,7 +129,7 @@ def sync_sheets(
             continue
 
         try:
-            _save_table(tab, header_row, columns, rows, source, owner, result.currency)
+            save_table(tab, header_row, columns, rows, source, owner, result.currency)
         except Exception as exc:
             logger.exception("Écriture en base impossible pour l'onglet %s", tab)
             result.message = f"erreur base de données : {exc}"

@@ -15,6 +15,7 @@ urlpatterns = [
     path('api/auth/', include('accounts.urls')),
     path('api/billing/', include('billing.urls')),  # abonnement Stripe : checkout, portal, webhook
     path('api/owner/', include('ownerpanel.urls')),  # page Admin du propriétaire : lecture seule
+    path('api/demo/', include('demo.urls')),  # feuilles de démo : profils, puis leurs onglets (lecture seule)
     # Prometheus seulement, dans le réseau Docker (METRICS_ENABLED) : nginx ne transmet jamais /metrics
     path('metrics', metrics_view),
 ]

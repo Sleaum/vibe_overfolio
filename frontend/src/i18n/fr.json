@@ -62,6 +62,7 @@
     "performance": "Performance du patrimoine",
     "subscription": "Abonnement",
     "sheetTutorial": "Créer et remplir ta feuille",
+    "sheetDemo": "Essayer avec une feuille de démo",
     "owner": "Administration du site"
   },
   "apiErrors": {
@@ -138,7 +139,8 @@
     "invalid_flow": "Demande inconnue pour le portail de paiement.",
     "owner_required": "Page réservée au propriétaire du site.",
     "invalid_sort": "Tri « {sort} » non valable (possibles : {allowed}).",
-    "invalid_page": "Numéro ou taille de page non valable (au plus {max} lignes par page)."
+    "invalid_page": "Numéro ou taille de page non valable (au plus {max} lignes par page).",
+    "demo_not_found": "Cette feuille de démo n’existe pas."
   },
   "data": {
     "unknown": "Non renseigné",
@@ -2126,6 +2128,71 @@
       "rating": "Note de crédit S&P : AA+, BBB…",
       "business": "Type d’activité ou modèle économique.",
       "exchange": "Place de cotation : NASDAQ, Euronext Paris…"
+    }
+  },
+  "demo": {
+    "lead": "Choisis le profil qui te ressemble : toute la rubrique Charts s’affiche avec sa feuille, aux données fictives, comme avec l’abonnement. Ta feuille n’est ni lue ni modifiée.",
+    "active": "Démo en cours : {profile}.",
+    "openCharts": "Ouvrir Charts",
+    "current": "En cours",
+    "filtersLabel": "Filtrer par situation",
+    "filters": {
+      "all": "Tous",
+      "start": "Je démarre",
+      "family": "Famille",
+      "stock": "Actions en direct",
+      "income": "Rente et retraite"
+    },
+    "loading": "Chargement des feuilles de démo…",
+    "loadError": "Impossible de charger les feuilles de démo",
+    "net": "patrimoine net",
+    "grossNet": "Patrimoine brut {gross}, dettes {debts}.",
+    "tabsLabel": "Onglets remplis",
+    "meta": "Relevés mensuels : {months}. Lignes dans portfolio : {lines}.",
+    "highlight": "À voir d’abord :",
+    "explore": "Explorer dans Charts",
+    "preview": "Aperçu",
+    "previewTitle": "Aperçu de la feuille : {profile}",
+    "previewText": "Premières lignes de l’onglet portfolio, telles qu’Overfolio les lit. Montants en euros.",
+    "previewMore": "Lignes suivantes : {count}.",
+    "disclaimer": "Données fictives, inventées pour la démonstration : aucune ne vient d’une vraie personne. Ce n’est pas un conseil en investissement.",
+    "banner": {
+      "title": "Mode démo : {profile}",
+      "text": "Toutes les pages de Charts, comme avec l’abonnement, sur la feuille de démo de ce profil (données fictives) au lieu de la tienne.",
+      "change": "Changer de profil",
+      "leave": "Quitter la démo"
+    },
+    "profiles": {
+      "starter": {
+        "name": "Premier salaire",
+        "who": "24 ans, premier CDI",
+        "story": "Livret A et LEP pour l’épargne de précaution, un PEA ouvert tôt avec un ETF Monde acheté chaque mois, et un peu de Bitcoin."
+      },
+      "young": {
+        "name": "Jeune actif",
+        "who": "31 ans, cadre, célibataire",
+        "story": "PEA et assurance vie alimentés chaque mois, un peu de crypto, et un livret qui prépare l’apport d’un premier achat immobilier."
+      },
+      "family": {
+        "name": "Couple propriétaire",
+        "who": "42 ans, deux enfants",
+        "story": "Une maison achetée à crédit, un prêt auto, l’épargne salariale (PEE), un PER et une assurance vie : vois la différence entre patrimoine brut et patrimoine net."
+      },
+      "picker": {
+        "name": "Stock picker",
+        "who": "38 ans, une quinzaine d’actions en direct",
+        "story": "Des actions françaises dans le PEA, américaines et asiatiques dans le CTO, chacune notée : secteur, moat, notation, zone."
+      },
+      "fire": {
+        "name": "Objectif FIRE",
+        "who": "45 ans, vise l’indépendance financière",
+        "story": "ETF Monde et S&P 500, obligations, SCPI, un appartement en location et de l’or : un patrimoine fait pour vivre de ses revenus."
+      },
+      "retire": {
+        "name": "Proche de la retraite",
+        "who": "61 ans, départ dans trois ans",
+        "story": "Surtout du fonds euros et des obligations, une maison payée, un peu d’actions et d’or : un patrimoine qui a réduit son risque."
+      }
     }
   },
   "owner": {

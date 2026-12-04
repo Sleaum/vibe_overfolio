@@ -62,6 +62,7 @@
     "performance": "Wealth performance",
     "subscription": "Subscription",
     "sheetTutorial": "Create and fill in your sheet",
+    "sheetDemo": "Try it with a demo sheet",
     "owner": "Site administration"
   },
   "apiErrors": {
@@ -138,7 +139,8 @@
     "invalid_flow": "Unknown request for the payment portal.",
     "owner_required": "This page is for the site owner only.",
     "invalid_sort": "Invalid sort “{sort}” (allowed: {allowed}).",
-    "invalid_page": "Invalid page number or size (at most {max} rows per page)."
+    "invalid_page": "Invalid page number or size (at most {max} rows per page).",
+    "demo_not_found": "This demo sheet does not exist."
   },
   "data": {
     "unknown": "Not specified",
@@ -2126,6 +2128,71 @@
       "rating": "S&P credit rating: AA+, BBB…",
       "business": "Kind of business or business model.",
       "exchange": "Stock exchange: NASDAQ, Euronext Paris…"
+    }
+  },
+  "demo": {
+    "lead": "Pick the profile closest to yours: the whole Charts section shows its sheet, with made-up data, just as with a subscription. Your own sheet is neither read nor changed.",
+    "active": "Demo running: {profile}.",
+    "openCharts": "Open Charts",
+    "current": "Running",
+    "filtersLabel": "Filter by situation",
+    "filters": {
+      "all": "All",
+      "start": "Getting started",
+      "family": "Family",
+      "stock": "Individual stocks",
+      "income": "Income and retirement"
+    },
+    "loading": "Loading demo sheets…",
+    "loadError": "Could not load the demo sheets",
+    "net": "net worth",
+    "grossNet": "Gross assets {gross}, debts {debts}.",
+    "tabsLabel": "Tabs filled in",
+    "meta": "Monthly records: {months}. Lines in portfolio: {lines}.",
+    "highlight": "See first:",
+    "explore": "Explore in Charts",
+    "preview": "Preview",
+    "previewTitle": "Sheet preview: {profile}",
+    "previewText": "First lines of the portfolio tab, as Overfolio reads them. Amounts in euros.",
+    "previewMore": "Further lines: {count}.",
+    "disclaimer": "Made-up data, invented for the demo: none of it comes from a real person. This is not investment advice.",
+    "banner": {
+      "title": "Demo mode: {profile}",
+      "text": "Every Charts page, just as with a subscription, on this profile’s demo sheet (made-up data) instead of yours.",
+      "change": "Change profile",
+      "leave": "Leave the demo"
+    },
+    "profiles": {
+      "starter": {
+        "name": "First pay check",
+        "who": "24, first permanent job",
+        "story": "A Livret A and a LEP as a safety net, a PEA opened early with a world ETF bought every month, and a little Bitcoin."
+      },
+      "young": {
+        "name": "Young professional",
+        "who": "31, manager, single",
+        "story": "A PEA and a life insurance contract topped up every month, a little crypto, and savings for the deposit on a first home."
+      },
+      "family": {
+        "name": "Homeowner couple",
+        "who": "42, two children",
+        "story": "A house bought with a mortgage, a car loan, an employee savings plan (PEE), a PER and life insurance: see the gap between gross assets and net worth."
+      },
+      "picker": {
+        "name": "Stock picker",
+        "who": "38, about fifteen individual stocks",
+        "story": "French stocks in the PEA, US and Asian stocks in the CTO, each one rated: sector, moat, rating, area."
+      },
+      "fire": {
+        "name": "FIRE goal",
+        "who": "45, aiming for financial independence",
+        "story": "World and S&P 500 ETFs, bonds, SCPI, a rental flat and gold: wealth built to live off its income."
+      },
+      "retire": {
+        "name": "Close to retirement",
+        "who": "61, retiring in three years",
+        "story": "Mostly euro funds and bonds, a paid-off house, a few stocks and some gold: wealth that has cut its risk."
+      }
     }
   },
   "owner": {

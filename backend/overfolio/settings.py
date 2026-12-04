@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     'fx',
     'billing',
     'ownerpanel',
+    'demo',  # feuilles de démo : profils types aux données fictives (page GoogleSheet > Demo)
     'corsheaders',
 ]
 

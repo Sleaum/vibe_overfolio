@@ -5,13 +5,19 @@
 // la devise d'affichage (lib/displayCurrency.js). `raw: true` (page GoogleSheet) : cellules telles que la feuille
 // les donne, en euros. `projection: true` (graphiques de Flow) : history avec le mois
 // prochain, tiré de portfolio par le serveur (wealth/projection.py).
+// Dans la rubrique Charts en mode démo (lib/demo.js : GraphiquesLayout.vue fournit le profil), la table vient de la
+// feuille de démo du profil, et elle est rechargée quand le profil change ou que la démo s'arrête.
 
-import { isRef, onMounted, ref, watch } from 'vue'
-import { getTable } from '../lib/api.js'
+import { hasInjectionContext, inject, isRef, onMounted, ref, watch } from 'vue'
+import { getDemoTable, getTable } from '../lib/api.js'
+import { DEMO_KEY } from '../lib/demo.js'
 import { DEFAULT_CURRENCY, displayCurrency } from '../lib/displayCurrency.js'
 
 export function useTable(source, { immediate = true, raw = false, projection = false } = {}) {
   const read = () => (typeof source === 'function' ? source() : isRef(source) ? source.value : source)
+  /** @type {import('vue').Ref<string> | null} */
+  const demo = raw || !hasInjectionContext() ? null : inject(DEMO_KEY, null)
+  const readDemo = () => demo?.value || ''
 
   const data = ref(null)
   const loading = ref(false)
@@ -22,17 +28,22 @@ export function useTable(source, { immediate = true, raw = false, projection = f
   async function reload() {
     const name = read()
     if (!name) return
+    const profile = readDemo()
+    const key = `${profile}/${name}` // même nom, autre feuille (démo ou non) : on ne garde pas l'ancienne table
 
     const request = ++lastRequest // une réponse tardive ne doit pas écraser la plus récente
-    if (name !== loadedName) data.value = null
+    if (key !== loadedName) data.value = null
     loading.value = true
     error.value = null
     try {
       const currency = raw ? '' : displayCurrency.value
-      const body = await getTable(name, currency === DEFAULT_CURRENCY ? '' : currency, { projection, raw })
+      const shown = currency === DEFAULT_CURRENCY ? '' : currency
+      const body = profile
+        ? await getDemoTable(profile, name, shown, { projection })
+        : await getTable(name, shown, { projection, raw })
       if (request !== lastRequest) return
       data.value = body
-      loadedName = name
+      loadedName = key
     } catch (err) {
       if (request !== lastRequest) return
       data.value = null
@@ -46,6 +57,7 @@ export function useTable(source, { immediate = true, raw = false, projection = f
   if (typeof source === 'function' || isRef(source)) {
     watch(read, () => reload())
   }
+  if (demo) watch(readDemo, () => reload())
   if (immediate) onMounted(reload)
 
   return { data, loading, error, reload }

@@ -29,6 +29,17 @@ describe("garde du routeur selon le niveau d'accès", () => {
     }
   })
 
+  it('membre en mode démo : Charts aussi, rien de plus', () => {
+    expect(guardTarget(route('/googlesheet/demo'), member)).toBe(true)
+    for (const path of ['/charts', '/charts/flow', '/charts/strategy', '/charts/repartition-des-actifs']) {
+      expect(guardTarget(route(path), member, 'young')).toBe(true)
+    }
+    for (const path of ['/simulation', '/models/target']) {
+      expect(guardTarget(route(path), member, 'young')).toEqual({ path: '/abonnement', query: { next: path } })
+    }
+    expect(guardTarget(route('/charts/flow'), visitor, 'young')).toEqual({ path: '/newpage', query: { next: '/charts/flow' } })
+  })
+
   it('accès complet : tout le site', () => {
     for (const path of ['/googlesheet', '/charts/flow', '/simulation', '/models', '/abonnement']) {
       expect(guardTarget(route(path), full)).toBe(true)

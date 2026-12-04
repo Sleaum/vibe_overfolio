@@ -76,6 +76,11 @@ overfolio/
 │   ├── ownerpanel/                 # app : page Admin du propriétaire, lecture seule (voir « Page Admin »)
 │   │   ├── views.py, urls.py       # /api/owner/summary/ (comptes par accès, abonnements, sessions, activité), /api/owner/accounts/ (liste paginée)
 │   │   └── tests.py
+│   ├── demo/                       # app : feuilles de démo, profils types aux données FICTIVES (voir « Feuilles de démo »)
+│   │   ├── profiles.py             # les six profils (placements, dettes, budget) ; build_tables : onglets portfolio, history, inout, budget
+│   │   ├── services.py             # tables écrites en base pour le compte inactif du profil (demo-<profil>), refaites chaque mois
+│   │   ├── views.py, urls.py       # /api/demo/ (profils), /api/demo/<profil>/data/<onglet>/ (comme /api/data/<onglet>/)
+│   │   └── tests.py
 │   ├── fx/                         # app : taux de change de l'euro publiés par la BCE (voir « Devises et taux de change »)
 │   │   ├── ecb.py                  # téléchargement : historique complet (zip) ou 90 derniers jours (XML)
 │   │   ├── rates.py                # taux d'une devise à une date (dernier jour de cotation), devises connues
@@ -99,10 +104,11 @@ overfolio/
 │       ├── assets/tailwind.css     # base : focus clavier, animations réduites, colonne de contenu (aucune couleur)
 │       ├── views/                  # une page par route
 │       │   ├── HeroSection.vue     #   /                   présentation et vente
-│       │   ├── SheetLayout.vue     #   /googlesheet        rubrique GoogleSheet : menu à gauche (Tutorial, Connection), page choisie à droite
+│       │   ├── SheetLayout.vue     #   /googlesheet        rubrique GoogleSheet : menu à gauche (Tutorial, Connection, Demo), page choisie à droite
 │       │   ├── SourcePage.vue      #   /googlesheet        Connection : brancher la feuille, onglets de la base, bouton Tout actualiser
 │       │   ├── SheetTutorialPage.vue # /googlesheet/tutorial Tutorial : créer et remplir la feuille (onglets, colonnes, exemples), la brancher
-│       │   ├── GraphiquesLayout.vue #  /charts             bouton Brut / Net, menu à gauche (7 entrées), couleurs des actifs, page choisie à droite
+│       │   ├── SheetDemoPage.vue   #   /googlesheet/demo   Demo : choisir une feuille de démo (profils types), son aperçu, puis Charts en mode démo
+│       │   ├── GraphiquesLayout.vue #  /charts             bouton Brut / Net, menu à gauche (7 entrées), couleurs des actifs, page choisie à droite ; bandeau et profil du mode démo
 │       │   ├── GraphiquePage.vue   #   /charts/<nom>       un graphique
 │       │   ├── PortfolioFlowPage.vue #  /charts/flow       l'historique mois par mois
 │       │   ├── SnapshotPage.vue    #   /charts/snapshot    le patrimoine d'aujourd'hui (montants convertis en euros signalés)
@@ -131,6 +137,7 @@ overfolio/
 │       ├── components/
 │       │   ├── Header.vue, Footer.vue   # en-tête : titre, date des positions, menus, bouton du compte tout à droite (Connexion ou photo) ; pied de page : pages, « Résilier mon abonnement » tant qu'un abonnement court
 │       │   ├── ConversionNote.vue  # phrase « montants convertis de … en … » sous le titre d'une page
+│       │   ├── DemoBanner.vue      # bandeau du mode démo en haut de Charts : profil affiché, Changer de profil, Quitter la démo
 │       │   ├── PageState.vue       # états d'une page ou d'un graphique : chargement, table illisible, données inadaptées, rien à afficher
 │       │   ├── SectionLayout.vue   # rubriques à menu (Charts, Models, Simulation) : menu à gauche, onglets défilants sur mobile
 │       │   ├── AmountModeToggle.vue # bouton Brut / Net et sa phrase d'aide, en haut du menu de Charts et Models
@@ -147,11 +154,12 @@ overfolio/
 │       │   └── charts/             # AssetColorSettings, CurrencyPicker (devises de « Patrimoine par devise » : en haut de Flow, au-dessus du graphique sur sa page), WindowsPicker (pastilles de périodes : Volatility, Snapshot), BaseChart, ChartView, ChartCard, ChartGroup, ChartPanel (carte d'un graphique déjà calculé par sa page : Performance), DataTableView, TableSyncLabel (pied d'un graphique : date de synchronisation, cellules illisibles), ShareBars, StrategyCard, WorldMapCard
 │       ├── i18n/                   # langues : index.js (liste, langue de départ), fr.json, en.json, th.json (textes),
 │       │                           #   menu.js (noms des menus, toujours en anglais)
-│       ├── composables/            # useTable (charge une table), usePageModel (tables d'une page, modèle et état), useTheme (clair / sombre), useLocale (langue), useReducedMotion, useTestedPortfolio (portefeuille à tester des méthodes de Simulation : répartition, montant), useProjection (départ, versement et objectif proposés, comme Monte Carlo)
+│       ├── composables/            # useTable (charge une table ; la feuille de démo dans Charts en mode démo), usePageModel (tables d'une page, modèle et état), useTheme (clair / sombre), useLocale (langue), useReducedMotion, useTestedPortfolio (portefeuille à tester des méthodes de Simulation : répartition, montant), useProjection (départ, versement et objectif proposés, comme Monte Carlo)
 │       └── lib/
 │           ├── api.js              # appels /api/… (jeton CSRF ajouté aux requêtes qui modifient)
 │           ├── auth.js             # état de la connexion (session, niveau d'accès), se connecter, se déconnecter
 │           ├── access.js           # pages selon le niveau d'accès (publiques, membres, accès complet, propriétaire) : garde du routeur
+│           ├── demo.js             # mode démo de Charts : profil choisi (navigateur), DEMO_KEY fourni par Charts et lu par useTable
 │           ├── subscription.js     # page /abonnement : situation de l'abonnement, adresses de Stripe, attente de l'activation
 │           ├── googlePicker.js     # sélecteur de fichiers de Google (mode compte Google de la page GoogleSheet)
 │           ├── profile.js          # profil en base au démarrage et après connexion : SETTINGS, la liste des réglages appliqués
@@ -409,7 +417,7 @@ En production, il reste coupé (`docker-compose.prod.yml`). Les droits des compt
 
 ## Google Sheets
 
-La rubrique **GoogleSheet** a un menu à gauche : **Tutorial** (`/googlesheet/tutorial`) fait copier la feuille modèle (`SHEET_TEMPLATE_URL` : onglets, colonnes, exemples et listes déroulantes déjà en place ; le site n'ouvre qu'un lien `https://docs.google.com/spreadsheets/d/…/copy`, avec `authuser=<adresse du compte connecté>` : la copie arrive dans le Drive du compte Google connecté à Overfolio, même si un autre compte est ouvert dans le navigateur), puis explique comment la remplir, onglet par onglet et colonne par colonne (onglets, colonnes et exemples dans `frontend/src/lib/sheetTutorial.js`, à tenir à jour avec `backend/googlesheet/schema.py`) ; **Connection** (`/googlesheet`) la branche.
+La rubrique **GoogleSheet** a un menu à gauche : **Tutorial** (`/googlesheet/tutorial`) fait copier la feuille modèle (`SHEET_TEMPLATE_URL` : onglets, colonnes, exemples et listes déroulantes déjà en place ; le site n'ouvre qu'un lien `https://docs.google.com/spreadsheets/d/…/copy`, avec `authuser=<adresse du compte connecté>` : la copie arrive dans le Drive du compte Google connecté à Overfolio, même si un autre compte est ouvert dans le navigateur), puis explique comment la remplir, onglet par onglet et colonne par colonne (onglets, colonnes et exemples dans `frontend/src/lib/sheetTutorial.js`, à tenir à jour avec `backend/googlesheet/schema.py`) ; **Connection** (`/googlesheet`) la branche ; **Demo** (`/googlesheet/demo`) montre Charts avec une feuille de démo, avant de brancher la sienne (voir « Feuilles de démo »).
 
 Sur la page **Connection**, le bloc « Connexion à Google Sheets » est toujours déplié. Il commence par le **mode de connexion**, deux cartes à choix unique toujours visibles ; seuls les champs du mode choisi s'affichent. Les onglets à synchroniser ne sont pas dans ce formulaire (voir « Onglets » ci-dessous) :
 
@@ -487,6 +495,24 @@ Onglets utilisés :
 
 La lecture détecte seule la ligne d'en-tête. Les nombres sont lus en valeurs brutes (pas de format régional ni de symbole monétaire).
 
+### Feuilles de démo
+
+Page **GoogleSheet > Demo** (`/googlesheet/demo`) : pour voir ce que donne le site avant (ou sans) brancher sa feuille, on choisit un **profil type** et toute la rubrique **Charts** s'affiche avec sa feuille, comme avec l'abonnement. Les données sont **fictives** : aucune ne vient d'une vraie personne.
+
+| Profil | Situation | Page conseillée |
+|---|---|---|
+| `starter` Premier salaire | Livret A, LEP, PEA avec un ETF Monde acheté chaque mois, un peu de Bitcoin ; 24 relevés | Flow |
+| `young` Jeune actif | PEA, assurance vie, livret pour un apport, crypto ; 36 relevés | Performance |
+| `family` Couple propriétaire | maison et crédit, prêt auto, PEE, PER, assurance vie ; 48 relevés | Envelopes (et Brut / Net) |
+| `picker` Stock picker | une quinzaine d'actions dans le PEA et le CTO, avec Ticker, Sector, Moat, Rating, Business, Exchange ; 36 relevés | Strategy |
+| `fire` Objectif FIRE | ETF, obligations, SCPI, appartement loué et son crédit, or, Bitcoin ; 60 relevés | Volatility |
+| `retire` Proche de la retraite | fonds euros, fonds obligataire dans le PER, maison payée, ETF, or ; 60 relevés | Snapshot |
+
+- **Où sont les profils** : `backend/demo/profiles.py`, une ligne par placement (quantité, prix de départ, hausse moyenne par mois, à-coups, parts achetées chaque mois) ou par dette (montant dû, capital remboursé chaque mois), et le budget du mois. `build_tables` en tire les onglets `portfolio` (positions du dernier relevé, datées du jour), `history` (un relevé par mois, le 1er), `inout` (parts achetées et capital remboursé : la page Performance les met à part) et `budget`, avec les colonnes du tutoriel. Leurs textes (nom, situation, histoire) sont dans la rubrique `demo.profiles` des fichiers de langue ; les données de la feuille, elles, ne se traduisent pas.
+- **Comme une vraie feuille** : chaque profil a son propriétaire, un compte Django inactif `demo-<profil>` (sans mot de passe utilisable ni compte Google : il ne peut pas se connecter et n'apparaît pas dans la page Admin). Ses tables sont écrites en base à la première demande du mois (`demo/services.py`, sous verrou), puis le signal `tables_synced` calcule les devises et le total du jour, comme après une synchronisation. `GET /api/demo/<profil>/data/<onglet>/` renvoie la même réponse que `/api/data/<onglet>/` : devise d'affichage, mois prochain de Flow, colonnes de « Patrimoine par devise »… Changer un profil : augmenter `VERSION` dans `profiles.py`, les tables sont refaites à la demande suivante.
+- **Mode démo** (`frontend/src/lib/demo.js`) : « Explorer dans Charts » garde le profil dans le navigateur (préférence `demo`) et ouvre sa page conseillée. `GraphiquesLayout.vue` fournit le profil à ses pages (`provide`), et `useTable` lit alors la feuille de démo. Seule la rubrique Charts passe en démo : Simulation, Models et la page GoogleSheet gardent ta feuille. Un bandeau (`DemoBanner.vue`) rappelle le profil, avec Changer de profil et Quitter la démo.
+- **Accès** : la page Demo et `/api/demo/` sont ouvertes aux membres ; un profil de démo choisi leur ouvre Charts (garde du routeur), mais le serveur ne leur donne que les feuilles de démo, jamais `/api/data/`. En quittant la démo, un membre revient sur la page Demo ; un compte avec accès complet retrouve sa feuille sur la même page.
+
 ## Connexion avec Google
 
 La connexion est **obligatoire** : le site est réservé aux comptes Google qui ont un accès complet (voir « Comptes et droits »). Sans session, seules la page de présentation (`/`, données fictives, aucun appel à l'API) et `/newpage` s'ouvrent ; toute autre page renvoie vers `/newpage`, qui ramène ensuite sur la page demandée (garde du routeur, `frontend/src/router/index.ts`), et l'API répond 401 `login_required`. Chaque compte a son **profil en base** : couleurs des types d'actifs, mode clair / sombre et devise d'affichage, retrouvés sur tous ses appareils.
@@ -523,15 +549,15 @@ Les droits sont **calculés à chaque requête** (`backend/core/access.py`), à 
 | Niveau | Qui | Accès |
 |---|---|---|
 | Aucun | pas connecté, compte bloqué, ou désactivé | présentation et connexion |
-| Membre | connecté, sans accès accordé ni abonnement payé (avec `OPEN_SIGNUP=True`, accès gratuit échu ou abonnement arrêté) | rubrique GoogleSheet (Tutorial ; Connection : brancher sa feuille, Tout actualiser, vérifier ses onglets) et `/abonnement` ; Charts, Simulation et Models mènent à `/abonnement` |
+| Membre | connecté, sans accès accordé ni abonnement payé (avec `OPEN_SIGNUP=True`, accès gratuit échu ou abonnement arrêté) | rubrique GoogleSheet (Tutorial ; Connection : brancher sa feuille, Tout actualiser, vérifier ses onglets ; Demo) et `/abonnement` ; Charts en mode démo seulement (voir « Feuilles de démo ») ; sinon Charts, Simulation et Models mènent à `/abonnement` |
 | Complet | propriétaire (`OWNER_EMAILS` du `.env`), accès gratuit valable ou abonnement payé (voir « Abonnement Stripe ») | tout le site |
 
 - **Identité** : le compte Google, retrouvé par `sub` ; une autre personne qui reprend une adresse n'hérite pas du compte.
 - **Décisions** : table `accounts_access` (accès gratuit avec ou sans date de fin, ou blocage). Pour une adresse qui ne s'est jamais connectée, la décision attend sous son adresse et se rattache au compte à sa première connexion (adresse vérifiée par Google).
 - **Historique** : table `accounts_accesslog`, une ligne par changement (accordé, retiré, bloqué, débloqué, rattaché, supprimé), avec son origine.
 - **Pas d'administration en ligne** : les droits se changent seulement en ligne de commande sur le serveur. L'admin Django, coupé en production, les montre en lecture seule, comme la page Admin du propriétaire (voir ci-dessous).
-- **Côté API** : la permission par défaut est `FullAccess` (accès complet) ; un membre reçoit 402 `subscription_required`. Seules les vues dont la page GoogleSheet a besoin sont ouvertes aux membres (`SignedIn`) : configuration et onglets (`/api/sheet-config/`), liste et synchronisation des tables, table brute (`/api/data/<onglet>/?values=raw`, permission `SignedInForRawTable` ; les lignes calculées pour les graphiques restent réservées), sélecteur de Google (`picker-token`, `drive/start`, `drive/revoke`), profil et devises. Ce qui n'est pas explicitement ouvert leur est donc fermé.
-- **Côté site** : `frontend/src/lib/access.js` (garde du routeur) ; une réponse 402 renvoie vers `/abonnement?next=…` (`lib/api.js`). Pour un membre, ni la date des positions de l'en-tête ni « Tout le site en PDF ».
+- **Côté API** : la permission par défaut est `FullAccess` (accès complet) ; un membre reçoit 402 `subscription_required`. Seules les vues dont la page GoogleSheet a besoin sont ouvertes aux membres (`SignedIn`) : configuration et onglets (`/api/sheet-config/`), liste et synchronisation des tables, table brute (`/api/data/<onglet>/?values=raw`, permission `SignedInForRawTable` ; les lignes calculées pour les graphiques restent réservées), sélecteur de Google (`picker-token`, `drive/start`, `drive/revoke`), profil et devises, et les feuilles de démo (`/api/demo/`, jamais la feuille du membre). Ce qui n'est pas explicitement ouvert leur est donc fermé.
+- **Côté site** : `frontend/src/lib/access.js` (garde du routeur ; un profil de démo choisi ouvre Charts à un membre) ; une réponse 402 renvoie vers `/abonnement?next=…` (`lib/api.js`). Pour un membre, ni la date des positions de l'en-tête ni « Tout le site en PDF ».
 - **Ouvrir les inscriptions** : `OPEN_SIGNUP=True` dans `.env`, puis `docker compose up -d --force-recreate backend`. Un compte bloqué reste refusé.
 
 ```bash
@@ -948,6 +974,7 @@ sequenceDiagram
 | `fx` | Taux de l'euro publiés par la BCE, sans rien savoir de la feuille |
 | `billing` | Abonnement Stripe : session de paiement, portail client, webhook (`/api/billing/`). Lu par `core/access.py` pour le niveau d'un compte ; n'importe ni `googlesheet` ni `wealth` |
 | `ownerpanel` | Page Admin du propriétaire, lecture seule (`/api/owner/`) : lit `accounts`, `billing` et les sessions ; n'écrit rien |
+| `demo` | Feuilles de démo (`/api/demo/`) : profils types aux données fictives, écrits en base comme une feuille synchronisée (`googlesheet.sync.save_table`, puis signal `tables_synced`), lus par la même réponse que `/api/data/<onglet>/` (`wealth.views.table_response`). Voir « Feuilles de démo » |
 | `profiles`, `accounts`, `core` | Profil, connexion avec Google (et dernière activité des comptes), code commun |
 
 ```
@@ -988,6 +1015,8 @@ La base n'est **jamais mise à jour automatiquement**. Pour une mise à jour ré
 |---|---|---|
 | GET | `/api/data/` | Liste des tables en base (nom, nombre de lignes, date de synchronisation) : celles du compte connecté, sinon celles du site. Il en va de même pour toutes les routes `/api/data/` et `/api/sheet-config/`. En-tête facultatif `X-Sheet-Scope: account|site` sur les requêtes qui modifient : 401 `session_expired` ou 409 `scope_changed` si la session ne correspond plus |
 | GET | `/api/data/<onglet>/?currency=THB&projection=1` | Colonnes (dans l'ordre) et lignes d'une table, avec ce que le site calcule (voir « Devises et taux de change ») : montants dans la devise demandée (`currency`, EUR par défaut ; 400 `invalid_currency` si le code n'est pas une devise de la BCE), `display_currency` (devise des montants de la réponse), `currency` (devise des montants dans la feuille), `unconverted_rows` (lignes dont les montants sont vidés faute de taux), `computed_columns` (colonnes de devises ajoutées par le site), `currencies_available` (devises proposées par « Patrimoine par devise »), `rates_applied_at`, `previous_day` (pour `portfolio` : `{ date, assets, liabilities }`, le total gardé le jour le plus récent avant celui de sa synchronisation, dans la devise demandée au taux de ce jour-là ; `null` le premier jour ou sans taux ; voir « Snapshot »). `projection=1` (pour `history`, graphiques de Flow et Envelopes) : ajoute le mois prochain tiré de `portfolio` ; `projection` dans la réponse : `{ date, rows, unconverted, source_date }`, ou `null` si rien n'est ajouté (voir « Le mois prochain dans Flow et Envelopes »). Par défaut, lignes lues par `schema.py` (voir « Colonnes reconnues ») ; `values=raw` (page GoogleSheet) : cellules de la feuille (400 `invalid_values` pour une autre valeur que `raw` ou `clean`). |
+| GET | `/api/demo/` | Feuilles de démo (membres compris) : `{ profiles: [{ id, group, highlight, months, tabs, date, assets, liabilities, net, lines, allocation: [{ asset, amount }] }] }`, montants en euros du dernier relevé, types d'actifs du plus gros au plus petit. `highlight` : page de Charts conseillée (`/charts/<highlight>`) |
+| GET | `/api/demo/<profil>/data/<onglet>/?currency=THB&projection=1` | Comme `/api/data/<onglet>/` (mêmes paramètres, même réponse), sur la feuille de démo du profil (membres compris). Les tables du profil sont écrites à la première demande du mois. 404 `demo_not_found` (profil inconnu), 404 `table_not_found` (onglet absent, comme `stock`) |
 | GET | `/api/fx/currencies/` | Devises proposées dans le menu du compte : `{ date, currencies: [{ code, rate }] }`, l'euro puis celles cotées par la BCE le dernier jour publié, avec ce taux (unités pour 1 EUR). Communes à tous |
 | POST | `/api/data/sync/` | Relit tous les onglets de la liste et met la base à jour. Un onglet en erreur garde ses anciennes données s'il vient du même document. Les tables d'un **autre document** (feuille changée sur la page GoogleSheet), ou d'origine inconnue et non relues, sont retirées et listées dans `removed`. 502 si aucun onglet n'a pu être enregistré. Rien n'est retiré si le document ne s'ouvre pas. `fx` : taux BCE mis à jour et devises recalculées (`rates_latest`, `error` : `fx_unreachable` ou `fx_invalid`, `tables`) |
 | POST | `/api/data/<onglet>/sync/` | Relit l'onglet dans Google Sheets et met la base à jour |
@@ -1011,7 +1040,7 @@ Les erreurs sont renvoyées en JSON `{"error": "message en français", "code": "
 
 **Ajouter une erreur** : choisir un code, le passer à `error_response` (ou à `SheetError(message, code, **params)`), puis ajouter `apiErrors.<code>` dans les trois fichiers de langue. Un oubli fait échouer les tests du serveur : `core/tests_error_codes.py` cherche dans le code chaque code passé à `error_response` ou à une erreur, et vérifie qu'il est traduit.
 
-> Toutes ces routes exigent un compte connecté avec un accès complet (`core/access.py`), sauf `/api/owner/` (propriétaire seulement, 403 `owner_required`), sauf `/api/auth/me/`, `/api/auth/logout/`, la connexion avec Google et le webhook Stripe, et sauf celles de la page GoogleSheet et de l'abonnement, ouvertes aux membres (voir « Comptes et droits ») : sinon 401 `login_required` (pas de session), 402 `subscription_required` (membre), 403 `email_not_allowed` (pas d'accès) ou 403 `account_blocked` (compte bloqué). Les requêtes qui modifient exigent aussi le jeton CSRF.
+> Toutes ces routes exigent un compte connecté avec un accès complet (`core/access.py`), sauf `/api/owner/` (propriétaire seulement, 403 `owner_required`), sauf `/api/auth/me/`, `/api/auth/logout/`, la connexion avec Google et le webhook Stripe, et sauf celles de la page GoogleSheet, des feuilles de démo et de l'abonnement, ouvertes aux membres (voir « Comptes et droits ») : sinon 401 `login_required` (pas de session), 402 `subscription_required` (membre), 403 `email_not_allowed` (pas d'accès) ou 403 `account_blocked` (compte bloqué). Les requêtes qui modifient exigent aussi le jeton CSRF.
 
 ## Base de données
 
@@ -1322,8 +1351,9 @@ Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-cl
 | Adresse | Fichier | Contenu |
 |---|---|---|
 | `/` | `views/HeroSection.vue` et `components/landing/` | Présentation, ouverte sans connexion : promesse, bouton Commencer et courbe d'exemple, trois avantages, « Comment ça marche, page par page » (connexion, mode de connexion de GoogleSheet, Tout actualiser, puis les menus de gauche de Charts, Simulation et Models, posés l'un sur l'autre comme trois pages : chaque étape avec un aperçu dessiné de sa page), « Un graphique pour chaque question » (8 vrais graphiques du site, sous leur nom sur le site : Patrimoine par devise, Ton patrimoine, Performance par mois, Enveloppes et instruments, Carte du monde, Volatilité sur 1 an, Flux du budget et Patrimoine net simulé de Monte Carlo, construits avec le portefeuille fictif de `lib/sample.js`, chacun avec le nom de son menu et un lien vers sa page ; la carte charge ses frontières à part), questions fréquentes. Aucun appel à l'API |
-| `/googlesheet/tutorial` | `views/SheetLayout.vue` et `views/SheetTutorialPage.vue`, `lib/sheetTutorial.js` | Rubrique GoogleSheet (lien de l'en-tête) : menu à gauche (Tutorial, Connection). Tutorial : copier la feuille modèle (bouton « Copier le modèle », si `SHEET_TEMPLATE_URL` est réglé ; sinon, créer une feuille vierge), les cinq onglets (à quoi chacun sert, pages qui le lisent, colonnes indispensables et en plus, exemple de lignes, explication de chaque colonne), règles d'écriture, la brancher, quoi faire chaque mois. Ouverte aux membres ; aucun appel à l'API |
+| `/googlesheet/tutorial` | `views/SheetLayout.vue` et `views/SheetTutorialPage.vue`, `lib/sheetTutorial.js` | Rubrique GoogleSheet (lien de l'en-tête) : menu à gauche (Tutorial, Connection, Demo). Tutorial : copier la feuille modèle (bouton « Copier le modèle », si `SHEET_TEMPLATE_URL` est réglé ; sinon, créer une feuille vierge), les cinq onglets (à quoi chacun sert, pages qui le lisent, colonnes indispensables et en plus, exemple de lignes, explication de chaque colonne), règles d'écriture, la brancher, quoi faire chaque mois. Ouverte aux membres ; aucun appel à l'API |
 | `/googlesheet` | `views/SheetLayout.vue` et `views/SourcePage.vue` | Connection, entrée par défaut de la rubrique : lien vers Tutorial sous le titre, connexion (`SheetSettings.vue`), onglets à synchroniser (`SyncTabs.vue`), menu des onglets, tableau (en-tête fixe, recherche, 50 lignes par page), bouton Tout actualiser. `/googlesheet?onglet=budget` ouvre un onglet précis |
+| `/googlesheet/demo` | `views/SheetLayout.vue` et `views/SheetDemoPage.vue`, `lib/demo.js` | Demo : les feuilles de démo (`GET /api/demo/`), une carte par profil type (patrimoine net, répartition par type d'actif aux couleurs de Charts, histoire, onglets remplis, page de Charts à voir d'abord), filtres par situation (Je démarre, Famille, Actions en direct, Rente et retraite). « Explorer dans Charts » lance le mode démo et ouvre la page conseillée ; « Aperçu » montre les premières lignes de son onglet `portfolio`. Ouverte aux membres. Voir « Feuilles de démo » |
 | `/charts` | `views/GraphiquesLayout.vue` | Mise en page de la rubrique : en haut à gauche le bouton Brut / Net (`lib/amounts.js`), puis le menu en colonne (liste `MENU` de `lib/charts/index.js` : Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget), puis « Couleurs des actifs » (`components/charts/AssetColorSettings.vue`, voir « Couleurs des graphiques »), page choisie à droite. `/charts` ouvre Flow. Les sept pages et `/charts/<nom>` s'affichent dans cette mise en page ; sur mobile, le menu devient une rangée d'onglets. Menu, onglets et largeurs : `components/SectionLayout.vue`, commun aux rubriques Charts, Models et Simulation (voir « Rubriques à menu ») |
 | `/charts/<nom>` | `views/GraphiquePage.vue` et `components/charts/ChartView.vue` | Un graphique : titre, date des données, explication, source des chiffres, vue tableau. `budget` ou l'un des graphiques de Flow, Envelopes ou Volatility (leur fil d'Ariane passe par leur page) |
 | `/charts/flow` | `views/PortfolioFlowPage.vue` et `components/charts/ChartGroup.vue` | L'historique mois par mois : les graphiques de Flow sur une seule page (« Tes dettes » en plus en mode Brut), avec, sous le titre, les réglages de toute la page : les devises de « Patrimoine par devise », puis la période. Choix d'année (`?annee=2026`), qui remplace les pages 2024, 2025 et 2026 de l'ancien rapport, et curseur des mois de début et de fin (`?de=2026-03&a=2026-09`, `components/ui/MonthRangeSlider.vue`), dans l'année choisie ou sur toute la période. Le curseur s'applique à tous les graphiques sauf « Patrimoine et tendance » (`allMonths` dans sa spécification), qui garde toute l'année ou toute la période. Changer d'année remet les mois à toute l'année ; la variation du premier mois affiché n'est pas calculée, faute de mois précédent dans la période |
@@ -1732,7 +1762,7 @@ Charts, Models, Simulation et GoogleSheet partagent `components/SectionLayout.vu
 | Charts (`views/GraphiquesLayout.vue`) | `MENU` de `lib/charts/index.js` | `menuKeyFor` : un graphique ouvert seul allume l'entrée de son groupe | `lg:w-56`, `page-container` | Brut / Net ; couleurs des actifs |
 | Models (`views/ModelsLayout.vue`) | Target, Classic | adresse de la page | `lg:w-48`, `max-w-[88rem]` (tableau de Classic) | Brut / Net |
 | Simulation (`views/SimulationLayout.vue`) | `SIMULATION_MENU` de `lib/simulationMenu.js` ; mention « bientôt » (`badge`) sur les méthodes à venir | adresse de la page | `lg:w-52`, `max-w-[88rem]` | — |
-| GoogleSheet (`views/SheetLayout.vue`) | Tutorial, Connection | adresse de la page | `lg:w-48`, `max-w-[88rem]` (tableau des onglets) | — |
+| GoogleSheet (`views/SheetLayout.vue`) | Tutorial, Connection, Demo | adresse de la page | `lg:w-48`, `max-w-[88rem]` (tableau des onglets) | — |
 | Resources (`views/ResourcesLayout.vue`) | `RESOURCE_ASSETS` de `lib/resources.js` (13 actifs) | adresse de la page | `lg:w-56`, `page-container` | — |
 
 Le bouton Brut / Net est `components/AmountModeToggle.vue`. Pour une nouvelle rubrique : une vue qui passe `title` (nom de `MENU_NAMES`), `items` (`[{ key, to, title, badge? }]`), `width` (`{ column, content }`, classes Tailwind écrites en entier) et, si besoin, `active-key` et les emplacements `above-menu` / `below-menu`.
@@ -1849,6 +1879,7 @@ t('nav.charts')     titre de l'onglet    nombres et dates       (menu de l'en-t�
 | performance (TWR) / rendement annuel (IRR) / performance cumulée | performance (TWR) / annual return (IRR) / cumulative performance | ผลตอบแทน (TWR) / ผลตอบแทนต่อปี (IRR) / ผลตอบแทนสะสม |
 | ratio de Sharpe / taux sans risque | Sharpe ratio / risk-free rate | อัตราส่วนชาร์ป / อัตราผลตอบแทนที่ไม่มีความเสี่ยง |
 | propriétaire / membre / bloqué / dernière activité (page Admin) | owner / member / blocked / last activity | เจ้าของ / สมาชิก / ถูกบล็อก / ใช้งานล่าสุด |
+| feuille de démo / mode démo / profil / données fictives | demo sheet / demo mode / profile / made-up data | ชีตตัวอย่าง / โหมดสาธิต / โปรไฟล์ / ข้อมูลสมมติ |
 
 ## Tests
 
@@ -1886,9 +1917,10 @@ docker run --rm -v "$PWD/monitoring/prometheus:/p" --entrypoint promtool prom/pr
 | `stress.test.js` | `lib/stress.js` | Stress testing : baisse publiée du S&P 500 retrouvée pour chaque crise, dates dans l'ordre et couvertes par les données ; rendement annuel au prorata des jours (année entière, moitié d'année, à cheval sur deux ans) ; petites capitalisations sur les actions ; 60/40 égal à son repère ; montants ligne par ligne ; part sans historique écartée ; choc sur mesure borné, case vide |
 | `simulation.test.js` | `lib/simulation.js` | Monte Carlo : mêmes résultats avec la même graine, centiles ordonnés, rendement moyen égal à `mu`, cas sans hasard (versements, dette, frais, objectif, ruine) |
 | `echartsThemes.test.js` | `lib/echartsThemes.js`, `chartInk` | Thèmes clair et sombre faits des couleurs de `theme.js` ; aucune couleur claire dans le thème sombre |
-| `api.test.js` | `lib/api.js` | Les pages demandent les lignes lues par le serveur sans paramètre ; GoogleSheet demande `values=raw` ; une réponse 401 `login_required` ou 403 `email_not_allowed` renvoie vers `/newpage` ; 402 `subscription_required` renvoie vers `/abonnement` |
+| `api.test.js` | `lib/api.js` | Les pages demandent les lignes lues par le serveur sans paramètre ; GoogleSheet demande `values=raw` ; feuilles de démo : mêmes paramètres sous `/api/demo/<profil>/data/` ; une réponse 401 `login_required` ou 403 `email_not_allowed` renvoie vers `/newpage` ; 402 `subscription_required` renvoie vers `/abonnement` |
 | `resources.test.js` | `lib/resources.js` | Rubrique Resources : identifiants uniques, actifs, formats, niveaux et langues connus ; liens en https sans paramètre d'affiliation ; description de chaque ressource et textes de chaque actif dans les trois langues ; ordre des sections, sous-parties d'Alternatives, filtres |
-| `access.test.js` | `lib/access.js` | Garde du routeur : pages publiques, membres (GoogleSheet, Tutorial, abonnement), accès complet ; retour sur la page demandée |
+| `access.test.js` | `lib/access.js` | Garde du routeur : pages publiques, membres (GoogleSheet, Tutorial, Demo, abonnement ; Charts en mode démo, pas Simulation ni Models), accès complet ; retour sur la page demandée |
+| `demo.test.js` | `lib/demo.js` | Mode démo : profils connus seulement ; Charts seul passe en démo ; page conseillée ; choix gardé par le navigateur puis effacé en quittant |
 | `sheetTutorial.test.js` | `lib/sheetTutorial.js` | Tutorial : lien de copie du modèle (Google Sheets seulement, sur le compte connecté) ; les cinq onglets, portfolio seul indispensable ; colonnes connues et exemples complets ; menus cités existants ; chaque onglet et chaque colonne expliqués en français, anglais et thaï |
 | `subscription.test.js` | `lib/subscription.js` | Page `/abonnement` : situation selon l'abonnement (essai, actif, résilié, paiement refusé, accès gratuit, membre) ; seules les adresses de Stripe en https sont suivies ; attente de l'activation (accès ouvert, abandon, page quittée) ; résiliation proposée seulement pour un abonnement en cours, attente de son enregistrement |
 | `landing.test.js` | `lib/sample.js`, graphiques de la vitrine | Chaque graphique de la vitrine de la page de présentation se construit avec le portefeuille fictif : devises EUR, USD, CHF ; quatre types d'actifs ; mois en hausse et en baisse ; au moins cinq pays sur la carte ; volatilité, enveloppes, budget ; éventail de Monte Carlo dans l'ordre |

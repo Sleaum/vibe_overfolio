@@ -34,6 +34,14 @@ def _iso(value):
 @with_owner
 def table_detail(request, owner, name):
     """GET /api/data/<onglet>/ : colonnes (dans l'ordre) et lignes d'une table (du compte connecté, sinon du site)."""
+    return table_response(request, owner, name)
+
+
+def table_response(request, owner, name):
+    """
+    Réponse de GET /api/data/<onglet>/ pour la table `name` du propriétaire `owner`. Sert aussi aux feuilles de démo
+    (demo/views.py), qui passent le propriétaire de leur profil : les graphiques reçoivent la même chose.
+    """
     try:
         table = SheetTable.objects.get(user=owner, name=name)
     except SheetTable.DoesNotExist:
