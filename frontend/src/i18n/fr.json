@@ -140,7 +140,12 @@
     "owner_required": "Page réservée au propriétaire du site.",
     "invalid_sort": "Tri « {sort} » non valable (possibles : {allowed}).",
     "invalid_page": "Numéro ou taille de page non valable (au plus {max} lignes par page).",
-    "demo_not_found": "Cette feuille de démo n’existe pas."
+    "demo_not_found": "Cette feuille de démo n’existe pas.",
+    "excel_file_required": "Choisis un fichier Excel (.xlsx).",
+    "excel_too_big": "Fichier trop volumineux : {max} Mo au plus.",
+    "excel_not_xlsx": "Ce fichier n’est pas un classeur Excel .xlsx. Enregistre-le au format Excel (.xlsx), puis réessaie.",
+    "excel_unreadable": "Fichier Excel illisible : {detail}",
+    "excel_file_missing": "Aucun fichier Excel n’est importé : choisis-en un, puis clique sur Importer."
   },
   "data": {
     "unknown": "Non renseigné",
@@ -483,7 +488,7 @@
       },
       "access": {
         "q": "Overfolio peut-il modifier ma feuille ou voir mes comptes bancaires ?",
-        "a": "Non. Overfolio ne se connecte à aucune banque : il lit uniquement la feuille que tu lui indiques (par son lien public, ou choisie dans ton Google Drive), sans rien y écrire. Les lignes lues sont copiées dans sa base de données pour que les pages s’affichent vite. Si tu retires le partage ou l’accès, Overfolio ne peut plus la lire."
+        "a": "Non. Overfolio ne se connecte à aucune banque : il lit uniquement la feuille que tu lui indiques (par son lien public, choisie dans ton Google Drive, ou importée depuis un fichier Excel), sans rien y écrire. Les lignes lues sont copiées dans sa base de données pour que les pages s’affichent vite. Si tu retires le partage ou l’accès, Overfolio ne peut plus la lire."
       },
       "update": {
         "q": "Comment les chiffres sont-ils mis à jour ?",
@@ -731,6 +736,7 @@
     "listError": "Impossible de charger la liste des onglets",
     "tab": "Onglet",
     "refreshTitle": "Relit tous les onglets dans Google Sheets et met la base à jour",
+    "refreshTitleExcel": "Relit tous les onglets du fichier Excel importé et met la base à jour",
     "refreshing": "Actualisation…",
     "refreshAll": "Tout actualiser",
     "search": "Rechercher dans l’onglet",
@@ -739,6 +745,7 @@
     "loadingTab": "Chargement de l’onglet…",
     "unsyncedTitle": "Cet onglet n’a pas encore été synchronisé",
     "unsyncedText": "Clique sur Tout actualiser pour lire les onglets dans Google Sheets et les enregistrer.",
+    "unsyncedTextExcel": "Clique sur Tout actualiser pour lire les onglets du fichier importé et les enregistrer.",
     "tabError": "Impossible de charger l’onglet « {tab} »",
     "emptyTitle": "Cet onglet est vide",
     "emptyText": "Aucune ligne n’a été lue. Ajoute des données dans ta feuille puis clique sur Tout actualiser.",
@@ -765,7 +772,7 @@
     "tutorialHint": "Pas encore de feuille, ou un doute sur les colonnes ? Tout est expliqué dans"
   },
   "sheetSettings": {
-    "title": "Connexion à Google Sheets",
+    "title": "Connexion à ta feuille",
     "loading": "Chargement des paramètres…",
     "unavailable": "Paramètres indisponibles",
     "savedHere": "Valeurs enregistrées sur cette page.",
@@ -791,18 +798,23 @@
     },
     "mode": {
       "public_link": "Lecture par lien : la feuille doit être partagée « Tous les utilisateurs disposant du lien ».",
-      "none": "Aucun accès configuré : colle le lien de ta feuille.",
-      "google": "Lecture avec ton compte Google : « {name} »."
+      "none": "Aucun accès configuré : colle le lien de ta feuille, choisis-la dans ton Drive, ou importe un fichier Excel.",
+      "google": "Lecture avec ton compte Google : « {name} ».",
+      "excel": "Lecture d’un fichier Excel importé : « {name} »."
     },
     "method": {
       "legend": "Mode de connexion",
       "public_link": {
-        "title": "1. Lien public",
+        "title": "1. Lien vers ton Google Sheet",
         "text": "Le lien suffit. La feuille doit être partagée « Tous les utilisateurs disposant du lien » : quiconque a le lien peut la lire."
       },
       "google": {
-        "title": "2. Compte Google",
-        "text": "Tu te connectes avec ton compte Google et tu choisis ta feuille. Overfolio n’a accès qu’à cette feuille."
+        "title": "2. Sélectionner depuis ton Drive",
+        "text": "Tu te connectes avec ton compte Google et tu choisis ta feuille dans ton Drive. Overfolio n’a accès qu’à cette feuille."
+      },
+      "excel": {
+        "title": "3. Sélectionner un fichier Excel sur ton ordinateur",
+        "text": "Tu choisis ton fichier .xlsx sur ton ordinateur et tu l’importes. Rien à partager ; importe-le de nouveau quand tu le mets à jour."
       }
     },
     "google": {
@@ -823,6 +835,19 @@
       "connected": "Accès accordé. Choisis maintenant ta feuille.",
       "saved": "Feuille « {name} » enregistrée. Choisis tes onglets, puis clique sur Tout actualiser.",
       "pickerFailed": "Le sélecteur de Google n’a pas pu s’ouvrir. Vérifie ta connexion, puis réessaie."
+    },
+    "excel": {
+      "title": "Ton fichier Excel",
+      "text": "Les mêmes onglets et les mêmes colonnes qu’une feuille Google (voir Tutorial), dans un fichier .xlsx : Excel, ou LibreOffice et Numbers en l’enregistrant au format Excel. Overfolio lit le fichier dès l’import et en garde une copie, que Tout actualiser relit. Quand tu modifies ton fichier, importe-le de nouveau.",
+      "current": "Fichier importé : « {name} », le {date}.",
+      "file": "Fichier Excel (.xlsx)",
+      "choose": "Choisir un fichier",
+      "noFile": "Aucun fichier choisi",
+      "help": "{max} Mo au plus. Les formules comptent pour la valeur enregistrée dans le fichier.",
+      "import": "Importer",
+      "reimport": "Importer ce fichier à la place",
+      "importing": "Import…",
+      "imported": "« {name} » importé."
     },
     "savedAccount": "Valeurs enregistrées sur ton compte.",
     "savedAccountOn": "Valeurs enregistrées sur ton compte le {date}.",
@@ -2084,7 +2109,7 @@
         "title": "Brancher la feuille",
         "items": [
           "Ouvre Connection, dans le menu de gauche.",
-          "Choisis « 2. Compte Google » (conseillé : ta feuille reste privée et Overfolio ne voit que ce fichier), clique sur « Autoriser l’accès à ma feuille », puis « Choisir ma feuille ». Ou « 1. Lien public », si tu acceptes que quiconque a le lien voie ta feuille.",
+          "Choisis « 2. Sélectionner depuis ton Drive » (conseillé : ta feuille reste privée et Overfolio ne voit que ce fichier), clique sur « Autoriser l’accès à ma feuille », puis « Choisir ma feuille ». Ou « 1. Lien vers ton Google Sheet », si tu acceptes que quiconque a le lien voie ta feuille. Ou encore « 3. Sélectionner un fichier Excel sur ton ordinateur », si tu tiens ton patrimoine dans Excel : choisis le fichier, puis « Importer ».",
           "Vérifie les onglets à synchroniser (« Proposer les onglets du document »), puis clique sur Tout actualiser.",
           "Choisis chaque onglet dans le menu déroulant : tu vois tes lignes telles qu’Overfolio les a lues."
         ]

@@ -2,8 +2,9 @@
   Page « Connection » de la rubrique GoogleSheet (/googlesheet ; anciennes adresses /sheet et /source redirigées ; menu
   à gauche : SheetLayout.vue) : les cinq onglets de la feuille, tels que la base les contient.
   - Menu déroulant des onglets (l'onglet choisi est aussi dans l'adresse : /googlesheet?onglet=budget).
-  - Bouton Tout actualiser : relit tous les onglets de la liste dans Google Sheets (POST), puis recharge la liste et le tableau.
-  - Connexion à Google Sheets : formulaire des paramètres d'accès (préremplis avec le .env), voir SheetSettings.vue.
+  - Bouton Tout actualiser : relit tous les onglets de la liste dans Google Sheets, ou dans le fichier Excel importé
+    (POST), puis recharge la liste et le tableau. Un import de fichier Excel fait de même (événement `synced`).
+  - Connexion : formulaire des paramètres d'accès (lien, Drive ou fichier Excel), voir SheetSettings.vue.
   - Onglets à synchroniser : champ et onglets du document à cocher, juste au-dessus de Tout actualiser, voir SyncTabs.vue.
   - Tableau : en-tête fixe, nombres alignés à droite, recherche, pagination par 50 lignes, défilement horizontal sur mobile.
 -->
@@ -18,7 +19,7 @@
       </p>
     </header>
 
-    <SheetSettings @loaded="applyConfig" @saved="onConfigSaved" />
+    <SheetSettings @loaded="applyConfig" @saved="onConfigSaved" @synced="afterSync" />
 
     <!-- Liste des onglets : chargement -->
     <p v-if="state === 'loading-list'" role="status" class="mt-10 text-ink-2">{{ t('sheetPage.loadingTabs') }}</p>
@@ -69,7 +70,7 @@
             class="min-w-[10rem]"
             :disabled="syncing"
             :aria-busy="syncing"
-            :title="t('sheetPage.refreshTitle')"
+            :title="excelMode ? t('sheetPage.refreshTitleExcel') : t('sheetPage.refreshTitle')"
             @click="refresh"
           >
             {{ syncing ? t('sheetPage.refreshing') : t('sheetPage.refreshAll') }}
@@ -137,7 +138,7 @@
         >
           <p class="text-h3 text-ink">{{ t('sheetPage.unsyncedTitle') }}</p>
           <p class="mt-2 max-w-md text-ink-2">
-            {{ t('sheetPage.unsyncedText') }}
+            {{ excelMode ? t('sheetPage.unsyncedTextExcel') : t('sheetPage.unsyncedText') }}
           </p>
         </div>
 
@@ -269,6 +270,8 @@ const knownTabs = ref(['portfolio', 'inout', 'stock', 'budget', 'history'])
 const docKey = ref('')
 // Vrai quand un autre document vient d'être enregistré : ses onglets sont lus tout de suite (la liste les suit)
 const docChanged = ref(false)
+// Mode 3 : fichier Excel importé (Tout actualiser relit ce fichier, pas Google Sheets)
+const excelMode = ref(false)
 
 const route = useRoute()
 const router = useRouter()
@@ -335,6 +338,7 @@ function applyConfig(config) {
     .map((name) => name.trim())
     .filter(Boolean)
   if (tabs.length) knownTabs.value = tabs
+  excelMode.value = config?.mode === 'excel'
   if (config?.values) {
     const key = [config.mode, config.values.sheet_id, config.values.doc_name].join('|')
     if (docKey.value && key !== docKey.value) docChanged.value = true
@@ -388,32 +392,39 @@ async function refresh() {
   syncError.value = ''
   notice.value = ''
   try {
-    const result = await syncAll()
-    // Date des positions de l'en-tête (lib/portfolioDate.js) : portfolio vient peut-être de changer
-    await Promise.all([loadList({ quiet: true }), selected.value ? reload() : null, loadPortfolioDate()])
-    const tabs = result.tabs ?? []
-    const failed = tabs.filter((tab) => !tab.ok)
-    const saved = tabs.length - failed.length
-    const removed = result.removed ?? []
-    showNotice(
-      [
-        t('sheetPage.savedNotice', { count: saved }, saved),
-        removed.length ? t('sheetPage.removedNotice', { count: removed.length, names: removed.join(', ') }, removed.length) : '',
-      ]
-        .filter(Boolean)
-        .join(' '),
-    )
-    if (result.fx?.error) syncError.value = apiMessage(result.fx.error, {}, result.fx.error)
-    if (failed.length) {
-      const details = failed
-        .map((tab) => t('sheetPage.tabFailure', { tab: tab.name, message: apiMessage(tab.code, tab.params, tab.message) || t('sheetPage.error') }))
-        .join(' ; ')
-      syncError.value = t('sheetPage.failedNotice', { count: failed.length, details }, failed.length)
-    }
+    await afterSync(await syncAll())
   } catch (err) {
     syncError.value = err.message
   } finally {
     syncing.value = false
+  }
+}
+
+// Après une lecture des onglets (Tout actualiser, ou import d'un fichier Excel) : liste, tableau, date de l'en-tête,
+// puis ce qui a été enregistré, retiré ou a échoué
+async function afterSync(result) {
+  syncError.value = ''
+  notice.value = ''
+  // Date des positions de l'en-tête (lib/portfolioDate.js) : portfolio vient peut-être de changer
+  await Promise.all([loadList({ quiet: true }), selected.value ? reload() : null, loadPortfolioDate()])
+  const tabs = result.tabs ?? []
+  const failed = tabs.filter((tab) => !tab.ok)
+  const saved = tabs.length - failed.length
+  const removed = result.removed ?? []
+  showNotice(
+    [
+      t('sheetPage.savedNotice', { count: saved }, saved),
+      removed.length ? t('sheetPage.removedNotice', { count: removed.length, names: removed.join(', ') }, removed.length) : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
+  )
+  if (result.fx?.error) syncError.value = apiMessage(result.fx.error, {}, result.fx.error)
+  if (failed.length) {
+    const details = failed
+      .map((tab) => t('sheetPage.tabFailure', { tab: tab.name, message: apiMessage(tab.code, tab.params, tab.message) || t('sheetPage.error') }))
+      .join(' ; ')
+    syncError.value = t('sheetPage.failedNotice', { count: failed.length, details }, failed.length)
   }
 }
 

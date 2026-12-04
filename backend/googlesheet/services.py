@@ -2,6 +2,7 @@ import datetime
 import io
 import logging
 import re
+import zipfile
 from contextlib import contextmanager
 from typing import Any, List, Optional, Tuple
 
@@ -193,18 +194,18 @@ def _public_cell(value: Any) -> Any:
     return value
 
 
-class PublicSpreadsheet:
+class WorkbookSpreadsheet:
     """
-    Document lu sans identifiants : Google exporte toute la feuille partagée par lien en un fichier Excel
-    (tous les onglets, valeurs calculées). Mêmes méthodes utiles que le document gspread : title, worksheet_titles().
+    Document lu dans un fichier Excel (.xlsx) : tous les onglets, valeurs calculées (celles enregistrées dans le
+    fichier). Mêmes méthodes utiles que le document gspread : title, worksheet_titles().
+    Sert au lien public (export de Google, PublicSpreadsheet) et au fichier importé depuis l'ordinateur (mode 3).
     """
 
-    def __init__(self, sheet_id: str, content: bytes):
-        import openpyxl  # import différé : seulement pour ce mode
+    def __init__(self, content: bytes, title: str = ""):
+        import openpyxl  # import différé : seulement pour ces modes
 
-        self.sheet_id = sheet_id
         self._book = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
-        self.title = ""
+        self.title = title
 
     def worksheet_titles(self) -> List[str]:
         return list(self._book.sheetnames)
@@ -217,6 +218,17 @@ class PublicSpreadsheet:
             raise SheetNotFound(f"Onglet '{sheet_name}' introuvable.", "tab_not_found", tab=sheet_name)
         sheet = self._book[sheet_name or names[0]]
         return [[_public_cell(cell) for cell in row] for row in sheet.iter_rows(values_only=True)]
+
+
+class PublicSpreadsheet(WorkbookSpreadsheet):
+    """
+    Document lu sans identifiants : Google exporte toute la feuille partagée par lien en un fichier Excel
+    (tous les onglets, valeurs calculées).
+    """
+
+    def __init__(self, sheet_id: str, content: bytes):
+        super().__init__(content)
+        self.sheet_id = sheet_id
 
 
 def open_public_spreadsheet(sheet_id: str) -> PublicSpreadsheet:
@@ -243,9 +255,67 @@ def open_public_spreadsheet(sheet_id: str) -> PublicSpreadsheet:
         raise SheetAPIError(f"Fichier exporté illisible : {exc}", "public_export_unreadable", detail=str(exc))
 
 
+# ---------- Fichier Excel importé depuis l'ordinateur (mode 3) ----------
+
+EXCEL_MAX_BYTES = 10 * 1024 * 1024  # comme client_max_body_size de frontend/nginx.conf
+EXCEL_MAX_UNZIPPED = 100 * 1024 * 1024  # contenu décompressé : un fichier piégé ne doit pas remplir la mémoire
+
+
+class ExcelFileError(SheetError):
+    """Fichier envoyé refusé (400) : pas un .xlsx, trop gros, illisible."""
+
+    status = 400
+
+
+def check_excel_file(content: bytes) -> WorkbookSpreadsheet:
+    """
+    Vérifie un fichier envoyé depuis la page GoogleSheet avant de le garder : un classeur Excel (.xlsx, .xlsm) lisible,
+    pas trop gros. Renvoie le document ouvert ; lève SheetError (400) sinon.
+    """
+    if not content:
+        raise ExcelFileError("Choisis un fichier Excel (.xlsx).", "excel_file_required")
+    if len(content) > EXCEL_MAX_BYTES:
+        raise ExcelFileError(
+            "Fichier trop volumineux.", "excel_too_big", max=EXCEL_MAX_BYTES // (1024 * 1024)
+        )
+    # Un .xlsx est une archive zip qui contient xl/workbook.xml ; un ancien .xls, un .ods ou un .csv n'en est pas un
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            names = set(archive.namelist())
+            unzipped = sum(info.file_size for info in archive.infolist())
+    except zipfile.BadZipFile:
+        names, unzipped = set(), 0
+    if "xl/workbook.xml" not in names:
+        raise ExcelFileError(
+            "Ce fichier n'est pas un classeur Excel .xlsx : enregistre-le au format Excel, puis réessaie.", "excel_not_xlsx"
+        )
+    if unzipped > EXCEL_MAX_UNZIPPED:
+        raise ExcelFileError("Fichier trop volumineux.", "excel_too_big", max=EXCEL_MAX_BYTES // (1024 * 1024))
+    try:
+        book = WorkbookSpreadsheet(content)
+    except Exception as exc:  # fichier abîmé
+        logger.warning("Fichier Excel illisible : %s", exc.__class__.__name__)
+        raise ExcelFileError(f"Fichier Excel illisible : {exc}", "excel_unreadable", detail=str(exc))
+    if not book.worksheet_titles():
+        raise ExcelFileError("Le fichier ne contient aucun onglet.", "no_tabs")
+    return book
+
+
+def open_excel_spreadsheet(owner) -> WorkbookSpreadsheet:
+    """Mode 3 : le fichier Excel importé par ce propriétaire, tel qu'il a été envoyé."""
+    from .models import SheetWorkbook  # import différé : services ne dépend pas des modèles au chargement
+
+    workbook = SheetWorkbook.objects.filter(user=owner).first()
+    if workbook is None:
+        raise SheetNotFound(
+            "Aucun fichier Excel n'est importé : choisis-en un sur la page GoogleSheet.", "excel_file_missing"
+        )
+    return WorkbookSpreadsheet(bytes(workbook.content), workbook.name)
+
+
 def worksheet_titles(spreadsheet) -> List[str]:
-    """Noms des onglets du document, dans l'ordre (les deux modes)."""
-    if isinstance(spreadsheet, PublicSpreadsheet):
+    """Noms des onglets du document, dans l'ordre (tous les modes)."""
+    if isinstance(spreadsheet, WorkbookSpreadsheet):
         return spreadsheet.worksheet_titles()
     # Aussi appelée en mode compte Google : pas de détail dans les logs
     with google_errors():
@@ -279,21 +349,25 @@ def open_spreadsheet(settings):
     - « public_link » (lien public) : feuille partagée « Tous les utilisateurs disposant du lien » : export Excel de
       toute la feuille.
     - « google » (compte Google, compte connecté) : feuille choisie dans le sélecteur de Google, lue avec son compte.
+    - « excel » (fichier Excel importé depuis l'ordinateur) : la copie du fichier gardée en base.
     """
     mode = settings.mode
+    if mode == "excel":
+        return open_excel_spreadsheet(settings.owner)
     if mode == "google":
         return open_google_account_spreadsheet(settings.owner, settings.sheet_id)
     if mode == "public_link":
         return open_public_spreadsheet(settings.sheet_id)
     raise SheetConfigError(
-        "Aucun accès configuré : colle le lien d'une feuille partagée par lien, ou choisis ta feuille avec ton compte Google.",
+        "Aucun accès configuré : colle le lien d'une feuille partagée par lien, choisis ta feuille avec ton compte "
+        "Google, ou importe un fichier Excel.",
         "no_access_configured",
     )
 
 
 def read_worksheet_values(spreadsheet, sheet_name: Optional[str] = None) -> List[List[Any]]:
     """Grille brute d'un onglet (le premier si sheet_name est vide)."""
-    if isinstance(spreadsheet, PublicSpreadsheet):
+    if isinstance(spreadsheet, WorkbookSpreadsheet):
         return spreadsheet.values(sheet_name)
     with google_errors():
         try:

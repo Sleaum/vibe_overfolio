@@ -1,13 +1,17 @@
 <!--
   Paramètres d'accès au Google Sheet (page GoogleSheet).
   - Les champs sont préremplis avec les valeurs en vigueur : celles enregistrées ici, sinon celles du .env.
-  - Deux modes : 1. lien public (feuille partagée par lien), 2. compte Google (compte connecté). Le formulaire est
-    toujours affiché, avec les deux modes.
+  - Trois modes : 1. lien vers un Google Sheet (feuille partagée par lien), 2. sélection dans le Drive (compte
+    Google), 3. fichier Excel de l'ordinateur (importé, puis gardé par le serveur). Le formulaire est toujours
+    affiché, avec les trois modes.
   - Les onglets à synchroniser ne sont pas ici : section Onglet de la page (SyncTabs.vue).
   - Mode compte Google (compte connecté) : autoriser l'accès (navigation vers Google), puis choisir la feuille
     dans le sélecteur de Google (lib/googlePicker.js) ; Overfolio n'a accès qu'à cette feuille.
   - Compte connecté : paramètres propres au compte (scope « account »), sans repli sur le .env du site.
-  - Événements : `loaded` et `saved` avec la configuration ({ scope, source, mode, values, google, … }).
+  - Mode Excel : choisir un fichier .xlsx, puis Importer (POST /api/sheet-config/excel/) : le serveur le garde à la
+    place du précédent et lit aussitôt ses onglets, comme Tout actualiser.
+  - Événements : `loaded` et `saved` avec la configuration ({ scope, source, mode, values, google, excel, … }) ;
+    `synced` avec le résultat de la lecture des onglets après un import (même forme que Tout actualiser).
 -->
 <template>
   <section class="mt-10 rounded-xl border border-line bg-paper shadow-soft" aria-labelledby="sheet-settings-title">
@@ -45,10 +49,10 @@
       novalidate
       @submit.prevent="save"
     >
-      <!-- Mode de connexion : 1 lien public, 2 compte Google -->
+      <!-- Mode de connexion : 1 lien public, 2 compte Google (Drive), 3 fichier Excel de l'ordinateur -->
       <fieldset>
         <legend class="text-sm font-semibold uppercase tracking-wide text-ink-2">{{ t('sheetSettings.method.legend') }}</legend>
-        <div class="mt-3 grid gap-3 md:grid-cols-2">
+        <div class="mt-3 grid gap-3 lg:grid-cols-3">
           <label
             v-for="option in METHODS"
             :key="option"
@@ -65,7 +69,7 @@
       </fieldset>
 
       <!-- Document (lien public) -->
-      <fieldset v-if="method !== 'google'" class="mt-8">
+      <fieldset v-if="method === 'public_link'" class="mt-8">
         <legend class="text-sm font-semibold uppercase tracking-wide text-ink-2">{{ t('sheetSettings.document') }}</legend>
         <div class="mt-4 grid gap-5 md:grid-cols-2">
           <div v-for="field in DOC_FIELDS" :key="field.name" class="md:col-span-2">
@@ -126,12 +130,60 @@
         <p v-if="googleNotice" class="mt-3 text-sm font-medium text-success" role="status">{{ googleNotice }}</p>
       </section>
 
+      <!-- Fichier Excel (mode 3) : choisir le fichier sur l'ordinateur, puis l'importer -->
+      <section v-if="method === 'excel'" class="mt-8 rounded-lg border border-line p-5" aria-labelledby="sheet-excel-title" data-testid="sheet-excel">
+        <h3 id="sheet-excel-title" class="font-semibold text-ink">{{ t('sheetSettings.excel.title') }}</h3>
+        <p class="mt-2 max-w-2xl text-sm text-ink-2">{{ t('sheetSettings.excel.text') }}</p>
+        <p v-if="config?.mode === 'excel' && config.excel" class="mt-4 text-sm text-ink" data-testid="sheet-excel-current">
+          {{ t('sheetSettings.excel.current', { name: config.excel.name, date: formatDateTime(config.excel.uploaded_at) }) }}
+        </p>
+        <div class="mt-4 flex flex-wrap items-end gap-3">
+          <div class="min-w-0 flex-1 basis-64">
+            <p id="cfg-excel-label" class="block text-sm font-medium text-ink">{{ t('sheetSettings.excel.file') }}</p>
+            <!-- Bouton du site plutôt que celui du navigateur : ses mots suivent la langue du site -->
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <input
+                id="cfg-excel-file"
+                ref="excelInput"
+                type="file"
+                :accept="EXCEL_ACCEPT"
+                :disabled="importing"
+                aria-labelledby="cfg-excel-label cfg-excel-choose"
+                aria-describedby="cfg-excel-name cfg-excel-help"
+                class="peer sr-only"
+                data-testid="sheet-excel-file"
+                @change="chooseExcel"
+              />
+              <label
+                id="cfg-excel-choose"
+                for="cfg-excel-file"
+                class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-paper px-4 text-[0.9375rem] font-semibold text-ink transition-colors hover:bg-wash peer-focus-visible:ring-2 peer-focus-visible:ring-accent-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-60"
+              >
+                {{ t('sheetSettings.excel.choose') }}
+              </label>
+              <span id="cfg-excel-name" class="min-w-0 truncate text-sm text-ink-2" data-testid="sheet-excel-name">
+                {{ excelFile ? excelFile.name : t('sheetSettings.excel.noFile') }}
+              </span>
+            </div>
+            <p id="cfg-excel-help" class="mt-1.5 text-sm text-ink-3">{{ t('sheetSettings.excel.help', { max: EXCEL_MAX_MB }) }}</p>
+          </div>
+          <AppButton :disabled="!excelFile || importing" :aria-busy="importing" data-testid="sheet-excel-import" @click="importExcel">
+            {{ importing ? t('sheetSettings.excel.importing') : config?.mode === 'excel' ? t('sheetSettings.excel.reimport') : t('sheetSettings.excel.import') }}
+          </AppButton>
+          <!-- Effacer : retire aussi le fichier gardé par le serveur -->
+          <AppButton v-if="config?.mode === 'excel'" variant="ghost" :disabled="importing || saving" @click="backToEnv">
+            {{ isAccount ? t('sheetSettings.clearAccount') : t('sheetSettings.backToEnv') }}
+          </AppButton>
+        </div>
+        <p v-if="excelNotice" class="mt-3 text-sm font-medium text-success" role="status">{{ excelNotice }}</p>
+      </section>
+
       <div v-if="saveError" role="alert" class="mt-6 rounded-lg border border-danger-line bg-danger-wash p-4">
         <p class="font-semibold text-danger">{{ t('sheetSettings.saveFailed') }}</p>
         <p class="mt-1 text-ink">{{ saveError }}</p>
       </div>
 
-      <div v-if="method !== 'google'" class="mt-6 flex flex-wrap items-center gap-3">
+      <div v-if="method === 'public_link'" class="mt-6 flex flex-wrap items-center gap-3">
         <AppButton type="submit" :disabled="saving" :aria-busy="saving">
           {{ saving ? t('sheetSettings.saving') : t('sheetSettings.save') }}
         </AppButton>
@@ -157,6 +209,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppButton from './ui/AppButton.vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
+  EXCEL_MAX_BYTES,
   apiMessage,
   getPickerToken,
   getSheetConfig,
@@ -164,6 +217,7 @@ import {
   resetSheetConfig,
   revokeGoogleDrive,
   saveSheetConfig,
+  uploadExcel,
 } from '../lib/api.js'
 import { formatDateTime } from '../lib/format.js'
 import { pickSpreadsheet } from '../lib/googlePicker.js'
@@ -172,7 +226,7 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const emit = defineEmits(['loaded', 'saved'])
+const emit = defineEmits(['loaded', 'saved', 'synced'])
 
 // Noms et aides des champs : rubrique sheetSettings.fields / sheetSettings.help de i18n/*.json
 const DOC_FIELDS = [
@@ -185,7 +239,7 @@ const DOC_FIELDS = [
 // le serveur garde la liste enregistrée
 
 // Modes de connexion (cartes à choix unique en haut du formulaire)
-const METHODS = ['public_link', 'google']
+const METHODS = ['public_link', 'google', 'excel']
 const method = ref('public_link')
 
 const FIELD_NAMES = DOC_FIELDS.map((field) => field.name)
@@ -206,7 +260,10 @@ const updatedLabel = computed(() => (config.value?.updated_at ? formatDateTime(c
 const isAccount = computed(() => config.value?.scope === 'account')
 const google = computed(() => config.value?.google ?? { available: false, signed_in: false, authorized: false, email: '' })
 const sheetName = computed(() => config.value?.values?.doc_name || config.value?.values?.sheet_id || '')
-const savedMethod = (next) => (next?.mode === 'google' || next?.method === 'google' ? 'google' : 'public_link')
+function savedMethod(next) {
+  if (next?.mode === 'excel' || next?.method === 'excel') return 'excel'
+  return next?.mode === 'google' || next?.method === 'google' ? 'google' : 'public_link'
+}
 
 const dirty = computed(
   () =>
@@ -337,6 +394,50 @@ async function chooseSheet() {
   } finally {
     picking.value = false
     saving.value = false
+  }
+}
+
+// ---------- Mode fichier Excel ----------
+// .xlsx et .xlsm : classeurs Excel (aussi enregistrés par LibreOffice ou Numbers au format Excel)
+const EXCEL_ACCEPT = '.xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+const EXCEL_MAX_MB = EXCEL_MAX_BYTES / (1024 * 1024)
+const excelInput = ref(null)
+const excelFile = ref(null)
+const importing = ref(false)
+const excelNotice = ref('')
+
+function chooseExcel(event) {
+  const file = event.target.files?.[0] ?? null
+  excelNotice.value = ''
+  saveError.value = ''
+  // Trop gros : refusé tout de suite, sans l'envoyer (le serveur le refuserait aussi)
+  if (file && file.size > EXCEL_MAX_BYTES) {
+    saveError.value = apiMessage('excel_too_big', { max: EXCEL_MAX_MB })
+    event.target.value = ''
+    excelFile.value = null
+    return
+  }
+  excelFile.value = file
+}
+
+async function importExcel() {
+  if (!excelFile.value || importing.value) return
+  importing.value = true
+  saveError.value = ''
+  excelNotice.value = ''
+  try {
+    const result = await uploadExcel(excelFile.value)
+    config.value = result.config
+    fill(config.value)
+    excelNotice.value = t('sheetSettings.excel.imported', { name: result.config.excel?.name ?? excelFile.value.name })
+    excelFile.value = null
+    if (excelInput.value) excelInput.value.value = ''
+    emit('saved', config.value)
+    emit('synced', result.sync)
+  } catch (err) {
+    saveError.value = err.message
+  } finally {
+    importing.value = false
   }
 }
 

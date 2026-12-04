@@ -10,9 +10,9 @@ from core.errors import error_response
 from core.access import SignedIn
 from core.throttles import SYNC_THROTTLES
 
-from . import config
+from . import config, services
 from .models import SheetTable
-from .services import SheetError, open_spreadsheet, worksheet_titles
+from .services import SheetError, check_excel_file, open_spreadsheet, worksheet_titles
 from .sync import sync_sheets
 
 # Délai minimal entre deux synchronisations de la même table (secondes)
@@ -137,25 +137,56 @@ def sync_all(request, owner):
     if error:
         return error
 
+    summary = _sync_summary(results)
+    if not summary["saved"]:
+        detail = " ; ".join(f"{t['name']} : {t['message'] or 'erreur'}" for t in summary["tabs"])
+        return error_response(f"Aucun onglet n'a pu être actualisé ({detail})", "no_tab_saved", 502, tabs=summary["tabs"])
+    return JsonResponse(summary)
+
+
+def _sync_summary(results) -> dict:
+    """Réponse d'une synchronisation : résultat par onglet, enregistrés, en échec, tables retirées, taux BCE."""
     tabs = [
         {"name": r.tab, "ok": r.ok, "row_count": r.rows, "message": r.message, "code": r.code, "params": r.params}
         for r in results
     ]
     saved = sum(1 for r in results if r.ok)
-    if not saved:
-        detail = " ; ".join(f"{t['name']} : {t['message'] or 'erreur'}" for t in tabs)
-        return error_response(f"Aucun onglet n'a pu être actualisé ({detail})", "no_tab_saved", 502, tabs=tabs)
+    return {
+        "tabs": tabs,
+        "saved": saved,
+        "failed": len(tabs) - saved,
+        # tables d'un autre document retirées (la feuille a changé sur la page GoogleSheet)
+        "removed": getattr(results, "removed", []),
+        "fx": getattr(results, "computed", {}).get("fx", {}),  # taux BCE : date du dernier taux, erreur éventuelle (fx_unreachable…)
+    }
 
-    # removed : tables d'un autre document retirées (la feuille a changé sur la page GoogleSheet)
-    return JsonResponse(
-        {
-            "tabs": tabs,
-            "saved": saved,
-            "failed": len(tabs) - saved,
-            "removed": getattr(results, "removed", []),
-            "fx": getattr(results, "computed", {}).get("fx", {}),  # taux BCE : date du dernier taux, erreur éventuelle (fx_unreachable…)
-        }
-    )
+
+@api_view(["POST"])
+@permission_classes([SignedIn])  # ouvert aux membres (page GoogleSheet) : core/access.py
+@throttle_classes(SYNC_THROTTLES)  # un import relit le fichier : même limite que les synchronisations
+@with_owner
+def excel_upload(request, owner):
+    """
+    POST /api/sheet-config/excel/ (multipart, champ `file`) : mode 3 de la page GoogleSheet, un fichier Excel importé
+    depuis l'ordinateur. Le fichier est vérifié (classeur .xlsx lisible, 10 Mo au plus), gardé à la place du précédent,
+    la configuration passe en mode Excel, puis ses onglets sont lus tout de suite, comme avec « Tout actualiser ».
+
+    200 -> {"config": comme GET /api/sheet-config/, "sync": comme POST /api/data/sync/ (onglets en échec compris)}.
+    400 excel_file_required, excel_too_big, excel_not_xlsx, excel_unreadable, no_tabs : rien n'est changé.
+    """
+    upload = request.FILES.get("file")
+    if upload is None:
+        return error_response("Choisis un fichier Excel (.xlsx).", "excel_file_required", 400)
+    try:
+        content = upload.read(services.EXCEL_MAX_BYTES + 1)
+        check_excel_file(content)
+    except SheetError as exc:
+        return error_response(str(exc), exc.code, exc.status, exc.params)
+    settings = config.save_excel(upload.name, content, owner)
+    results, error = _sync_locked(settings, "__excel__")
+    if error:
+        return error
+    return JsonResponse({"config": config.public_view(settings), "sync": _sync_summary(results)})
 
 
 def _save_form(request, save):
@@ -204,7 +235,8 @@ def sheet_tabs(request, owner):
     """
     /api/sheet-config/tabs/ : onglets du document (section Onglet de la page GoogleSheet).
 
-    GET -> onglets lus dans le document, pour les proposer. Fonctionne dans les deux modes (lien public ou compte Google).
+    GET -> onglets lus dans le document, pour les proposer. Fonctionne dans tous les modes (lien public, compte Google,
+           fichier Excel importé).
     PUT -> {"sync_tabs": "portfolio, budget"} : enregistre seulement la liste des onglets à synchroniser,
            renvoie les paramètres comme GET /api/sheet-config/. Liste vide : 400 form_incomplete,
            avec field_codes {"sync_tabs": "sync_tabs_required"}.

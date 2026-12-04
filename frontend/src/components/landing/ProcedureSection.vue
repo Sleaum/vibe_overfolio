@@ -47,7 +47,7 @@
             <div v-else-if="step === 'connect'" class="space-y-3 p-5">
               <p class="text-xs font-semibold uppercase tracking-wide text-ink-2">{{ t('sheetSettings.method.legend') }}</p>
               <div
-                v-for="(method, m) in ['public_link', 'google']"
+                v-for="(method, m) in ['public_link', 'google', 'excel']"
                 :key="method"
                 class="flex gap-3 rounded-lg border p-3"
                 :class="m === 1 ? 'border-accent bg-accent-wash' : 'border-line-strong'"

@@ -3,11 +3,12 @@ from django.contrib import admin
 from django.urls import path, include
 
 from core.metrics import metrics_view
-from googlesheet.data_views import sheet_config, sheet_tabs
+from googlesheet.data_views import excel_upload, sheet_config, sheet_tabs
 
 urlpatterns = [
     path('api/sheet-config/', sheet_config),
     path('api/sheet-config/tabs/', sheet_tabs),
+    path('api/sheet-config/excel/', excel_upload),  # mode 3 : fichier Excel importé depuis l'ordinateur
     path('api/data/', include('googlesheet.data_urls')),  # liste et synchronisation des onglets
     path('api/data/', include('wealth.urls')),  # lignes d'un onglet, avec devises et mois prochain
     path('api/profile/', include('profiles.urls')),

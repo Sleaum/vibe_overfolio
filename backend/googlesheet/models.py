@@ -95,3 +95,32 @@ class SheetConfig(models.Model):
 
     def __str__(self):
         return "Configuration Google Sheet" + ("" if self.user_id is None else f" de {self.user}")
+
+
+class SheetWorkbook(models.Model):
+    """
+    Fichier Excel importé depuis l'ordinateur (mode 3 de la page GoogleSheet) : un par propriétaire.
+
+    Le fichier est gardé tel quel, pour que « Tout actualiser » et « Proposer les onglets du document » le relisent
+    comme une feuille Google. Il est remplacé à chaque import, et supprimé quand on passe à un autre mode ou qu'on
+    efface la configuration (googlesheet/config.py). Jamais lu à chaque requête : seulement pour le relire.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="sheet_workbook"
+    )
+    name = models.CharField(max_length=200)  # nom du fichier sur l'ordinateur, affiché sur la page
+    content = models.BinaryField()
+    size = models.PositiveIntegerField(default=0)  # octets
+    uploaded_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "fichier Excel importé"
+        verbose_name_plural = "fichiers Excel importés"
+        constraints = [
+            # Un seul fichier par propriétaire, site compris (NULL ramené à 0 pour être comparé)
+            models.UniqueConstraint(Coalesce("user", models.Value(0)), name="uniq_sheetworkbook_owner"),
+        ]
+
+    def __str__(self):
+        return self.name if self.user_id is None else f"{self.name} ({self.user})"
