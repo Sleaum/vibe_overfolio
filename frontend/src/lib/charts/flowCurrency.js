@@ -7,7 +7,7 @@ import { baseOption, categoryAxis, legendTop, tooltipBox, tooltipHtml, valueAxis
 import { formatMonthKey, formatMonthKeyTiny } from '../format.js'
 import { blues } from '../palette.js'
 import { availableCurrencies, selectedCurrencies } from '../currencies.js'
-import { compactNumber, money, monthEnds, monthsSubtitle, skippedNote, totalsByDate } from './flowData.js'
+import { compactNumber, money, monthEnds, monthsSubtitle, skippedNote, totalsByDate, monthlyRows } from './flowData.js'
 import { t, tList } from '../../i18n/index.js'
 
 
@@ -77,7 +77,7 @@ export default {
       )
     }
 
-    const rows = rowsOf(table)
+    const rows = monthlyRows(rowsOf(table), cols.date)
     const months = monthEnds(rows, cols.date)
     if (!months.length) return { empty: t('errors.noDates', { table: 'history' }) }
 

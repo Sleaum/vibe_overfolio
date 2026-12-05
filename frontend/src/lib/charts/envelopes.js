@@ -11,7 +11,7 @@ import { tint } from '../strategy.js'
 import { stackedOption } from './stackedBars.js'
 import { dataSubtitle } from './common.js'
 import { assetsLinesOption } from './flowAssets.js'
-import { monthEnds, monthsSubtitle, skippedNote } from './flowData.js'
+import { monthEnds, monthsSubtitle, skippedNote, monthlyRows } from './flowData.js'
 import { sunburstOption, withLabels } from './sunburst.js'
 import { t, tList } from '../../i18n/index.js'
 
@@ -201,7 +201,7 @@ export const envelopeHistory = {
 
   build(table) {
     const cols = columnsOf(table, { date: ['Date'] })
-    const rows = rowsOf(table)
+    const rows = monthlyRows(rowsOf(table), cols.date)
     const months = monthEnds(rows, cols.date)
     if (!months.length) return { empty: t('charts.envelopes.noRecord') }
 

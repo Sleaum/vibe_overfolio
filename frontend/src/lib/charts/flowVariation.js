@@ -5,7 +5,7 @@ import { requireColumns, rowsOf } from '../aggregate.js'
 import { axisLabelStyle, baseOption, categoryAxis, tooltipBox, tooltipHtml, valueAxis, zoomSlider } from '../chartTheme.js'
 import { axisPercent, formatAmount, formatMonthKey, formatMonthKeyTiny } from '../format.js'
 import { BLUE, NEGATIVE, chartInk } from '../palette.js'
-import { monthEnds, monthsSubtitle, signedPercent, skippedNote, totalsByDate } from './flowData.js'
+import { monthEnds, monthsSubtitle, signedPercent, skippedNote, totalsByDate, monthlyRows } from './flowData.js'
 import { t, tList } from '../../i18n/index.js'
 
 const UP = BLUE
@@ -84,7 +84,7 @@ export default {
 
   build(table) {
     const cols = requireColumns(table, { date: ['Date'], value: ['Assets Master Currency'] })
-    const rows = rowsOf(table)
+    const rows = monthlyRows(rowsOf(table), cols.date)
     const totals = totalsByDate(rows, cols.date, cols.value)
     const ends = monthEnds(rows, cols.date)
     const months = ends.map((month) => ({ ...month, total: totals.get(month.iso) ?? 0 }))
