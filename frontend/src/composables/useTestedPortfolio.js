@@ -4,6 +4,8 @@
 // garde dans sa préférence ; ce module dit ce qui est testé, ou pourquoi ce n'est pas possible.
 //
 //   const tested = useTestedPortfolio(() => prefs.source)
+//   const tested = useTestedPortfolio(() => prefs.source, () => amountMode.value)   // ta répartition en brut ou en net
+//                  (Models > Target : bouton Brut / Net du menu ; Simulation : toujours en brut)
 //   tested.state   { status: 'loading' | 'unavailable' | 'ready', message, link, testable }
 //                  testable : partie testable de la répartition (testable() de lib/backtest.js)
 //   tested.name    nom court du portefeuille (« Ton portefeuille », « Ta cible », nom du modèle)
@@ -27,10 +29,10 @@ export const FALLBACK_SOURCE = 'model:sixtyForty'
 
 const SHEET_LINK = () => ({ to: '/googlesheet', label: t('chartUi.openSheet') })
 
-export function useTestedPortfolio(source) {
+export function useTestedPortfolio(source, mode = () => 'gross') {
   // Lue aussi pour une cible ou un modèle : c'est elle qui donne les montants
   const portfolio = useTable('portfolio')
-  const current = computed(() => currentAmounts(portfolio.data.value, 'classes', 'gross'))
+  const current = computed(() => currentAmounts(portfolio.data.value, 'classes', mode()))
   const model = computed(() => MODEL_CHOICES.find((choice) => `model:${choice.key}` === source()) ?? null)
 
   const name = computed(() => {
@@ -40,7 +42,7 @@ export function useTestedPortfolio(source) {
   })
 
   const hint = computed(() => {
-    if (source() === 'today') return t('testedPortfolio.source.todayHint')
+    if (source() === 'today') return mode() === 'net' ? t('testedPortfolio.source.todayHintNet') : t('testedPortfolio.source.todayHint')
     if (source() === 'target') return t('testedPortfolio.source.targetHint')
     return t('testedPortfolio.source.modelHint')
   })
@@ -52,7 +54,7 @@ export function useTestedPortfolio(source) {
       if (portfolio.error.value) {
         return { status: 'unavailable', message: t('testedPortfolio.unavailable.sheet', { message: portfolio.error.value.message }), link: SHEET_LINK() }
       }
-      classes = sheetClasses(portfolio.data.value)
+      classes = sheetClasses(portfolio.data.value, mode())
       if (!classes) return { status: 'unavailable', message: t('testedPortfolio.unavailable.sheetEmpty'), link: SHEET_LINK() }
     } else if (source() === 'target') {
       classes = targetClasses(modelTarget.value)

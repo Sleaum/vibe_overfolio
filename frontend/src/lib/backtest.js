@@ -74,9 +74,12 @@ export function targetClasses(target) {
   return classes
 }
 
-/** Ta répartition d'aujourd'hui (table portfolio, actifs bruts) : { classe: % }, ou null si rien n'est lisible. */
-export function sheetClasses(portfolio) {
-  const current = currentAmounts(portfolio, 'classes', 'gross')
+/**
+ * Ta répartition d'aujourd'hui (table portfolio) : { classe: % }, ou null si rien n'est lisible. `mode` : 'gross'
+ * (actifs bruts, par défaut) ou 'net' (dettes déduites classe par classe ; une classe négative compte pour 0).
+ */
+export function sheetClasses(portfolio, mode = 'gross') {
+  const current = currentAmounts(portfolio, 'classes', mode)
   if (!current) return null
   return Object.fromEntries(Object.entries(current.amounts).map(([cls, amount]) => [cls, (amount / current.total) * 100]))
 }

@@ -1,6 +1,7 @@
 <!--
   Frontière avec un actif diversifiant (page Models > Target, en bas de views/ModelsTargetPage.vue) : ton portefeuille
-  (ta répartition d'aujourd'hui par défaut, ou ta cible, ou un portefeuille modèle : composables/useTestedPortfolio.js)
+  (ta répartition d'aujourd'hui par défaut, brute ou nette selon le bouton Brut / Net du menu, ou ta cible, ou un
+  portefeuille modèle : composables/useTestedPortfolio.js)
   et un actif ajouté, choisi par onglet. Les paramètres de l'actif (rendement, volatilité, corrélation avec le
   portefeuille) sont préremplis (historique de la période choisie, ou hypothèses de départ) et se règlent au curseur ;
   le levier emprunte au taux sans risque + spread. En tête de la carte, le résultat (meilleur ratio de Sharpe du
@@ -141,6 +142,7 @@ import PortfolioUnavailable from '../simulation/PortfolioUnavailable.vue'
 import SegmentedControl from '../ui/SegmentedControl.vue'
 import { FALLBACK_SOURCE, PORTFOLIO_SOURCES, useTestedPortfolio } from '../../composables/useTestedPortfolio.js'
 import { useTheme } from '../../composables/useTheme.js'
+import { amountMode } from '../../lib/amounts.js'
 import { PRESETS } from '../../lib/backtest.js'
 import { DIVERSIFIERS, defaultRiskFree, diversifierDefaults, diversifierModel } from '../../lib/diversifier.js'
 import { diversifierOption } from '../../lib/charts/diversifier.js'
@@ -183,7 +185,8 @@ const range = computed(() => PRESETS[prefs.period])
 const stats = computed(() => seriesStats(range.value[0], range.value[1]))
 
 // Portefeuille : ses classes d'actifs en séries historiques (la part sans historique est mise de côté)
-const { state, hint, name: portfolioName } = useTestedPortfolio(() => prefs.source)
+// Ta répartition d'aujourd'hui suit le bouton Brut / Net du menu de Models (dettes déduites en net)
+const { state, hint, name: portfolioName } = useTestedPortfolio(() => prefs.source, () => amountMode.value)
 const ready = computed(() => state.value.status === 'ready')
 const weights = computed(() => (ready.value ? toVector(state.value.testable.weights) : null))
 
