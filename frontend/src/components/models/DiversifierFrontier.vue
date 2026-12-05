@@ -1,9 +1,8 @@
 <!--
-  Frontière avec un actif diversifiant (page Models > Target, en bas de views/ModelsTargetPage.vue) : ton portefeuille
-  (ta répartition d'aujourd'hui par défaut, brute ou nette selon le bouton Brut / Net du menu, ou ta cible, ou un
-  portefeuille modèle : composables/useTestedPortfolio.js)
-  et un actif ajouté, choisi par onglet. Les paramètres de l'actif (rendement, volatilité, corrélation avec le
-  portefeuille) sont préremplis (historique de la période choisie, ou hypothèses de départ) et se règlent au curseur ;
+  Frontière avec un actif diversifiant (page Models > Target, en bas de views/ModelsTargetPage.vue) : les actifs de ton
+  portefeuille, chacun séparément (ta répartition d'aujourd'hui par défaut, brute ou nette selon le bouton Brut / Net du
+  menu, ou ta cible, ou un portefeuille modèle : composables/useTestedPortfolio.js), et un actif ajouté, choisi par
+  onglet. Les paramètres de l'actif (rendement, volatilité, corrélation avec chacun des actifs) sont préremplis (historique de la période choisie, ou hypothèses de départ) et se règlent au curseur ;
   le levier emprunte au taux sans risque + spread. En tête de la carte, le résultat (meilleur ratio de Sharpe du
   portefeuille tel quel et avec l'actif) ; le titre et l'explication du graphique sont juste au-dessus du graphique.
   Calculs : lib/diversifier.js ; graphique : lib/charts/diversifier.js. Portefeuille, période, onglet, levier et spread
@@ -50,7 +49,7 @@
       <template v-else>
         <p class="text-sm text-ink-3">{{ origin }}</p>
 
-        <div class="mt-4 grid gap-x-8 gap-y-5 md:grid-cols-3">
+        <div class="mt-4 grid gap-x-8 gap-y-5 md:grid-cols-2 lg:grid-cols-3">
           <label v-for="slider in assetSliders" :key="slider.key" class="block">
             <span class="flex items-baseline justify-between gap-3">
               <span class="text-sm font-medium text-ink">{{ slider.label }}</span>
@@ -67,9 +66,12 @@
             />
           </label>
         </div>
-        <button type="button" class="mt-3 text-sm font-semibold text-accent underline-offset-4 hover:underline" @click="reset">
-          {{ t('diversifierPage.reset') }}
-        </button>
+        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button type="button" class="text-sm font-semibold text-accent underline-offset-4 hover:underline" @click="reset">
+            {{ t('diversifierPage.reset') }}
+          </button>
+          <p v-if="!model.consistent" class="text-sm font-medium text-danger" role="status">{{ t('diversifierPage.inconsistent') }}</p>
+        </div>
 
         <div class="mt-6 grid gap-x-8 gap-y-5 border-t border-line pt-5 md:grid-cols-2">
           <div>
@@ -114,12 +116,12 @@
           class="mt-4"
           :columns="table.columns"
           :rows="table.rows"
-          :numeric="table.columns.map(() => true)"
+          :numeric="table.columns.map((_, i) => i > 0)"
           :caption="t('diversifierPage.tableCaption')"
         />
         <BaseChart v-else class="mt-2" :option="option" :height="500" :min-width="560" :label="summary" />
 
-        <dl v-if="model.tangent" class="mt-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <dl v-if="model.tangent" class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           <div v-for="kpi in tangentKpis" :key="kpi.label" class="rounded-lg border border-line bg-wash p-4">
             <dt class="text-sm text-ink-2">{{ kpi.label }}</dt>
             <dd class="mt-1 text-xl font-bold tabular-nums text-ink">{{ kpi.value }}</dd>
@@ -149,6 +151,7 @@ import { diversifierOption } from '../../lib/charts/diversifier.js'
 import { formatDecimal2, percent } from '../../lib/format.js'
 import { chartInk } from '../../lib/palette.js'
 import { PARAM_SERIES, seriesStats, toVector } from '../../lib/parametric.js'
+
 import { readPreference, writePreference } from '../../lib/preferences.js'
 
 const { t } = useI18n()
@@ -203,7 +206,7 @@ const composition = computed(() => {
   return excluded > 0.0005 ? `${text} ${t('testedPortfolio.excluded', { share: percent(excluded) })}` : text
 })
 
-const params = reactive({ mean: 0, vol: 0, corr: 0, historical: true })
+const params = reactive({ mean: 0, vol: 0, corr: {}, historical: true })
 const riskFree = ref(0)
 
 function reset() {
@@ -231,10 +234,20 @@ function onTabKey(event) {
 }
 
 const round = (x, step) => Math.round(x / step) * step
+// Rendement, volatilité, puis une corrélation par actif du portefeuille
 const assetSliders = computed(() => [
   { key: 'mean', label: t('diversifierPage.mean'), min: -0.02, max: 0.3, step: 0.001, value: params.mean, text: percent(params.mean), set: (v) => (params.mean = round(v, 0.001)) },
   { key: 'vol', label: t('diversifierPage.vol'), min: 0.01, max: 0.9, step: 0.005, value: params.vol, text: percent(params.vol), set: (v) => (params.vol = round(v, 0.005)) },
-  { key: 'corr', label: t('diversifierPage.corrPortfolio'), min: -1, max: 1, step: 0.05, value: params.corr, text: formatDecimal2(params.corr), set: (v) => (params.corr = round(v, 0.05)) },
+  ...Object.keys(params.corr).map((series) => ({
+    key: `corr-${series}`,
+    label: t('diversifierPage.corrWith', { asset: t(`parametricPage.short.${series}`) }),
+    min: -1,
+    max: 1,
+    step: 0.05,
+    value: params.corr[series],
+    text: formatDecimal2(params.corr[series]),
+    set: (v) => (params.corr[series] = round(v, 0.05)),
+  })),
 ])
 const rateSliders = computed(() => [
   { key: 'riskFree', label: t('diversifierPage.riskFree'), min: 0, max: 0.08, step: 0.001, value: riskFree.value, text: percent(riskFree.value), set: (v) => (riskFree.value = round(v, 0.001)) },
@@ -249,12 +262,14 @@ const origin = computed(() =>
 
 const model = computed(() =>
   ready.value
-    ? diversifierModel({ stats: stats.value, weights: weights.value, params, riskFree: riskFree.value, spread: prefs.spread, leverage: prefs.leverage })
+    ? diversifierModel({ stats: stats.value, weights: weights.value, key: prefs.asset, params, riskFree: riskFree.value, spread: prefs.spread, leverage: prefs.leverage })
     : null,
 )
 
 const assetName = computed(() => t(`diversifierPage.assets.${prefs.asset}`))
-const names = computed(() => [portfolioName.value, assetName.value])
+// Un nom par actif du calcul : ceux du portefeuille, puis l'actif ajouté
+const names = computed(() => [...model.value.assets.series.map((series) => t(`parametricPage.short.${series}`)), assetName.value])
+const addedShare = (p) => p.w[p.w.length - 1]
 
 const gainText = computed(() => {
   const m = model.value
@@ -262,13 +277,14 @@ const gainText = computed(() => {
   const values = {
     asset: assetName.value,
     portfolio: portfolioName.value,
-    without: formatDecimal2(m.base.sharpe),
+    base: formatDecimal2(m.base.sharpe),
+    without: m.without.tangent ? formatDecimal2(m.without.tangent.sharpe) : formatDecimal2(m.base.sharpe),
     with: formatDecimal2(m.tangent.sharpe),
-    share: percent(m.tangent.w[1]),
+    share: percent(addedShare(m.tangent)),
   }
-  if (m.tangent.w[1] < 0.005) return t('diversifierPage.notIncluded', values)
-  // Gain invisible à deux décimales : le dire plutôt qu'afficher « de 0,47 à 0,47 »
-  return t(m.tangent.sharpe - m.base.sharpe < 0.005 ? 'diversifierPage.tinyGain' : 'diversifierPage.gain', values)
+  // Trois chiffres : ton portefeuille tel quel, tes actifs réorganisés, puis avec l'actif ajouté (ou sans lui s'il n'entre pas)
+  const included = addedShare(m.tangent) >= 0.005 && (!m.without.tangent || m.tangent.sharpe - m.without.tangent.sharpe >= 0.005)
+  return t(included ? 'diversifierPage.gain' : 'diversifierPage.notIncluded', values)
 })
 
 const leverageText = computed(() => {
@@ -291,13 +307,15 @@ const tangentKpis = computed(() => {
   ]
 })
 
-// Vue tableau : les mélanges par pas de 10 %, du portefeuille seul à l'actif seul
-const table = computed(() => ({
-  columns: [...names.value, t('parametricPage.stats.mean'), t('parametricPage.stats.vol'), t('diversifierPage.sharpe')],
-  rows: model.value.cloud
-    .filter((_, k) => k % 5 === 0)
-    .map((p) => [...p.w.map((x) => percent(x)), percent(p.mean), percent(p.vol), formatDecimal2(p.sharpe)]),
-}))
+// Vue tableau : ton portefeuille, puis la frontière efficiente du moins risqué au plus risqué, avec la répartition
+const table = computed(() => {
+  const row = (p) => [percent(p.vol), percent(p.mean), formatDecimal2((p.mean - riskFree.value) / p.vol), ...p.w.map((x) => percent(x))]
+  const frontierRows = model.value.curve.filter((_, k, all) => k % 5 === 0 || k === all.length - 1)
+  return {
+    columns: [t('diversifierPage.mixColumn'), t('parametricPage.stats.vol'), t('parametricPage.stats.mean'), t('diversifierPage.sharpe'), ...names.value],
+    rows: [[portfolioName.value, ...row(model.value.base)], ...frontierRows.map((p) => [t('parametricPage.frontier.curve'), ...row(p)])],
+  }
+})
 
 const option = computed(() =>
   diversifierOption(
@@ -311,6 +329,9 @@ const option = computed(() =>
       cloud: t('diversifierPage.cloud'),
       frontier: t('parametricPage.frontier.curve'),
       tangent: t('diversifierPage.tangent'),
+      without: t('diversifierPage.without', { asset: assetName.value }),
+      withoutTangent: t('diversifierPage.withoutTangent', { asset: assetName.value }),
+      portfolio: portfolioName.value,
       line: t('diversifierPage.line'),
       below: t('diversifierPage.below'),
       sameVol: t('diversifierPage.sameVol'),
@@ -325,7 +346,7 @@ const option = computed(() =>
 
 const summary = computed(() =>
   model.value?.tangent
-    ? t('diversifierPage.summary', { asset: assetName.value, portfolio: portfolioName.value, sharpe: formatDecimal2(model.value.tangent.sharpe), share: percent(model.value.tangent.w[1]) })
+    ? t('diversifierPage.summary', { asset: assetName.value, portfolio: portfolioName.value, sharpe: formatDecimal2(model.value.tangent.sharpe), share: percent(addedShare(model.value.tangent)) })
     : t('diversifierPage.noTangent'),
 )
 </script>

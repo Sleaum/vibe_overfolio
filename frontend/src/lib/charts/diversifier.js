@@ -1,7 +1,8 @@
 // Graphique « Frontière avec un actif diversifiant » (page Models > Target, components/models/DiversifierFrontier.vue) :
-// mélanges de ton portefeuille et de l'actif ajouté (pas de 2 %) colorés par ratio de Sharpe, frontière (partie
-// efficace des mélanges), portefeuille tangent, droite de levier (en rouge là où elle passe sous la frontière),
-// repères à même volatilité et à même rendement que ton portefeuille, et les deux seuls en points gris.
+// répartitions entre les actifs de ton portefeuille et l'actif ajouté, colorées par ratio de Sharpe, frontière
+// efficiente avec l'actif ajouté (trait foncé) et sans lui (gris pointillé), portefeuille tangent, ton portefeuille
+// (rond bleu), droite de levier (en rouge là où elle passe sous la frontière), repères à même volatilité et à même
+// rendement que ton portefeuille, et chaque actif seul en point gris.
 
 import { axisLabelStyle, baseOption, legendTop, tooltipBox, tooltipHtml, valueAxis } from '../chartTheme.js'
 import { axisPercent, formatDecimal2, percent } from '../format.js'
@@ -11,11 +12,17 @@ const pct = (x) => Math.round(x * 10000) / 100 // fraction -> points de %
 
 /**
  * model : diversifierModel() (lib/diversifier.js) ; labels : textes traduits
- * { mean, vol, sharpe, sharpeHigh, sharpeLow, cloud, frontier, tangent, line, below, sameVol, sameReturn, alone,
- *   leverage, names: [portefeuille, actif ajouté] }.
+ * { mean, vol, sharpe, sharpeHigh, sharpeLow, cloud, frontier, without, withoutTangent, portfolio, tangent, line, below,
+ *   sameVol, sameReturn, alone, leverage, names: [un nom par actif, actif ajouté en dernier] }.
  */
 export function diversifierOption(model, labels, ink = chartInk()) {
-  const weightsRows = (w) => w.map((x, i) => ({ label: labels.names[i], value: percent(x) }))
+  // Poids d'une répartition : seulement les actifs présents, du plus gros au plus petit
+  const weightsRows = (w) =>
+    w
+      .map((x, i) => ({ label: labels.names[i], x }))
+      .filter((row) => row.x >= 0.0005)
+      .sort((a, b) => b.x - a.x)
+      .map((row) => ({ label: row.label, value: percent(row.x) }))
   const pointTip = (title, p, extra = []) =>
     tooltipHtml(title, [
       { label: labels.mean, value: percent(p.mean), strong: true },
@@ -33,7 +40,7 @@ export function diversifierOption(model, labels, ink = chartInk()) {
     {
       name: labels.cloud,
       type: 'scatter',
-      symbolSize: 8,
+      symbolSize: 5,
       z: 2,
       data: model.cloud.map((p) => ({ value: [...at(p), p.sharpe], p })),
       tooltip: {
@@ -51,17 +58,59 @@ export function diversifierOption(model, labels, ink = chartInk()) {
       data: model.curve.map(at),
       tooltip: { show: false },
     },
+    // Sans l'actif ajouté : tes actifs seuls, réorganisés (même nom pour la courbe et son tangent : une entrée de légende)
+    ...(model.without.curve.length > 1
+      ? [
+          {
+            name: labels.without,
+            type: 'line',
+            z: 3,
+            symbol: 'none',
+            lineStyle: { width: 1.5, type: 'dashed', color: CONTEXT },
+            itemStyle: { color: CONTEXT },
+            data: model.without.curve.map(at),
+            tooltip: { show: false },
+          },
+        ]
+      : []),
+    ...(model.without.tangent
+      ? [
+          {
+            name: labels.without,
+            type: 'scatter',
+            z: 5,
+            symbol: 'pin',
+            symbolSize: 20,
+            itemStyle: { color: CONTEXT, borderColor: ink.surface, borderWidth: 1 },
+            data: [{ value: at(model.without.tangent), p: model.without.tangent }],
+            tooltip: {
+              formatter: (params) =>
+                pointTip(`${labels.withoutTangent} · ${labels.sharpe} ${formatDecimal2(params.data.p.sharpe)}`, params.data.p, weightsRows(params.data.p.w)),
+            },
+          },
+        ]
+      : []),
     {
       name: labels.alone,
       type: 'scatter',
       z: 5,
-      symbolSize: 11,
+      symbolSize: 10,
       itemStyle: { color: CONTEXT, borderColor: ink.surface, borderWidth: 1 },
       label: { show: true, position: 'right', formatter: (params) => params.data.name, ...axisLabelStyle },
-      // Nom du portefeuille sous son point : à côté se pressent le portefeuille tangent et les repères du levier
-      data: [model.base, model.added].map((p, i) => ({ name: labels.names[i], value: at(p), p, label: { position: i === 0 ? 'bottom' : 'right', distance: 10 } })),
+      data: model.assets.mean.map((mean, i) => ({ name: labels.names[i], value: at({ mean, vol: model.assets.vol[i] }), p: { mean, vol: model.assets.vol[i] } })),
+      tooltip: { formatter: (params) => pointTip(params.data.name, params.data.p) },
+    },
+    {
+      name: labels.portfolio,
+      type: 'scatter',
+      z: 6,
+      symbolSize: 15,
+      itemStyle: { color: BLUE, borderColor: ink.surface, borderWidth: 2 },
+      label: { show: true, position: 'bottom', distance: 8, formatter: labels.portfolio, ...axisLabelStyle, color: ink.ink },
+      data: [{ value: at(model.base), p: model.base }],
       tooltip: {
-        formatter: (params) => pointTip(params.data.name, params.data.p, [{ label: labels.sharpe, value: formatDecimal2(params.data.p.sharpe) }]),
+        formatter: (params) =>
+          pointTip(`${labels.portfolio} · ${labels.sharpe} ${formatDecimal2(params.data.p.sharpe)}`, params.data.p, weightsRows(params.data.p.w)),
       },
     },
   ]

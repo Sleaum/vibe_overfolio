@@ -1,28 +1,31 @@
-// Frontière avec un actif diversifiant (page Models > Target, components/models/DiversifierFrontier.vue) : ton
-// portefeuille (ta répartition d'aujourd'hui, ta cible ou un portefeuille modèle, composables/useTestedPortfolio.js)
-// et un actif ajouté, choisi par onglet (or, immobilier, monétaire, managed futures, bitcoin ou réglages libres).
-// Fonctions pures : testables sans navigateur.
+// Frontière avec un actif diversifiant (page Models > Target, components/models/DiversifierFrontier.vue) : les actifs
+// de ton portefeuille (ta répartition d'aujourd'hui, brute ou nette, ta cible ou un portefeuille modèle :
+// composables/useTestedPortfolio.js), chacun séparément, et un actif ajouté choisi par onglet (or, immobilier,
+// monétaire, managed futures, bitcoin ou réglages libres). Fonctions pures : testables sans navigateur.
 //
-// - Portefeuille : ses classes d'actifs exprimées en séries historiques de Damodaran (testable() de lib/backtest.js),
-//   rendement attendu w·μ et volatilité √(w·Σ·w) sur la période choisie (lib/parametric.js). La part sans
-//   historique (cryptos…) est mise de côté et le reste ramené à 100 %, comme dans Simulation.
-// - Actif ajouté : rendement attendu, volatilité et corrélation avec le portefeuille. Préremplis par l'historique de
-//   la période quand la série existe (or, immobilier, monétaire), sinon par des hypothèses de départ écrites ici
-//   (managed futures, bitcoin, sur mesure) : leurs corrélations avec les actions et avec les obligations donnent la
-//   corrélation avec le portefeuille, selon ses parts d'actions et d'obligations.
-// - Mélanges : x % de l'actif ajouté et le reste du portefeuille, par pas de 2 %, colorés par ratio de Sharpe
-//   ((rendement - taux sans risque) / volatilité). Frontière : la partie efficace de ces mélanges.
-// - Portefeuille tangent : le mélange au meilleur ratio de Sharpe. Droite de levier : prêter au taux sans risque
-//   (levier < 1) ou emprunter au taux sans risque + spread (levier > 1) pour amplifier le portefeuille tangent ;
-//   repères : même volatilité que le portefeuille, et même rendement.
+// - Actifs du portefeuille : ses classes d'actifs exprimées en séries historiques de Damodaran (testable() de
+//   lib/backtest.js) ; chaque série détenue est un actif, avec sa moyenne, sa volatilité et ses corrélations sur la
+//   période choisie (lib/parametric.js). La part sans historique (cryptos…) est mise de côté, comme dans Simulation.
+// - Actif ajouté : rendement attendu, volatilité et corrélation avec chacun des actifs du portefeuille. Préremplis par
+//   l'historique quand la série existe (or, immobilier, monétaire), sinon par des hypothèses de départ écrites ici
+//   (managed futures, bitcoin, sur mesure : corrélation `corrStocks` avec les actions, `corrBonds` avec les
+//   obligations et le monétaire, nulle avec le reste). Si l'actif ajouté est déjà dans le portefeuille (de l'or dans
+//   un portefeuille qui en a), c'est le même actif : ses réglages s'appliquent aussi à la part déjà détenue.
+// - Nuage : 1 500 répartitions tirées au hasard (graine fixe, mêmes points à chaque calcul) entre tous ces actifs,
+//   sans vente à découvert, colorées par ratio de Sharpe ((rendement - taux sans risque) / volatilité). Frontière
+//   efficiente exacte (lib/parametric.js) avec l'actif ajouté, et sans lui (tes actifs seuls, réorganisés).
+// - Portefeuille tangent : le point de la frontière au meilleur ratio de Sharpe. Droite de levier : prêter au taux sans
+//   risque (levier < 1) ou emprunter au taux sans risque + spread (levier > 1) ; repères à même volatilité et à même
+//   rendement que ton portefeuille.
 
-import { PARAM_SERIES, portfolioStats } from './parametric.js'
+import { PARAM_SERIES, frontier, portfolioStats } from './parametric.js'
 
 const index = (series) => PARAM_SERIES.indexOf(series)
 const BILLS = index('bills')
 // Séries liées aux actions et aux obligations, pour les hypothèses de corrélation
 const EQUITY_LIKE = ['stocks', 'smallCaps']
 const BOND_LIKE = ['bonds', 'bills']
+const MIN_WEIGHT = 0.0005 // en dessous, une série n'est pas considérée comme détenue
 
 /**
  * Onglets de l'actif ajouté. `series` : série historique de lib/backtestData.js (paramètres tirés de la période) ;
@@ -40,47 +43,100 @@ export const DIVERSIFIERS = [
   // Réglages libres : un actif peu rentable mais non corrélé
   { key: 'custom', assumed: { mean: 0.04, vol: 0.1, corrStocks: 0, corrBonds: 0 } },
 ]
+const itemOf = (key) => DIVERSIFIERS.find((d) => d.key === key) ?? DIVERSIFIERS[0]
 
-/** Rendement attendu et volatilité du portefeuille (poids par série, dans l'ordre de PARAM_SERIES). */
-export const portfolioAsset = (stats, weights) => portfolioStats(weights, stats)
+/** Séries détenues par le portefeuille (poids dans l'ordre de PARAM_SERIES), hors celle de l'actif ajouté. */
+export function heldSeries(weights, key) {
+  const own = itemOf(key).series
+  return PARAM_SERIES.filter((series, i) => weights[i] > MIN_WEIGHT && series !== own)
+}
 
 /**
- * Paramètres de départ de l'actif ajouté : { mean, vol, corr, historical }, `corr` étant la corrélation avec le
- * portefeuille. Historique : covariance de la série avec chaque série du portefeuille. Hypothèse : corrélation
- * `corrStocks` avec les séries d'actions, `corrBonds` avec les obligations et le monétaire, nulle avec le reste.
+ * Paramètres de départ de l'actif ajouté : { mean, vol, corr: { série: corrélation }, historical } pour chaque série
+ * détenue (heldSeries).
  */
 export function diversifierDefaults(key, stats, weights) {
-  const item = DIVERSIFIERS.find((d) => d.key === key) ?? DIVERSIFIERS[0]
-  const base = portfolioAsset(stats, weights)
-  let mean
-  let vol
-  let cov = 0
-  if (item.assumed) {
-    ;({ mean, vol } = item.assumed)
-    PARAM_SERIES.forEach((series, i) => {
-      const rho = EQUITY_LIKE.includes(series) ? item.assumed.corrStocks : BOND_LIKE.includes(series) ? item.assumed.corrBonds : 0
-      cov += weights[i] * rho * vol * stats.vol[i]
-    })
-  } else {
-    const d = index(item.series)
-    mean = stats.mean[d]
-    vol = stats.vol[d]
-    weights.forEach((w, i) => (cov += w * stats.cov[i][d]))
+  const item = itemOf(key)
+  const corr = {}
+  for (const series of heldSeries(weights, key)) {
+    const i = index(series)
+    if (item.assumed) corr[series] = EQUITY_LIKE.includes(series) ? item.assumed.corrStocks : BOND_LIKE.includes(series) ? item.assumed.corrBonds : 0
+    else corr[series] = stats.corr[i][index(item.series)]
   }
-  const corr = base.vol > 0 && vol > 0 ? Math.max(-1, Math.min(1, cov / (base.vol * vol))) : 0
-  return { mean, vol, corr, historical: !item.assumed }
+  if (item.assumed) return { mean: item.assumed.mean, vol: item.assumed.vol, corr, historical: false }
+  const d = index(item.series)
+  return { mean: stats.mean[d], vol: stats.vol[d], corr, historical: true }
 }
 
 /** Taux sans risque de départ : rendement moyen des bons du Trésor à 3 mois sur la période. */
 export const defaultRiskFree = (stats) => stats.mean[BILLS]
 
+/**
+ * Actifs du calcul : les séries détenues puis l'actif ajouté. { series, mean, vol, corr, cov, base } ; `base` : poids
+ * de ton portefeuille sur ces actifs (la part d'une série identique à l'actif ajouté va à l'actif ajouté).
+ */
+export function buildAssets(stats, weights, key, params) {
+  const item = itemOf(key)
+  const held = heldSeries(weights, key)
+  const idx = held.map(index)
+  const n = held.length + 1
+  const mean = [...idx.map((i) => stats.mean[i]), params.mean]
+  const vol = [...idx.map((i) => stats.vol[i]), params.vol]
+  const corr = Array.from({ length: n }, (_, a) =>
+    Array.from({ length: n }, (_, b) => {
+      if (a === b) return 1
+      if (a < n - 1 && b < n - 1) return stats.corr[idx[a]][idx[b]]
+      const series = held[a < n - 1 ? a : b]
+      return params.corr[series] ?? 0
+    }),
+  )
+  const cov = corr.map((row, a) => row.map((c, b) => c * vol[a] * vol[b]))
+  const own = item.series ? weights[index(item.series)] ?? 0 : 0
+  const base = [...idx.map((i) => weights[i]), own]
+  const sum = base.reduce((s, w) => s + w, 0) || 1
+  return { series: held, mean, vol, corr, cov, base: base.map((w) => w / sum) }
+}
+
+/** Les corrélations réglées peuvent-elles exister ensemble ? (matrice semi-définie positive : Cholesky aboutit) */
+export function correlationsConsistent(corr) {
+  const n = corr.length
+  const L = Array.from({ length: n }, () => new Array(n).fill(0))
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j <= i; j++) {
+      let sum = corr[i][j]
+      for (let k = 0; k < j; k++) sum -= L[i][k] * L[j][k]
+      if (i === j) {
+        if (sum < -1e-9) return false
+        L[i][i] = Math.sqrt(Math.max(sum, 0))
+      } else L[i][j] = L[j][j] > 1e-12 ? sum / L[j][j] : 0
+    }
+  }
+  return true
+}
+
 const sharpe = (p, riskFree) => (p.vol > 0 ? (p.mean - riskFree) / p.vol : 0)
 
-/** Mélange : part `x` de l'actif ajouté, le reste dans le portefeuille ; w = [portefeuille, actif ajouté]. */
-function mix(base, params, x) {
-  const cov = params.corr * base.vol * params.vol
-  const variance = (1 - x) ** 2 * base.vol ** 2 + x ** 2 * params.vol ** 2 + 2 * x * (1 - x) * cov
-  return { mean: (1 - x) * base.mean + x * params.mean, vol: Math.sqrt(Math.max(0, variance)), w: [1 - x, x] }
+/** Portefeuille au meilleur ratio de Sharpe d'une frontière, ou null si aucun ne rapporte plus que le taux sans risque. */
+function bestSharpe(curve, riskFree) {
+  const best = curve.reduce((top, p) => (sharpe(p, riskFree) > sharpe(top, riskFree) ? p : top), curve[0])
+  return best.mean > riskFree ? { ...best, sharpe: sharpe(best, riskFree) } : null
+}
+
+/** Répartitions tirées au hasard, toujours les mêmes (graine fixe) : poids positifs de somme 1. */
+function randomWeights(n, count) {
+  let seed = 20261205
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296
+    return (seed + 0.5) / 4294967296
+  }
+  const out = []
+  for (let k = 0; k < count; k++) {
+    // Loi de Dirichlet : -log(u) normalisés ; la puissance étale les points vers les bords
+    const g = Array.from({ length: n }, () => (-Math.log(random())) ** 1.6)
+    const sum = g.reduce((s, x) => s + x, 0)
+    out.push(g.map((x) => x / sum))
+  }
+  return out
 }
 
 /** Rendement attendu d'un levier `L` sur le portefeuille tangent : prêt sous 1, emprunt au-dessus. */
@@ -99,52 +155,74 @@ function leverageFor(tangent, target, riskFree, spread) {
 
 /** Rendement de la frontière à une volatilité donnée (interpolation linéaire), ou null hors de la courbe. */
 function frontierAt(curve, vol) {
-  const sorted = [...curve].sort((a, b) => a.vol - b.vol)
-  for (let k = 1; k < sorted.length; k++) {
-    const a = sorted[k - 1]
-    const b = sorted[k]
+  for (let k = 1; k < curve.length; k++) {
+    const a = curve[k - 1]
+    const b = curve[k]
     if (vol >= a.vol && vol <= b.vol) return b.vol === a.vol ? b.mean : a.mean + ((b.mean - a.mean) * (vol - a.vol)) / (b.vol - a.vol)
   }
   return null
 }
 
 /**
- * Tout ce que dessine le graphique. options : { stats, weights, params, riskFree, spread, leverage } ; `weights` :
- * poids du portefeuille par série (ordre de PARAM_SERIES), `params` : { mean, vol, corr } de l'actif ajouté.
+ * Tout ce que dessine le graphique. options : { stats, weights, key, params, riskFree, spread, leverage } ;
+ * `weights` : poids du portefeuille par série (ordre de PARAM_SERIES) ; `key` : onglet de l'actif ajouté ;
+ * `params` : diversifierDefaults(), éventuellement réglés. Poids des résultats dans l'ordre de `assets.series`, puis
+ * l'actif ajouté.
  */
-export function diversifierModel({ stats, weights, params, riskFree, spread, leverage }) {
-  const base = portfolioAsset(stats, weights)
+export function diversifierModel({ stats, weights, key, params, riskFree, spread, leverage }) {
+  const assets = buildAssets(stats, weights, key, params)
+  const n = assets.mean.length
   const withSharpe = (p) => ({ ...p, sharpe: sharpe(p, riskFree) })
+  const point = (w) => withSharpe({ ...portfolioStats(w, assets), w })
 
-  // Mélanges affichés : pas de 2 % ; calcul fin (pas de 0,1 %) pour la frontière et le portefeuille tangent
-  const cloud = Array.from({ length: 51 }, (_, k) => withSharpe(mix(base, params, k / 50)))
-  const fine = Array.from({ length: 1001 }, (_, k) => mix(base, params, k / 1000))
-  const low = fine.reduce((best, p, k) => (p.vol < fine[best].vol ? k : best), 0)
-  // Partie efficace : du mélange de moindre risque vers celui des deux qui rapporte le plus
-  const curve = params.mean >= base.mean ? fine.slice(low) : fine.slice(0, low + 1).reverse()
-  const best = fine.reduce((top, p) => (sharpe(p, riskFree) > sharpe(top, riskFree) ? p : top), fine[0])
-  const tangent = best.mean > riskFree ? withSharpe(best) : null
-  const portfolio = withSharpe({ ...base, w: [1, 0] })
-  const added = withSharpe({ mean: params.mean, vol: params.vol, w: [0, 1] })
+  const cloud = randomWeights(n, n > 1 ? 1500 : 1).map(point)
+  const curve = frontier(assets, 80)
+  const tangent = bestSharpe(frontier(assets, 200), riskFree)
+  const base = point(assets.base)
 
-  const result = { base: portfolio, added, cloud, curve, tangent, line: [], below: [], sameVol: null, sameReturn: null }
+  // Sans l'actif ajouté : tes actifs seuls, réorganisés (poids 0 pour l'actif ajouté)
+  const m = n - 1
+  let without = { curve: [], tangent: null }
+  if (m > 0) {
+    const sub = { mean: assets.mean.slice(0, m), cov: assets.cov.slice(0, m).map((row) => row.slice(0, m)) }
+    const pad = (p) => ({ ...p, w: [...p.w, 0] })
+    const best = bestSharpe(frontier(sub, 200), riskFree)
+    without = { curve: frontier(sub, 60).map(pad), tangent: best && pad(best) }
+  }
+  // Ton portefeuille tel quel est lui-même une façon d'organiser tes actifs : quand l'actif ajouté en fait déjà partie
+  // (de l'or dans un portefeuille qui en a), les autres actifs seuls peuvent faire moins bien que lui
+  if (base.mean > riskFree && (!without.tangent || base.sharpe > without.tangent.sharpe)) without.tangent = base
+
+  const result = {
+    assets,
+    consistent: correlationsConsistent(assets.corr),
+    cloud,
+    curve,
+    tangent,
+    base,
+    without,
+    line: [],
+    below: [],
+    sameVol: null,
+    sameReturn: null,
+  }
   if (!tangent || !leverage) return result
 
   // Droite de levier, du taux sans risque jusqu'à un peu au-delà du risque le plus grand affiché
-  const maxVol = Math.max(base.vol, params.vol, tangent.vol) * 1.15
+  const maxVol = Math.max(...assets.vol, tangent.vol, base.vol) * 1.15
   const steps = 120
   const maxL = maxVol / tangent.vol
   for (let k = 0; k <= steps; k++) {
     const L = (maxL * k) / steps
-    const point = { L, vol: L * tangent.vol, mean: leveredMean(tangent, L, riskFree, spread) }
-    const onCurve = L > 1 ? frontierAt(curve, point.vol) : null
-    point.under = onCurve !== null && point.mean < onCurve - 1e-6
-    result.line.push(point)
+    const p = { L, vol: L * tangent.vol, mean: leveredMean(tangent, L, riskFree, spread) }
+    const onCurve = L > 1 ? frontierAt(curve, p.vol) : null
+    p.under = onCurve !== null && p.mean < onCurve - 1e-6
+    result.line.push(p)
   }
   // Morceaux sous la frontière (en rouge) : suites de points consécutifs
   let run = []
-  for (const point of result.line) {
-    if (point.under) run.push(point)
+  for (const p of result.line) {
+    if (p.under) run.push(p)
     else if (run.length) {
       result.below.push(run)
       run = []
@@ -152,7 +230,7 @@ export function diversifierModel({ stats, weights, params, riskFree, spread, lev
   }
   if (run.length) result.below.push(run)
 
-  // Même volatilité que le portefeuille, puis même rendement (levier de prêt ou d'emprunt)
+  // Même volatilité que ton portefeuille, puis même rendement (levier de prêt ou d'emprunt)
   if (base.vol > 0) {
     const L = base.vol / tangent.vol
     result.sameVol = { L, vol: base.vol, mean: leveredMean(tangent, L, riskFree, spread) }
