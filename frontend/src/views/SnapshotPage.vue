@@ -1,6 +1,7 @@
 <!--
   Page « Portfolio Snapshot » (/charts/snapshot) : où en est ton patrimoine aujourd'hui.
-  Haut : variation de l'année, du mois et sur 24 h, anneau des types d'actifs ; puis la variation des prix
+  Haut : variation de l'année, du mois et sur 24 h, anneau des types d'actifs ; puis le triangle rendement, sécurité, liquidité
+  (lib/charts/triangle.js) ; puis la variation des prix
   par sous-type sur les périodes choisies (lib/charts/subAssetPerformance.js).
   Bas : pour chaque type d'actif, ses sous-types, instruments, enveloppes, courtiers et zones.
   Calculs dans lib/snapshot.js. Les deux variations vont du dernier relevé de history avant le 1er janvier / le 1er du mois
@@ -56,6 +57,26 @@
               </li>
             </ul>
           </div>
+        </div>
+      </section>
+
+      <!-- Triangle rendement, sécurité, liquidité : familles détenues et barycentre pondéré par les montants (aucun montant affiché) -->
+      <section
+        v-if="triangle"
+        aria-labelledby="titre-triangle"
+        class="mt-10 rounded-xl border border-line bg-paper p-4 shadow-soft sm:p-6"
+        data-testid="snapshot-triangle"
+      >
+        <h2 id="titre-triangle" class="text-h3 text-ink">{{ t('snapshotPage.triangle.title') }}</h2>
+        <p class="mt-1 max-w-3xl text-sm text-ink-2">{{ t('snapshotPage.triangle.lead') }}</p>
+        <BaseChart class="mt-4" :option="triangleChart" :height="480" :min-width="740" :label="triangleSummary" />
+        <p class="mt-2 font-semibold text-ink">
+          {{ t('snapshotPage.triangle.barycenterLine', { parts: barycenterText(triangle.barycenter) }) }}
+        </p>
+        <div class="mt-2 space-y-1 text-sm text-ink-2">
+          <p v-if="triangle.excluded.length">{{ t('snapshotPage.triangle.excluded', { types: triangle.excluded.join(', ') }) }}</p>
+          <p v-if="triangle.unknown.length">{{ t('snapshotPage.triangle.unknown', { types: triangle.unknown.join(', ') }) }}</p>
+          <p>{{ t('snapshotPage.triangle.note') }}</p>
         </div>
       </section>
 
@@ -142,10 +163,12 @@ import ChartGroup from '../components/charts/ChartGroup.vue'
 import { SNAPSHOT_CHARTS } from '../lib/charts/index.js'
 import { collectDropped } from '../lib/aggregate.js'
 import { amountMode, amountNote, droppedNote } from '../lib/amounts.js'
-import { NEGATIVE } from '../lib/palette.js'
+import { NEGATIVE, chartInk } from '../lib/palette.js'
 import { donutOption } from '../lib/charts/assetDonut.js'
 import { formatAmount, formatDateLong, percent } from '../lib/format.js'
 import { buildSnapshot, signedPercent2 } from '../lib/snapshot.js'
+import { barycenterText, buildTriangle, triangleOption } from '../lib/charts/triangle.js'
+import { useTheme } from '../composables/useTheme.js'
 
 const { t } = useI18n()
 
@@ -170,6 +193,24 @@ const subtitle = computed(() =>
 )
 
 const donut = computed(() => (status.value === 'ready' ? donutOption(model.value.parts, model.value.total, model.value.mode === 'net' ? t('chart.netWorth') : t('chart.totalAssets')) : {}))
+
+// Triangle rendement, sécurité, liquidité (montants bruts de portfolio, quel que soit le bouton Brut / Net)
+const theme = useTheme()
+const triangle = computed(() => {
+  if (status.value !== 'ready' || !portfolio.data.value) return null
+  const result = buildTriangle(portfolio.data.value)
+  return result.empty ? null : result
+})
+// Couleurs du triangle et du barycentre : suivent le mode clair / sombre
+const triangleChart = computed(() => (triangle.value ? triangleOption(triangle.value, chartInk(theme.isDark.value ? 'dark' : 'light')) : {}))
+const triangleSummary = computed(() =>
+  triangle.value
+    ? t('snapshotPage.triangle.a11y', {
+        count: triangle.value.points.filter((point) => point.held).length,
+        parts: barycenterText(triangle.value.barycenter),
+      })
+    : '',
+)
 
 // « Montants bruts : … » ou « Montants nets : … », et les types écartés parce que négatifs en net
 const amountsLine = computed(() =>

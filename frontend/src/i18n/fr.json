@@ -717,7 +717,38 @@
     "noPreviousDay": "Disponible après la synchronisation de demain",
     "yourDebts": "Tes dettes",
     "debtsTotal": "{amount} au total, par instrument.",
-    "typeDebts": "Après {amount} de dettes ; le détail montre ses actifs."
+    "typeDebts": "Après {amount} de dettes ; le détail montre ses actifs.",
+    "triangle": {
+      "title": "Rendement, sécurité, liquidité",
+      "lead": "Chaque famille de placements est placée selon le compromis qu’elle fait entre les trois : plus un point est proche d’un sommet, plus il privilégie ce critère. Les points pleins sont ce que tu détiens (plus le point est gros, plus il pèse), les cercles en pointillés ce que tu n’as pas. Le losange est ton barycentre : la moyenne des places, pondérée par les montants.",
+      "return": "Rendement",
+      "safety": "Sécurité",
+      "liquidity": "Liquidité",
+      "barycenter": "Ton barycentre",
+      "barycenterLine": "Ton patrimoine penche vers : {parts}.",
+      "barycenterParts": "rendement {r}, sécurité {s}, liquidité {l}",
+      "share": "{share} de ton patrimoine",
+      "notHeld": "Tu n’en détiens pas",
+      "excluded": "Hors du triangle, parce qu’ils perdent de la valeur : {types}.",
+      "unknown": "Types d’actifs non placés (famille inconnue) : {types}.",
+      "note": "Places indicatives, pas un conseil en investissement. Montants bruts (sans les dettes) de l’onglet portfolio.",
+      "a11y": "Triangle rendement, sécurité, liquidité : {count} familles de placements détenues. Ton barycentre : {parts}.",
+      "families": {
+        "cash": "Livrets et liquidités",
+        "bondShort": "Obligations court terme",
+        "bondLong": "Obligations long terme",
+        "gold": "Or et métaux précieux",
+        "commodity": "Matières premières",
+        "alternative": "Gestion alternative",
+        "equity": "Actions et ETF",
+        "equityLocked": "Actions en épargne retraite",
+        "realEstate": "Immobilier en direct",
+        "scpi": "SCPI et pierre-papier",
+        "collectible": "Objets de collection",
+        "privateEquity": "Private equity",
+        "crypto": "Cryptomonnaies"
+      }
+    }
   },
   "strategyPage": {
     "loading": "Chargement de tes actions…",
