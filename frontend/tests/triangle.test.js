@@ -61,3 +61,33 @@ describe('triangle rendement, sécurité, liquidité', () => {
     expect(JSON.stringify(model.points)).not.toContain('"value"') // aucun montant ne sort
   })
 })
+
+describe('triangle en brut et en net', () => {
+  const portfolio = {
+    name: 'portfolio',
+    columns: ['Asset', 'Sub Asset', 'Account', 'Instrument', 'Assets Master Currency', 'Liabilities Master Currency'],
+    rows: [
+      { Asset: 'real estate', 'Sub Asset': 'property', Account: 'rp', Instrument: 'maison', 'Assets Master Currency': 200, 'Liabilities Master Currency': '' },
+      { Asset: 'real estate', 'Sub Asset': 'euro', Account: 'rp', Instrument: 'prêt', 'Assets Master Currency': '', 'Liabilities Master Currency': -150 },
+      { Asset: 'crypto', 'Sub Asset': 'bitcoin', Account: 'wallet', Instrument: 'bitcoin', 'Assets Master Currency': 50, 'Liabilities Master Currency': '' },
+      { Asset: 'fiat', 'Sub Asset': 'euro', Account: 'cto', Instrument: 'cash', 'Assets Master Currency': '', 'Liabilities Master Currency': -10 },
+    ],
+  }
+  const share = (model, key) => model.points.find((point) => point.key === key).share
+
+  it('brut : actifs seuls, les dettes ne comptent pas', () => {
+    const model = buildTriangle(portfolio, 'gross')
+    expect(share(model, 'realEstate')).toBeCloseTo(0.8)
+    expect(share(model, 'crypto')).toBeCloseTo(0.2)
+    expect(model.dropped).toEqual([])
+  })
+
+  it('net : dettes déduites famille par famille, famille négative écartée', () => {
+    const model = buildTriangle(portfolio, 'net')
+    expect(share(model, 'realEstate')).toBeCloseTo(0.5)
+    expect(share(model, 'crypto')).toBeCloseTo(0.5)
+    expect(model.points.find((point) => point.key === 'cash').held).toBe(false)
+    expect(model.dropped).toHaveLength(1)
+    expect(model.barycenter.r + model.barycenter.s + model.barycenter.l).toBeCloseTo(1)
+  })
+})

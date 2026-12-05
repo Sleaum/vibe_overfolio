@@ -76,7 +76,8 @@
         <div class="mt-2 space-y-1 text-sm text-ink-2">
           <p v-if="triangle.excluded.length">{{ t('snapshotPage.triangle.excluded', { types: triangle.excluded.join(', ') }) }}</p>
           <p v-if="triangle.unknown.length">{{ t('snapshotPage.triangle.unknown', { types: triangle.unknown.join(', ') }) }}</p>
-          <p>{{ t('snapshotPage.triangle.note') }}</p>
+          <p v-if="triangle.dropped.length">{{ t('snapshotPage.triangle.dropped', { families: triangle.dropped.join(', ') }) }}</p>
+          <p>{{ triangleNote }}</p>
         </div>
       </section>
 
@@ -194,15 +195,18 @@ const subtitle = computed(() =>
 
 const donut = computed(() => (status.value === 'ready' ? donutOption(model.value.parts, model.value.total, model.value.mode === 'net' ? t('chart.netWorth') : t('chart.totalAssets')) : {}))
 
-// Triangle rendement, sécurité, liquidité (montants bruts de portfolio, quel que soit le bouton Brut / Net)
+// Triangle rendement, sécurité, liquidité : montants bruts ou nets selon le bouton Brut / Net, comme l'anneau
 const theme = useTheme()
 const triangle = computed(() => {
   if (status.value !== 'ready' || !portfolio.data.value) return null
-  const result = buildTriangle(portfolio.data.value)
+  const result = buildTriangle(portfolio.data.value, amountMode.value)
   return result.empty ? null : result
 })
 // Couleurs du triangle et du barycentre : suivent le mode clair / sombre
 const triangleChart = computed(() => (triangle.value ? triangleOption(triangle.value, chartInk(theme.isDark.value ? 'dark' : 'light')) : {}))
+const triangleNote = computed(() =>
+  amountMode.value === 'net' ? t('snapshotPage.triangle.noteNet') : t('snapshotPage.triangle.noteGross'),
+)
 const triangleSummary = computed(() =>
   triangle.value
     ? t('snapshotPage.triangle.a11y', {

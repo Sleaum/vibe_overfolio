@@ -731,7 +731,6 @@
       "notHeld": "Tu n’en détiens pas",
       "excluded": "Hors du triangle, parce qu’ils perdent de la valeur : {types}.",
       "unknown": "Types d’actifs non placés (famille inconnue) : {types}.",
-      "note": "Places indicatives, pas un conseil en investissement. Montants bruts (sans les dettes) de l’onglet portfolio.",
       "a11y": "Triangle rendement, sécurité, liquidité : {count} familles de placements détenues. Ton barycentre : {parts}.",
       "families": {
         "cash": "Livrets et liquidités",
@@ -747,7 +746,10 @@
         "collectible": "Objets de collection",
         "privateEquity": "Private equity",
         "crypto": "Cryptomonnaies"
-      }
+      },
+      "noteGross": "Places indicatives, pas un conseil en investissement. Montants bruts : les actifs de l’onglet portfolio, sans les dettes.",
+      "noteNet": "Places indicatives, pas un conseil en investissement. Montants nets : les actifs de l’onglet portfolio moins leurs dettes (un prêt immobilier réduit le poids de l’immobilier).",
+      "dropped": "Écartées en net, parce que leurs dettes dépassent leurs actifs : {families}."
     }
   },
   "strategyPage": {

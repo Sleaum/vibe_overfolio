@@ -87,10 +87,13 @@ export function familyOf({ asset, subAsset = '', account = '', instrument = '' }
 }
 
 /**
- * Familles détenues (montants bruts positifs de portfolio), barycentre et types laissés de côté.
+ * Familles détenues, barycentre et types laissés de côté, selon le bouton Brut / Net (lib/amounts.js) :
+ * - brut ('gross') : actifs seuls, sans les dettes ;
+ * - net ('net') : actifs moins les dettes de chaque ligne ; une famille dont les dettes dépassent les actifs
+ *   (total net négatif ou nul) n'a pas de place dans le triangle : elle est écartée et nommée (`dropped`).
  * Les montants servent aux parts et au barycentre ; ils ne sortent pas de cette fonction.
  */
-export function buildTriangle(portfolio) {
+export function buildTriangle(portfolio, mode = 'gross') {
   const cols = requireColumns(portfolio, { asset: ['Asset'], value: ['Assets Master Currency'] })
   const column = (names) => findColumn(portfolio.columns, names)
   const sub = column(['Sub Asset'])
@@ -100,10 +103,9 @@ export function buildTriangle(portfolio) {
   const families = new Map() // clé -> { value, types: Map(type -> montant) }
   const excluded = new Set()
   const unknown = new Set()
-  let total = 0
-  for (const row of rowsOf(amountTable(portfolio, 'gross'))) {
+  for (const row of rowsOf(amountTable(portfolio, mode === 'net' ? 'net' : 'gross'))) {
     const value = toNumber(row[cols.value])
-    if (!(value > 0)) continue
+    if (!value) continue
     const asset = toLabel(row[cols.asset], t('data.unknown'))
     const key = familyOf({
       asset,
@@ -123,9 +125,17 @@ export function buildTriangle(portfolio) {
     family.value += value
     family.types.set(asset.toLowerCase(), (family.types.get(asset.toLowerCase()) ?? 0) + value)
     families.set(key, family)
-    total += value
   }
-  if (!(total > 0)) return { empty: true, excluded: [...excluded], unknown: [...unknown] }
+
+  // En net, une famille à total négatif ou nul est écartée (même règle que l'anneau des types d'actifs)
+  const dropped = []
+  for (const [key, family] of families) {
+    if (family.value > 0) continue
+    families.delete(key)
+    dropped.push(familyName(key))
+  }
+  const total = [...families.values()].reduce((sum, family) => sum + family.value, 0)
+  if (!(total > 0)) return { empty: true, excluded: [...excluded], unknown: [...unknown], dropped }
 
   // Couleur d'une famille : celle de son type d'actif le plus gros (mêmes couleurs que l'anneau)
   const allTypes = [...new Set([...families.values()].flatMap((family) => [...family.types.keys()]))]
@@ -139,7 +149,7 @@ export function buildTriangle(portfolio) {
 
   const weighted = (axis) => points.reduce((sum, point) => sum + point[axis] * point.share, 0)
   const barycenter = { r: weighted('r'), s: weighted('s'), l: weighted('l') }
-  return { points, barycenter, excluded: [...excluded], unknown: [...unknown] }
+  return { points, barycenter, excluded: [...excluded], unknown: [...unknown], dropped }
 }
 
 /** Nom affiché d'une famille. */
@@ -148,6 +158,36 @@ export const familyName = (key) => t(`snapshotPage.triangle.families.${key}`)
 /** Phrase du barycentre : « rendement 42 %, sécurité 33 %, liquidité 25 % ». */
 export function barycenterText({ r, s, l }) {
   return t('snapshotPage.triangle.barycenterParts', { r: percent(r), s: percent(s), l: percent(l) })
+}
+
+// Largeur d'un caractère de 12 px, en unités du graphique (grille de 720 px pour 1,62 unité) : sert à estimer la
+// place des noms pour poser celui du barycentre là où il ne gêne aucun autre nom ni aucun point.
+const CHAR = 6.5 / 444
+const OFFSET = { right: [1, 0], left: [-1, 0], top: [0, 1], bottom: [0, -1] }
+
+/** Côté du nom du barycentre : celui dont le texte reste le plus loin des points et des noms des familles. */
+export function barycenterSide(model, name = t('snapshotPage.triangle.barycenter')) {
+  const [x, y] = toPoint(model.barycenter)
+  const half = (name.length * CHAR) / 2
+  const obstacles = []
+  for (const point of model.points) {
+    const [px, py] = toPoint(point)
+    obstacles.push([px, py])
+    const width = familyName(point.key).length * CHAR
+    const [dx, dy] = OFFSET[point.side]
+    // Trois repères le long du nom : début, milieu, fin
+    for (const step of [0.1, 0.5, 1]) {
+      obstacles.push(dy ? [px + (step - 0.5) * width, py + dy * 0.04] : [px + dx * (0.02 + step * width), py])
+    }
+  }
+  const score = (side) => {
+    const [dx, dy] = OFFSET[side]
+    const centre = dy ? [x, y + dy * 0.045] : [x + dx * (0.03 + half), y]
+    const marks = dy ? [[centre[0] - half, centre[1]], centre, [centre[0] + half, centre[1]]] : [[centre[0] - half, y], centre, [centre[0] + half, y]]
+    // L'écart vertical compte double : les noms sont plus larges que hauts
+    return Math.min(...marks.flatMap(([mx, my]) => obstacles.map(([ox, oy]) => Math.hypot(mx - ox, 2 * (my - oy)))))
+  }
+  return ['right', 'bottom', 'left', 'top'].reduce((best, side) => (score(side) > score(best) + 1e-9 ? side : best), 'right')
 }
 
 export function triangleOption(model, ink = chartInk()) {
@@ -237,7 +277,7 @@ export function triangleOption(model, ink = chartInk()) {
             itemStyle: { color: ink.ink, borderColor: ink.surface, borderWidth: 2 },
             label: {
               show: true,
-              position: 'right',
+              position: barycenterSide(model),
               distance: 8,
               fontSize: 12,
               fontWeight: 600,
