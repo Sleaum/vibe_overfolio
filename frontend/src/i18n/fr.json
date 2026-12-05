@@ -1029,7 +1029,8 @@
       "targetShort": "Ta cible",
       "todayHint": "Tes actifs d’aujourd’hui, lus dans ta feuille et regroupés par classe d’actifs, dettes non déduites.",
       "targetHint": "La répartition cible que tu as enregistrée dans Models > Target.",
-      "modelHint": "Un portefeuille modèle de Models > Classic, avec sa répartition publiée."
+      "modelHint": "Un portefeuille modèle de Models > Classic, avec sa répartition publiée.",
+      "todayHintNet": "Tes actifs d’aujourd’hui moins tes dettes (mode Net du menu), lus dans ta feuille et regroupés par classe d’actifs ; une classe plus endettée que possédée compte pour 0."
     },
     "loading": "Lecture de ta feuille…",
     "unavailable": {

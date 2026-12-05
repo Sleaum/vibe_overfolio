@@ -1029,7 +1029,8 @@
       "targetShort": "Your target",
       "todayHint": "Your assets today, read from your sheet and grouped by asset class, debts not deducted.",
       "targetHint": "The target allocation you saved in Models > Target.",
-      "modelHint": "A model portfolio from Models > Classic, with its published allocation."
+      "modelHint": "A model portfolio from Models > Classic, with its published allocation.",
+      "todayHintNet": "Your assets today minus your debts (Net mode in the menu), read from your sheet and grouped by asset class; a class with more debt than assets counts as 0."
     },
     "loading": "Reading your sheet…",
     "unavailable": {

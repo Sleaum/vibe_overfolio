@@ -91,6 +91,24 @@ describe('répartitions testées', () => {
     expect(Object.values(classes).reduce((a, b) => a + b, 0)).toBeCloseTo(100, 6)
     expect(sheetClasses(null)).toBeNull()
   })
+
+  it('répartition en net : les dettes réduisent leur classe, une classe négative compte pour 0', () => {
+    const portfolio = {
+      name: 'portfolio',
+      columns: ['Asset', 'Assets Master Currency', 'Liabilities Master Currency'],
+      rows: [
+        { Asset: 'real estate', 'Assets Master Currency': 200, 'Liabilities Master Currency': -150 },
+        { Asset: 'public equity', 'Assets Master Currency': 50, 'Liabilities Master Currency': '' },
+        { Asset: 'fiat', 'Assets Master Currency': '', 'Liabilities Master Currency': -10 },
+      ],
+    }
+    const gross = sheetClasses(portfolio)
+    const net = sheetClasses(portfolio, 'net')
+    expect(gross.realEstate).toBeCloseTo(80)
+    expect(net.realEstate).toBeCloseTo(50)
+    expect(net.equity).toBeCloseTo(50)
+    expect(net.cash ?? 0).toBe(0)
+  })
 })
 
 describe('calcul', () => {
