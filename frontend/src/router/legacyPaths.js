@@ -20,6 +20,7 @@ export const LEGACY_PAGES = {
   '/volatilite': '/charts/volatility',
   '/modeles': '/models',
   '/modeles/target': '/models/target',
+  '/models/diversifier': '/models/target', // menu Diversifier retiré : sa frontière est sur la page Target
   '/simulation/backtest': '/simulation/backtesting',
   '/simulation/stress': '/simulation/stress-testing',
   '/simulation/parametrique': '/simulation/parametric',

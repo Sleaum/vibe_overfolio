@@ -1,4 +1,4 @@
-// Graphique « Frontière avec un actif diversifiant » (page Models > Diversifier, components/models/DiversifierFrontier.vue) :
+// Graphique « Frontière avec un actif diversifiant » (page Models > Target, components/models/DiversifierFrontier.vue) :
 // nuage des répartitions actions / obligations / diversifiant coloré par ratio de Sharpe, frontière efficiente,
 // portefeuille tangent, droite de levier (en rouge là où elle passe sous la frontière), portefeuille tangent levé à la
 // volatilité des actions et levier à rendement égal aux actions, actifs seuls en points gris. En gris pointillé, la

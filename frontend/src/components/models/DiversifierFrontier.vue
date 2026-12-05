@@ -1,8 +1,9 @@
 <!--
-  Frontière avec un actif diversifiant (page Models > Diversifier, views/ModelsDiversifierPage.vue) : actions,
+  Frontière avec un actif diversifiant (page Models > Target, en bas de views/ModelsTargetPage.vue) : actions,
   obligations et un troisième actif choisi par onglet. Ses paramètres sont préremplis (historique de la période choisie,
   ou hypothèses de départ) et se règlent au curseur ; le levier emprunte au taux sans risque + spread. La frontière des
-  actions et obligations seules sert de comparaison. Calculs : lib/diversifier.js ; graphique : lib/charts/diversifier.js.
+  actions et obligations seules sert de comparaison. En tête de la carte, le résultat (meilleur ratio de Sharpe avec et
+  sans l'actif) ; le titre et l'explication du graphique sont juste au-dessus du graphique. Calculs : lib/diversifier.js ; graphique : lib/charts/diversifier.js.
   Période, onglet, levier et spread sont gardés par le navigateur (lib/preferences.js, « diversifier ») ; les curseurs
   de l'actif repartent des valeurs préremplies à chaque visite.
 -->
@@ -10,10 +11,8 @@
   <section class="mt-8 rounded-xl border border-line bg-paper shadow-soft" aria-labelledby="titre-diversifiant">
     <header class="border-b border-line px-4 pt-4 sm:px-6">
       <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div class="min-w-0 max-w-3xl">
-          <h2 id="titre-diversifiant" class="text-h3 text-ink">{{ t('diversifierPage.title') }}</h2>
-          <p class="mt-1 text-ink-2">{{ t('diversifierPage.lead') }}</p>
-        </div>
+        <!-- Ce qu'apporte le diversifiant : meilleur Sharpe avec et sans lui -->
+        <p class="min-w-0 max-w-3xl text-h3 text-ink" aria-live="polite">{{ gainText }}</p>
         <div>
           <p class="text-sm font-medium text-ink">{{ t('diversifierPage.period') }}</p>
           <SegmentedControl v-model="prefs.period" class="mt-1" :options="PERIODS" :label="t('diversifierPage.period')" />
@@ -98,10 +97,11 @@
         </div>
       </div>
 
-      <!-- Ce qu'apporte le diversifiant : meilleur Sharpe avec et sans lui -->
-      <p class="mt-6 text-lg font-semibold text-ink" aria-live="polite">{{ gainText }}</p>
-
-      <div class="mt-4 flex justify-end">
+      <div class="mt-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-t border-line pt-5">
+        <div class="min-w-0 max-w-3xl">
+          <h2 id="titre-diversifiant" class="text-h3 text-ink">{{ t('diversifierPage.title') }}</h2>
+          <p class="mt-1 text-ink-2">{{ t('diversifierPage.lead') }}</p>
+        </div>
         <SegmentedControl v-model="view" :options="VIEWS" :label="t('chartUi.display')" />
       </div>
       <DataTableView

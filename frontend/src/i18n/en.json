@@ -63,8 +63,7 @@
     "subscription": "Subscription",
     "sheetTutorial": "Create and fill in your sheet",
     "sheetDemo": "Try it with a demo sheet",
-    "owner": "Site administration",
-    "modelsDiversifier": "Diversifying asset and leverage"
+    "owner": "Site administration"
   },
   "apiErrors": {
     "unreachable": "Can’t reach the server. Check that the application is running.",
@@ -2525,7 +2524,6 @@
     "alone": "Assets alone",
     "summary": "Frontier with {asset}: the tangent portfolio has a Sharpe ratio of {sharpe}, with {share} in {asset}.",
     "note": "Annual returns and volatilities, normal distribution, weights without short selling. Leverage assumes unlimited borrowing at the rate shown, without margin calls: real leverage costs more and can force you to sell at the worst time. Not investment advice.",
-    "pageLead": "Add a third asset to stocks and bonds, and see whether it improves the best mix: more return for the same risk, or less risk for the same return. Then what this mix gives with leverage.",
     "period": "Period of the historical data",
     "inconsistent": "These correlations cannot exist together with the one between stocks and bonds: move them closer to zero.",
     "gain": "{asset}: the best Sharpe ratio goes from {without} (stocks and bonds alone) to {with}, for {share} of the tangent portfolio.",

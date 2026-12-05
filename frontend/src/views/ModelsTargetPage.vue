@@ -1,12 +1,13 @@
 <!--
   Page « Target » de la rubrique Models (/models/target, menu à gauche : ModelsLayout.vue).
-  1. Ta cible : année visée, catégories (tes types d'actifs ou les classes des modèles), versement mensuel (par défaut
+  1. Aujourd'hui et ta cible : deux camemberts (lib/charts/targetPie.js) et le tableau des écarts. Brut ou net selon
+     le bouton du menu de gauche.
+  2. Ta cible : année visée, catégories (tes types d'actifs ou les classes des modèles), versement mensuel (par défaut
      la moyenne des 12 derniers mois de inout), un pourcentage par catégorie (curseur et champ), total à 100 %.
      Gardée sur le profil (lib/modelTarget.js, PUT /api/profile/ {"model_target"}), retrouvée sur tous tes appareils.
-  2. Aujourd'hui et ta cible : deux camemberts (lib/charts/targetPie.js) et le tableau des écarts. Brut ou net selon
-     le bouton du menu de gauche.
   3. Plan d'actions, année par année : où placer tes versements, et ce qu'il faudrait vendre la dernière année si
      les versements ne suffisent pas (lib/target.js, buildPlan). Sans rendement, montants d'aujourd'hui.
+  4. Frontière avec un actif diversifiant : components/models/DiversifierFrontier.vue (lib/diversifier.js).
 -->
 <template>
   <div>
@@ -16,7 +17,55 @@
       <p class="mt-2 text-sm text-ink-3">{{ t('modelsPage.disclaimer') }}</p>
     </header>
 
-    <!-- 1. Ta cible -->
+    <!-- 1. Aujourd'hui et ta cible -->
+    <section aria-labelledby="titre-ecarts" class="mt-10 rounded-xl border border-line bg-paper shadow-soft">
+      <div class="border-b border-line px-4 py-4 sm:px-6">
+        <h2 id="titre-ecarts" class="text-h3 text-ink">{{ t('targetPage.compare.title') }}</h2>
+        <p v-if="current" class="mt-1 text-sm text-ink-3">{{ amountNote(amountMode) }}</p>
+      </div>
+      <div v-if="!portfolio.data.value && !portfolio.error.value" role="status" class="m-4 h-40 rounded-lg bg-wash motion-safe:animate-pulse sm:m-6">
+        <span class="sr-only">{{ t('modelsPage.compare.loading') }}</span>
+      </div>
+      <p v-else-if="!current" class="px-4 py-6 text-ink-2 sm:px-6">{{ t('targetPage.compare.noData') }}</p>
+      <template v-else>
+        <div class="grid gap-4 p-4 sm:p-6 md:grid-cols-2">
+          <BaseChart :option="todayPie" :height="260" :label="pieLabel(todaySlices)" />
+          <BaseChart v-if="sum > 0" :option="targetPie" :height="260" :label="pieLabel(targetSlices)" />
+          <p v-else class="flex items-center justify-center rounded-lg bg-wash p-6 text-center text-sm text-ink-2">{{ t('targetPage.compare.emptyTarget') }}</p>
+        </div>
+        <div class="overflow-x-auto border-t border-line">
+          <table class="w-full min-w-[36rem] border-collapse text-sm">
+            <caption class="sr-only">{{ t('targetPage.compare.tableCaption') }}</caption>
+            <thead>
+              <tr class="border-b border-line-strong text-left text-xs font-semibold text-ink-3">
+                <th scope="col" class="px-4 py-3 sm:px-6">{{ t('targetPage.compare.columns.category') }}</th>
+                <th scope="col" class="px-3 py-3 text-right">{{ t('targetPage.compare.columns.today') }}</th>
+                <th scope="col" class="px-3 py-3 text-right">{{ t('targetPage.compare.columns.target') }}</th>
+                <th scope="col" class="px-3 py-3 text-right">{{ t('targetPage.compare.columns.gap') }}</th>
+                <th scope="col" class="px-4 py-3 text-right sm:px-6">{{ t('targetPage.compare.columns.move') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in gapRows" :key="row.key" class="border-b border-line last:border-b-0">
+                <th scope="row" class="px-4 py-2.5 text-left font-medium text-ink sm:px-6">
+                  <span class="flex items-center gap-2">
+                    <span class="h-2.5 w-2.5 shrink-0 rounded-sm" :style="{ backgroundColor: row.color }" aria-hidden="true"></span>
+                    {{ row.label }}
+                  </span>
+                </th>
+                <td class="px-3 py-2.5 text-right tabular-nums text-ink">{{ formatDecimal(row.today) }} %</td>
+                <td class="px-3 py-2.5 text-right tabular-nums text-ink">{{ formatDecimal(row.target) }} %</td>
+                <td class="px-3 py-2.5 text-right tabular-nums" :class="Math.abs(row.gap) <= TOLERANCE ? 'text-ink-3' : 'text-ink'">{{ signedPoints(row.gap) }}</td>
+                <td class="px-4 py-2.5 text-right tabular-nums sm:px-6" :class="row.move < 0 ? 'text-danger' : 'text-ink'">{{ signedAmount(row.move) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="px-4 py-3 text-xs text-ink-3 sm:px-6">{{ t('targetPage.compare.moveHint') }}</p>
+      </template>
+    </section>
+
+    <!-- 2. Ta cible (curseurs) -->
     <section aria-labelledby="titre-cible" class="mt-10 rounded-xl border border-line bg-paper shadow-soft">
       <div class="border-b border-line px-4 py-4 sm:px-6">
         <h2 id="titre-cible" class="text-h3 text-ink">{{ t('targetPage.settings.title') }}</h2>
@@ -124,54 +173,6 @@
       </div>
     </section>
 
-    <!-- 2. Aujourd'hui et ta cible -->
-    <section aria-labelledby="titre-ecarts" class="mt-10 rounded-xl border border-line bg-paper shadow-soft">
-      <div class="border-b border-line px-4 py-4 sm:px-6">
-        <h2 id="titre-ecarts" class="text-h3 text-ink">{{ t('targetPage.compare.title') }}</h2>
-        <p v-if="current" class="mt-1 text-sm text-ink-3">{{ amountNote(amountMode) }}</p>
-      </div>
-      <div v-if="!portfolio.data.value && !portfolio.error.value" role="status" class="m-4 h-40 rounded-lg bg-wash motion-safe:animate-pulse sm:m-6">
-        <span class="sr-only">{{ t('modelsPage.compare.loading') }}</span>
-      </div>
-      <p v-else-if="!current" class="px-4 py-6 text-ink-2 sm:px-6">{{ t('targetPage.compare.noData') }}</p>
-      <template v-else>
-        <div class="grid gap-4 p-4 sm:p-6 md:grid-cols-2">
-          <BaseChart :option="todayPie" :height="260" :label="pieLabel(todaySlices)" />
-          <BaseChart v-if="sum > 0" :option="targetPie" :height="260" :label="pieLabel(targetSlices)" />
-          <p v-else class="flex items-center justify-center rounded-lg bg-wash p-6 text-center text-sm text-ink-2">{{ t('targetPage.compare.emptyTarget') }}</p>
-        </div>
-        <div class="overflow-x-auto border-t border-line">
-          <table class="w-full min-w-[36rem] border-collapse text-sm">
-            <caption class="sr-only">{{ t('targetPage.compare.tableCaption') }}</caption>
-            <thead>
-              <tr class="border-b border-line-strong text-left text-xs font-semibold text-ink-3">
-                <th scope="col" class="px-4 py-3 sm:px-6">{{ t('targetPage.compare.columns.category') }}</th>
-                <th scope="col" class="px-3 py-3 text-right">{{ t('targetPage.compare.columns.today') }}</th>
-                <th scope="col" class="px-3 py-3 text-right">{{ t('targetPage.compare.columns.target') }}</th>
-                <th scope="col" class="px-3 py-3 text-right">{{ t('targetPage.compare.columns.gap') }}</th>
-                <th scope="col" class="px-4 py-3 text-right sm:px-6">{{ t('targetPage.compare.columns.move') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in gapRows" :key="row.key" class="border-b border-line last:border-b-0">
-                <th scope="row" class="px-4 py-2.5 text-left font-medium text-ink sm:px-6">
-                  <span class="flex items-center gap-2">
-                    <span class="h-2.5 w-2.5 shrink-0 rounded-sm" :style="{ backgroundColor: row.color }" aria-hidden="true"></span>
-                    {{ row.label }}
-                  </span>
-                </th>
-                <td class="px-3 py-2.5 text-right tabular-nums text-ink">{{ formatDecimal(row.today) }} %</td>
-                <td class="px-3 py-2.5 text-right tabular-nums text-ink">{{ formatDecimal(row.target) }} %</td>
-                <td class="px-3 py-2.5 text-right tabular-nums" :class="Math.abs(row.gap) <= TOLERANCE ? 'text-ink-3' : 'text-ink'">{{ signedPoints(row.gap) }}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums sm:px-6" :class="row.move < 0 ? 'text-danger' : 'text-ink'">{{ signedAmount(row.move) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="px-4 py-3 text-xs text-ink-3 sm:px-6">{{ t('targetPage.compare.moveHint') }}</p>
-      </template>
-    </section>
-
     <!-- 3. Plan d'actions -->
     <section aria-labelledby="titre-plan" class="mt-10 rounded-xl border border-line bg-paper shadow-soft">
       <div class="border-b border-line px-4 py-4 sm:px-6">
@@ -213,6 +214,9 @@
         <p class="border-t border-line px-4 py-3 text-xs text-ink-3 sm:px-6">{{ t('targetPage.plan.assumption') }}</p>
       </template>
     </section>
+
+    <!-- 4. Frontière avec un actif diversifiant (actions, obligations et un troisième actif choisi par onglet) -->
+    <DiversifierFrontier />
   </div>
 </template>
 
@@ -222,6 +226,7 @@ import { useI18n } from 'vue-i18n'
 import AppButton from '../components/ui/AppButton.vue'
 import SegmentedControl from '../components/ui/SegmentedControl.vue'
 import BaseChart from '../components/charts/BaseChart.vue'
+import DiversifierFrontier from '../components/models/DiversifierFrontier.vue'
 import { useTable } from '../composables/useTable.js'
 import { amountMode, amountNote } from '../lib/amounts.js'
 import { targetPieOption } from '../lib/charts/targetPie.js'

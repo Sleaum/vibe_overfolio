@@ -1,4 +1,4 @@
-// Frontière avec un actif diversifiant (page Models > Diversifier) : actions, obligations et un
+// Frontière avec un actif diversifiant (page Models > Target) : actions, obligations et un
 // troisième actif choisi par onglet (or, immobilier, bons du Trésor, managed futures, bitcoin ou réglages libres).
 // Fonctions pures : testables sans navigateur.
 //
