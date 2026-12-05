@@ -24,6 +24,7 @@ export const MENU_NAMES = {
   // Menu de la rubrique Models (ModelsLayout.vue)
   target: 'Target',
   classic: 'Classic',
+  diversifier: 'Diversifier',
   // Menu de la rubrique Charts (GraphiquesLayout.vue, lib/charts/index.js)
   flow: 'Flow',
   snapshot: 'Snapshot',

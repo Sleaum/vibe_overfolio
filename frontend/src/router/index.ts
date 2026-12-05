@@ -131,6 +131,8 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: '', name: 'Models', component: () => import('../views/ModelsClassicPage.vue'), meta: { titleKey: 'pages.models' } },
       { path: 'target', name: 'ModelsTarget', component: () => import('../views/ModelsTargetPage.vue'), meta: { titleKey: 'pages.modelsTarget' } },
+      // Diversifier : actions, obligations et un actif diversifiant choisi par onglet, portefeuille tangent et levier
+      { path: 'diversifier', name: 'ModelsDiversifier', component: () => import('../views/ModelsDiversifierPage.vue'), meta: { titleKey: 'pages.modelsDiversifier' } },
     ],
   },
   // Anciennes adresses : la même page à sa nouvelle adresse, avec sa requête et son ancre

@@ -84,7 +84,7 @@ function solve(A, b) {
  * égal à `target`. Renvoie le vecteur de poids, ou null si ce rendement est hors d'atteinte.
  */
 export function minVariance(stats, target = null) {
-  const n = PARAM_SERIES.length
+  const n = stats.mean.length // six séries de Damodaran, ou trois actifs (lib/diversifier.js)
   let best = null
   let bestVariance = Infinity
   for (let mask = 1; mask < 1 << n; mask++) {
