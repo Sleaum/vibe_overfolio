@@ -200,7 +200,7 @@ overfolio/
 │           ├── target.js           # Models > Target : catégories, répartition actuelle, plan « versements puis ventes »
 │           ├── modelTarget.js      # Models > Target : ta cible, chargée et enregistrée sur le profil
 │           ├── sample.js           # données FICTIVES de la page de présentation
-│           └── charts/             # une spécification par graphique, index.js (liste et cartes) ; aides : sunburst, worldMap, assetDonut, evolution ; returns.js : graphiques de Performance ; backtest.js : courbes du Backtesting ; stress.js : barres du Stress testing ; scenarios.js : courbes des Scenarios ; parametric.js : frontière efficiente ; regimes.js : années classées par régime ; macro.js : éventail d'une variable macroéconomique
+│           └── charts/             # une spécification par graphique, index.js (liste et cartes) ; aides : sunburst, worldMap, assetDonut, evolution ; triangle.js : triangle rendement, sécurité, liquidité de Snapshot ; returns.js : graphiques de Performance ; backtest.js : courbes du Backtesting ; stress.js : barres du Stress testing ; scenarios.js : courbes des Scenarios ; parametric.js : frontière efficiente ; regimes.js : années classées par régime ; macro.js : éventail d'une variable macroéconomique
 ├── backup/
 │   └── backup.sh                   # sauvegarde quotidienne de la base (service backup), 14 jours gardés
 ├── backups/                        # sauvegardes (créé par le service backup), NE PAS COMMITER
@@ -1541,16 +1541,27 @@ La page `/charts/snapshot` lit la table `portfolio` (et `history` pour le point 
 | Bloc « Ton patrimoine » | Un seul titre en Brut comme en Net : la phrase sous le titre dit si les montants sont bruts ou nets |
 | Cette année, Ce mois-ci | Variation du patrimoine (brut ou net, selon le bouton) entre le dernier relevé de `history` avant le 1er janvier (ou le 1er du mois) **de la date des positions** (les objectifs, lignes sans `Asset` ni `Instrument`, ne sont pas des relevés) et le patrimoine d'aujourd'hui, tiré de `portfolio` (brut : somme des `Assets Master Currency` positifs ; net : plus les `Liabilities Master Currency`). Sans relevé avant le 1er, le premier relevé de la période sert de départ ; les relevés datés du jour des positions ou après (mois prochain recopié) sont ignorés. Elle inclut tes versements et retraits : ce n'est pas un rendement. Sans assez de relevés, elle affiche « – » |
 | 24h | Variation du patrimoine (brut ou net, selon le bouton) entre le total de `portfolio` gardé par le serveur le jour précédent (le plus récent avant le jour de la dernière synchronisation : `previous_day`, voir « Base de données ») et le patrimoine d'aujourd'hui. `history` n'ayant qu'un relevé par mois, le site garde lui-même un total par jour à chaque synchronisation (bouton Tout actualiser ou commande `sync_sheets` en cron) : le premier jour, elle affiche « – ». Si la veille n'a pas été synchronisée, elle part du dernier jour gardé, dont la date est écrite dessous |
-| Variation des prix par sous-type | Sous « Ton patrimoine » : voir ci-dessous |
+| Rendement, sécurité, liquidité | Juste sous « Ton patrimoine » : voir « Snapshot : triangle rendement, sécurité, liquidité » |
+| Variation des prix par sous-type | Sous le triangle : voir ci-dessous |
 | Détail par type d'actif | Un bloc par valeur de `Asset`, avec des barres pour chaque découpage dont la colonne existe : Sous-type (`Sub Asset`), Instrument (`Instrument`), Enveloppe (`Envelope`), Courtier (`Broker`), Zone (`Area`). Les 6 plus gros sont affichés, le reste est regroupé en « Autres ». Le détail montre toujours les actifs du type ; en net, l'en-tête du type donne son montant net et les dettes retirées |
 
 Seules `Asset` et `Assets Master Currency` sont obligatoires. La page écrit en bas les colonnes réellement lues pour chaque découpage, ce qui permet de vérifier d'un coup d'œil. Pour accepter un autre nom de colonne, l'ajouter aux noms acceptés de la colonne dans `googlesheet/schema.py` ; la page cite la colonne sous son nom dans la feuille. Sur Snapshot, les zones restent une liste ; la carte du monde est sur la page Strategy.
 
 **Date des positions dans l'en-tête.** Sur toutes les pages, avec un accès complet, l'en-tête affiche à droite du titre Overfolio la date des positions de `portfolio` (`frontend/src/lib/portfolioDate.js`) : la date la plus récente de sa colonne `Date`, sinon le jour de sa dernière synchronisation. Elle est lue à l'ouverture du site et relue après « Tout actualiser » ; sans table `portfolio`, rien n'est affiché.
 
+#### Snapshot : triangle rendement, sécurité, liquidité
+
+Sous le bloc « Ton patrimoine », un triangle (`lib/charts/triangle.js`, ECharts) place chaque famille de placements selon le compromis qu'elle fait entre **rendement** (sommet du haut), **sécurité** (en bas à gauche) et **liquidité** (en bas à droite). Aucun montant n'est affiché, ni sur le graphique ni dans les infobulles (seulement des parts).
+
+- **Familles** (liste `FAMILIES`, une place fixe chacune, en parts de rendement, sécurité et liquidité qui font 1) : livrets et liquidités, obligations court terme, obligations long terme, or et métaux précieux, matières premières, gestion alternative, actions et ETF, actions en épargne retraite, immobilier en direct, SCPI et pierre-papier, objets de collection, private equity, cryptomonnaies. Ces places sont indicatives.
+- **Rangement d'une ligne de `portfolio`** (`familyOf`) : d'après `Asset`, puis `Sub Asset` si `Asset` ne dit rien de connu ; `Sub Asset`, `Instrument` et `Account` affinent (obligations « court terme » ou « monétaire » → court terme, sinon long terme ; immobilier avec « SCPI », « OPCI » ou « REIT » → SCPI ; actions dans un compte PER, PEE ou PERCO → épargne retraite ; or ou argent → métaux précieux). Les biens qui perdent de la valeur (`depreciating`, véhicules) restent hors du triangle et sont nommés dessous, comme les types qu'aucune famille ne reconnaît.
+- **Points** : plein, de la couleur du plus gros type d'actif de la famille (couleurs de l'anneau), et d'autant plus gros que la famille pèse ; un cercle en pointillés pour une famille que tu ne détiens pas.
+- **Barycentre** (losange) : la moyenne des places des familles, pondérée par leurs montants. La phrase sous le graphique donne ses trois parts (« rendement 50 %, sécurité 35 %, liquidité 15 % »).
+- **Montants** : actifs bruts de `portfolio` (montants positifs, sans les dettes), quel que soit le bouton Brut / Net.
+
 #### Snapshot : variation des prix par sous-type
 
-Sous le bloc « Ton patrimoine », le graphique `sub-asset-performance` (`lib/charts/subAssetPerformance.js`) montre de combien le prix de chaque sous-type de placement a bougé, une barre par période :
+Sous le triangle, le graphique `sub-asset-performance` (`lib/charts/subAssetPerformance.js`) montre de combien le prix de chaque sous-type de placement a bougé, une barre par période :
 
 | Point | Règle |
 |---|---|
@@ -1886,6 +1897,7 @@ t('nav.charts')     titre de l'onglet    nombres et dates       (menu de l'en-t�
 | perte maximale (drawdown) / volatilité / bientôt | maximum loss (drawdown) / volatility / soon | การขาดทุนสูงสุด (drawdown) / ความผันผวน / เร็ว ๆ นี้ |
 | inflation / croissance / taux à 10 ans / sensibilité / part expliquée / monnaie d'aujourd'hui | inflation / growth / 10-year rate / sensitivity / share explained / today's money | เงินเฟ้อ / การเติบโต / อัตราดอกเบี้ย 10 ปี / ความอ่อนไหว / ส่วนที่อธิบายได้ / เงินของวันนี้ |
 | régime / expansion / crise / durée moyenne | regime / expansion / crisis / average length | สภาวะ / ขยายตัว / วิกฤต / ระยะเวลาเฉลี่ย |
+| rendement / sécurité / liquidité / barycentre | return / safety / liquidity / center of gravity | ผลตอบแทน / ความปลอดภัย / สภาพคล่อง / จุดศูนย์ถ่วง |
 | bootstrap par blocs / taille des blocs / loi normale | block bootstrap / block size / normal distribution | บูตสแตรปแบบบล็อก / ขนาดบล็อก / การแจกแจงปกติ |
 | Value-at-Risk / perte moyenne au-delà (CVaR) / frontière efficiente / corrélation | Value-at-Risk / expected loss beyond it (CVaR) / efficient frontier / correlation | Value-at-Risk / การขาดทุนเฉลี่ยที่เกินกว่านั้น (CVaR) / เส้นพรมแดนที่มีประสิทธิภาพ / สหสัมพันธ์ |
 | départ / versement mensuel / objectif / scénario pessimiste, central, optimiste | start / monthly contribution / goal / pessimistic, central, optimistic scenario | จุดเริ่มต้น / เงินลงทุนรายเดือน / เป้าหมาย / สถานการณ์แง่ร้าย กลาง แง่ดี |
@@ -1922,6 +1934,7 @@ docker run --rm -v "$PWD/monitoring/prometheus:/p" --entrypoint promtool prom/pr
 | `returns.test.js` | `lib/returns.js` | Page Performance : patrimoine net de `history` (objectifs écartés, dernier relevé du mois, positions actuelles à leur date), versements de `inout`, mensualité de prêt (intérêts = coût), début de période, XIRR, TWR indépendant des versements, Dietz modifiée, perte maximale et retour au sommet, volatilité et Sharpe à partir de 6 rendements, années incomplètes |
 | `language.test.js` | `lib/language.js` | Langue du profil d'un compte connecté appliquée, vide = langue du navigateur, profil du site ignoré pour un visiteur, langue inconnue refusée |
 | `privacy.test.js` | `lib/privacy.js`, `lib/format.js` | Bouton Privacy : montants et axes masqués (symbole gardé, signe retiré, zéro visible), pourcentages et données fictives intacts, retour aux montants ; profil d'un compte connecté suivi, pas celui du site pour un visiteur |
+| `triangle.test.js` | `lib/charts/triangle.js` | Familles dans le triangle (parts qui font 1), rangement des lignes (PER, SCPI, obligations court et long terme, or, véhicules écartés), barycentre pondéré par les montants, aucun montant dans le modèle |
 | `snapshot.test.js` | `lib/snapshot.js` | Page Snapshot en brut et en net : totaux, parts, dettes, détail par type, variations sur l'année, le mois et 24 h, `history` absente |
 | `target.test.js` | `lib/target.js` | Plan « versements puis ventes » de Models > Target : cible déjà atteinte, versements suffisants, ventes la dernière année ; bases types et classes |
 | `backtest.test.js` | `lib/backtestData.js`, `lib/backtest.js` | Backtesting : aucune année manquante et séries recomposées égales aux valeurs cumulées publiées par Damodaran ; chaque classe de Models a sa série ; part sans série retirée, cible incomplète refusée ; 60/40 de 2008, krach de 1929 (creux 1932, retour au plus haut fin 1936), perte pas encore effacée ; période ramenée aux années disponibles |

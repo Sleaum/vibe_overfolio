@@ -717,7 +717,38 @@
     "noPreviousDay": "Available after tomorrow’s sync",
     "yourDebts": "Your debts",
     "debtsTotal": "{amount} in total, by instrument.",
-    "typeDebts": "After {amount} of debts; the breakdown shows its assets."
+    "typeDebts": "After {amount} of debts; the breakdown shows its assets.",
+    "triangle": {
+      "title": "Return, safety, liquidity",
+      "lead": "Each family of investments sits where its trade-off between the three puts it: the closer a point is to a corner, the more it favours that criterion. Filled points are what you hold (the bigger the point, the more it weighs), dashed circles are what you don’t. The diamond is your center of gravity: the average position, weighted by amounts.",
+      "return": "Return",
+      "safety": "Safety",
+      "liquidity": "Liquidity",
+      "barycenter": "Your center of gravity",
+      "barycenterLine": "Your wealth leans towards: {parts}.",
+      "barycenterParts": "return {r}, safety {s}, liquidity {l}",
+      "share": "{share} of your wealth",
+      "notHeld": "You don’t hold any",
+      "excluded": "Left out of the triangle because they lose value: {types}.",
+      "unknown": "Asset types not placed (unknown family): {types}.",
+      "note": "Positions are indicative, not investment advice. Gross amounts (without debts) from the portfolio tab.",
+      "a11y": "Return, safety, liquidity triangle: {count} families of investments held. Your center of gravity: {parts}.",
+      "families": {
+        "cash": "Savings and cash",
+        "bondShort": "Short-term bonds",
+        "bondLong": "Long-term bonds",
+        "gold": "Gold and precious metals",
+        "commodity": "Commodities",
+        "alternative": "Alternative strategies",
+        "equity": "Stocks and ETFs",
+        "equityLocked": "Stocks in retirement savings",
+        "realEstate": "Direct real estate",
+        "scpi": "Real estate funds (SCPI, REIT)",
+        "collectible": "Collectibles",
+        "privateEquity": "Private equity",
+        "crypto": "Cryptocurrencies"
+      }
+    }
   },
   "strategyPage": {
     "loading": "Loading your shares…",
