@@ -11,6 +11,9 @@
 //   (managed futures, bitcoin, sur mesure : corrélation `corrStocks` avec les actions, `corrBonds` avec les
 //   obligations et le monétaire, nulle avec le reste). Si l'actif ajouté est déjà dans le portefeuille (de l'or dans
 //   un portefeuille qui en a), c'est le même actif : ses réglages s'appliquent aussi à la part déjà détenue.
+// - Période « 10 dernières années » : en plus des séries de Damodaran, le bitcoin (lib/bitcoinData.js) a un historique
+//   assez long. L'onglet Bitcoin prend alors ses paramètres de l'historique, et la part en cryptos de ta répartition
+//   d'aujourd'hui (onglet portfolio, Asset « crypto ») devient un actif du calcul au lieu d'être mise de côté.
 // - Nuage : 1 500 répartitions tirées au hasard (graine fixe, mêmes points à chaque calcul) entre tous ces actifs,
 //   sans vente à découvert, colorées par ratio de Sharpe ((rendement - taux sans risque) / volatilité). Frontière
 //   efficiente exacte (lib/parametric.js) avec l'actif ajouté, et sans lui (tes actifs seuls, réorganisés).
@@ -18,14 +21,57 @@
 //   risque (levier < 1) ou emprunter au taux sans risque + spread (levier > 1) ; repères à même volatilité et à même
 //   rendement que ton portefeuille.
 
+import { PRESETS } from './backtest.js'
+import { LAST_YEAR, RETURNS, YEARS } from './backtestData.js'
+import { BITCOIN_FIRST_YEAR, BITCOIN_LAST_YEAR, BITCOIN_RETURNS } from './bitcoinData.js'
 import { PARAM_SERIES, frontier, portfolioStats } from './parametric.js'
 
-const index = (series) => PARAM_SERIES.indexOf(series)
-const BILLS = index('bills')
+/** Périodes proposées : celles de Simulation, plus les 10 dernières années (avec le bitcoin). */
+export const DIVERSIFIER_PERIODS = { ...PRESETS, last10: [LAST_YEAR - 9, LAST_YEAR] }
+
+/** Le bitcoin a-t-il un rendement pour chaque année de la période ? */
+export const bitcoinCovers = (from, to) => from >= BITCOIN_FIRST_YEAR && to <= BITCOIN_LAST_YEAR
+
+/**
+ * Moyennes, volatilités, corrélations et covariances annuelles de `from` à `to` inclus : les six séries de Damodaran
+ * (lib/parametric.js), plus le bitcoin quand la période est couverte (en rendements logarithmiques). `series` : noms
+ * dans l'ordre des tableaux.
+ */
+export function periodStats(from, to) {
+  const series = bitcoinCovers(from, to) ? [...PARAM_SERIES, 'bitcoin'] : [...PARAM_SERIES]
+  const years = []
+  for (let year = from; year <= to; year++) years.push(year)
+  // Bitcoin en rendements logarithmiques, ln(1 + r) : ses années extrêmes (+1 328 % en 2017) donneraient sinon une
+  // moyenne arithmétique de plus de 200 % par an, sans rapport avec ce qu'il a rapporté (environ 70 % par an composés)
+  const bitcoin = (year) => Math.log(1 + BITCOIN_RETURNS[year])
+  const data = series.map((name) => years.map((year) => (name === 'bitcoin' ? bitcoin(year) : RETURNS[name][year - YEARS[0]])))
+  const n = years.length
+  const mean = data.map((list) => list.reduce((sum, r) => sum + r, 0) / n)
+  const cov = data.map((a, i) => data.map((b, j) => a.reduce((sum, r, k) => sum + (r - mean[i]) * (b[k] - mean[j]), 0) / (n - 1)))
+  const vol = cov.map((row, i) => Math.sqrt(row[i]))
+  const corr = cov.map((row, i) => row.map((c, j) => c / (vol[i] * vol[j])))
+  return { series, years: n, mean, vol, corr, cov }
+}
+
+/**
+ * Poids du portefeuille dans l'ordre de `stats.series`. `testable` : testable() de lib/backtest.js (poids par série de
+ * la partie qui a un historique, et part mise de côté) ; `crypto` : part de tes cryptos dans la répartition (0 à 1),
+ * qui va au bitcoin quand la période le couvre. Renvoie { weights, excluded } (part encore mise de côté).
+ */
+export function portfolioWeights(stats, testable, crypto = 0) {
+  const kept = 1 - testable.excluded
+  const btc = stats.series.includes('bitcoin') ? Math.min(Math.max(crypto, 0), testable.excluded) : 0
+  const raw = stats.series.map((name) => (name === 'bitcoin' ? btc : (testable.weights[name] ?? 0) * kept))
+  const sum = raw.reduce((a, b) => a + b, 0) || 1
+  return { weights: raw.map((w) => w / sum), excluded: testable.excluded - btc }
+}
+
+const indexIn = (stats, series) => stats.series.indexOf(series)
 // Séries liées aux actions et aux obligations, pour les hypothèses de corrélation
 const EQUITY_LIKE = ['stocks', 'smallCaps']
 const BOND_LIKE = ['bonds', 'bills']
 const MIN_WEIGHT = 0.0005 // en dessous, une série n'est pas considérée comme détenue
+const BILLS = 'bills'
 
 /**
  * Onglets de l'actif ajouté. `series` : série historique de lib/backtestData.js (paramètres tirés de la période) ;
@@ -38,17 +84,24 @@ export const DIVERSIFIERS = [
   { key: 'bills', series: 'bills' },
   // Tendance (CTA) : rendement et volatilité de long terme des indices de managed futures, peu liés aux actions
   { key: 'managedFutures', assumed: { mean: 0.05, vol: 0.15, corrStocks: 0, corrBonds: 0.2 } },
-  // Historique court (depuis 2010) et très volatil : hypothèse prudente, à régler
-  { key: 'bitcoin', assumed: { mean: 0.15, vol: 0.65, corrStocks: 0.3, corrBonds: 0.1 } },
+  // Historique sur les 10 dernières années seulement (lib/bitcoinData.js) ; sur une période plus longue, hypothèse
+  // prudente, à régler
+  { key: 'bitcoin', series: 'bitcoin', assumed: { mean: 0.15, vol: 0.65, corrStocks: 0.3, corrBonds: 0.1 } },
   // Réglages libres : un actif peu rentable mais non corrélé
   { key: 'custom', assumed: { mean: 0.04, vol: 0.1, corrStocks: 0, corrBonds: 0 } },
 ]
 const itemOf = (key) => DIVERSIFIERS.find((d) => d.key === key) ?? DIVERSIFIERS[0]
 
-/** Séries détenues par le portefeuille (poids dans l'ordre de PARAM_SERIES), hors celle de l'actif ajouté. */
-export function heldSeries(weights, key) {
-  const own = itemOf(key).series
-  return PARAM_SERIES.filter((series, i) => weights[i] > MIN_WEIGHT && series !== own)
+/** Série historique de l'actif ajouté sur cette période, ou null (hypothèse de départ). */
+const ownSeries = (key, stats) => {
+  const series = itemOf(key).series
+  return series && stats.series.includes(series) ? series : null
+}
+
+/** Séries détenues par le portefeuille (poids dans l'ordre de stats.series), hors celle de l'actif ajouté. */
+export function heldSeries(stats, weights, key) {
+  const own = ownSeries(key, stats)
+  return stats.series.filter((series, i) => weights[i] > MIN_WEIGHT && series !== own)
 }
 
 /**
@@ -57,28 +110,28 @@ export function heldSeries(weights, key) {
  */
 export function diversifierDefaults(key, stats, weights) {
   const item = itemOf(key)
+  const own = ownSeries(key, stats)
   const corr = {}
-  for (const series of heldSeries(weights, key)) {
-    const i = index(series)
-    if (item.assumed) corr[series] = EQUITY_LIKE.includes(series) ? item.assumed.corrStocks : BOND_LIKE.includes(series) ? item.assumed.corrBonds : 0
-    else corr[series] = stats.corr[i][index(item.series)]
+  for (const series of heldSeries(stats, weights, key)) {
+    if (own) corr[series] = stats.corr[indexIn(stats, series)][indexIn(stats, own)]
+    else corr[series] = EQUITY_LIKE.includes(series) ? item.assumed.corrStocks : BOND_LIKE.includes(series) ? item.assumed.corrBonds : 0
   }
-  if (item.assumed) return { mean: item.assumed.mean, vol: item.assumed.vol, corr, historical: false }
-  const d = index(item.series)
+  if (!own) return { mean: item.assumed.mean, vol: item.assumed.vol, corr, historical: false }
+  const d = indexIn(stats, own)
   return { mean: stats.mean[d], vol: stats.vol[d], corr, historical: true }
 }
 
 /** Taux sans risque de départ : rendement moyen des bons du Trésor à 3 mois sur la période. */
-export const defaultRiskFree = (stats) => stats.mean[BILLS]
+export const defaultRiskFree = (stats) => stats.mean[indexIn(stats, BILLS)]
 
 /**
  * Actifs du calcul : les séries détenues puis l'actif ajouté. { series, mean, vol, corr, cov, base } ; `base` : poids
  * de ton portefeuille sur ces actifs (la part d'une série identique à l'actif ajouté va à l'actif ajouté).
  */
 export function buildAssets(stats, weights, key, params) {
-  const item = itemOf(key)
-  const held = heldSeries(weights, key)
-  const idx = held.map(index)
+  const own = ownSeries(key, stats)
+  const held = heldSeries(stats, weights, key)
+  const idx = held.map((series) => indexIn(stats, series))
   const n = held.length + 1
   const mean = [...idx.map((i) => stats.mean[i]), params.mean]
   const vol = [...idx.map((i) => stats.vol[i]), params.vol]
@@ -91,8 +144,8 @@ export function buildAssets(stats, weights, key, params) {
     }),
   )
   const cov = corr.map((row, a) => row.map((c, b) => c * vol[a] * vol[b]))
-  const own = item.series ? weights[index(item.series)] ?? 0 : 0
-  const base = [...idx.map((i) => weights[i]), own]
+  const ownWeight = own ? weights[indexIn(stats, own)] ?? 0 : 0
+  const base = [...idx.map((i) => weights[i]), ownWeight]
   const sum = base.reduce((s, w) => s + w, 0) || 1
   return { series: held, mean, vol, corr, cov, base: base.map((w) => w / sum) }
 }
@@ -165,7 +218,7 @@ function frontierAt(curve, vol) {
 
 /**
  * Tout ce que dessine le graphique. options : { stats, weights, key, params, riskFree, spread, leverage } ;
- * `weights` : poids du portefeuille par série (ordre de PARAM_SERIES) ; `key` : onglet de l'actif ajouté ;
+ * `stats` : periodStats() ; `weights` : poids du portefeuille par série (ordre de stats.series, portfolioWeights()) ; `key` : onglet de l'actif ajouté ;
  * `params` : diversifierDefaults(), éventuellement réglés. Poids des résultats dans l'ordre de `assets.series`, puis
  * l'actif ajouté.
  */

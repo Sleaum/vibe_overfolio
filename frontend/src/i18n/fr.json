@@ -1307,7 +1307,8 @@
       "all": "Depuis {year}",
       "since1970": "Depuis {year}",
       "since2000": "Depuis {year}",
-      "last20": "20 dernières années"
+      "last20": "20 dernières années",
+      "last10": "10 dernières années"
     },
     "results": "Résultats",
     "kpi": {
@@ -1361,7 +1362,8 @@
       "bonds": "Obligations",
       "bills": "Monétaire",
       "realEstate": "Immobilier",
-      "gold": "Or"
+      "gold": "Or",
+      "bitcoin": "Bitcoin"
     },
     "limitsTitle": "Source et limites",
     "sourceText": "Rendements annuels publiés par {name}.",
@@ -2493,7 +2495,7 @@
     "fromHistory": "Préremplis avec l’historique de {from} à {to} (séries de Damodaran) : rendement moyen, volatilité et corrélation avec chacun de tes actifs. Tu peux les modifier.",
     "assumed": {
       "managedFutures": "Le site n’a pas d’historique long des managed futures : hypothèse de départ (stratégies de suivi de tendance), à régler selon tes sources.",
-      "bitcoin": "Historique trop court (depuis 2010) et très volatil : hypothèse de départ prudente, à régler selon tes sources.",
+      "bitcoin": "Historique trop court pour cette période : hypothèse de départ prudente, à régler selon tes sources.",
       "custom": "Un actif imaginaire, peu rentable mais sans lien avec les actions ni les obligations : règle-le comme tu veux."
     },
     "mean": "Espérance de rendement",
@@ -2530,6 +2532,9 @@
     "mixColumn": "Répartition",
     "without": "Sans {asset}",
     "withoutTangent": "Portefeuille tangent sans {asset}",
-    "assumedCorr": "Corrélations de départ avec tes actifs : celle supposée avec les actions pour tes actions, avec les obligations pour tes obligations et ton monétaire, nulle pour le reste."
+    "assumedCorr": "Corrélations de départ avec tes actifs : celle supposée avec les actions pour tes actions, avec les obligations pour tes obligations et ton monétaire, nulle pour le reste.",
+    "bitcoinIncluded": "Sur cette période, le bitcoin a un historique (rendements annuels de ChartRow, {from}-{to}) : l’onglet Bitcoin s’en sert, et tes cryptos comptent comme du bitcoin au lieu d’être mises de côté. Il est compté en rendements logarithmiques : sa moyenne arithmétique, tirée par 2017 (+1 328 %), dépasserait 200 % par an.",
+    "bitcoinAssumedHint": "Le site n’a l’historique du bitcoin que depuis 2014 : choisis « 10 dernières années » pour l’utiliser.",
+    "fromHistoryBitcoin": "Préremplis avec l’historique de {from} à {to} (bitcoin : ChartRow ; tes autres actifs : séries de Damodaran) : rendement moyen, volatilité et corrélation avec chacun de tes actifs. Tu peux les modifier."
   }
 }

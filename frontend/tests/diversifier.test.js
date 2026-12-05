@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { DIVERSIFIERS, buildAssets, correlationsConsistent, defaultRiskFree, diversifierDefaults, diversifierModel, heldSeries, leveredMean } from '../src/lib/diversifier.js'
+import { DIVERSIFIERS, DIVERSIFIER_PERIODS, buildAssets, correlationsConsistent, defaultRiskFree, diversifierDefaults, diversifierModel, heldSeries, leveredMean, periodStats, portfolioWeights } from '../src/lib/diversifier.js'
+import { BITCOIN_RETURNS } from '../src/lib/bitcoinData.js'
 import { PARAM_SERIES, portfolioStats, seriesStats } from '../src/lib/parametric.js'
 
-const stats = seriesStats()
+const stats = periodStats(...DIVERSIFIER_PERIODS.all)
 const vector = (weights) => PARAM_SERIES.map((s) => weights[s] ?? 0)
 // Un portefeuille sans obligations : actions, immobilier, monétaire, un peu d'or
 const mine = vector({ stocks: 0.5, realEstate: 0.35, bills: 0.1, gold: 0.05 })
@@ -11,7 +12,7 @@ const run = (key, extra = {}) =>
 
 describe('frontière : les actifs de ton portefeuille et un actif ajouté', () => {
   it('chaque série détenue est un actif ; pas d’obligations ajoutées', () => {
-    expect(heldSeries(mine, 'custom')).toEqual(['stocks', 'bills', 'realEstate', 'gold'])
+    expect(heldSeries(stats, mine, 'custom')).toEqual(['stocks', 'bills', 'realEstate', 'gold'])
     const assets = buildAssets(stats, mine, 'custom', diversifierDefaults('custom', stats, mine))
     expect(assets.series).not.toContain('bonds')
     expect(assets.mean).toHaveLength(5)
@@ -61,5 +62,45 @@ describe('frontière : les actifs de ton portefeuille et un actif ajouté', () =
     expect(model.sameVol.vol).toBeCloseTo(model.base.vol)
     expect(model.sameReturn.mean).toBeCloseTo(model.base.mean)
     expect(run('gold', { leverage: false }).line).toEqual([])
+  })
+})
+
+describe('10 dernières années : le bitcoin entre dans le calcul', () => {
+  const [from, to] = DIVERSIFIER_PERIODS.last10
+  const recent = periodStats(from, to)
+
+  it('mêmes chiffres que lib/parametric.js pour les séries de Damodaran', () => {
+    const same = seriesStats(from, to)
+    expect(stats.series).toEqual(PARAM_SERIES)
+    expect(recent.mean.slice(0, 6)).toEqual(same.mean)
+    expect(recent.vol[0]).toBeCloseTo(same.vol[0])
+  })
+
+  it('le bitcoin n’apparaît que si chaque année de la période a un rendement', () => {
+    expect(recent.series).toContain('bitcoin')
+    expect(to - from + 1).toBe(10)
+    const b = recent.series.indexOf('bitcoin')
+    const years = Array.from({ length: 10 }, (_, k) => Math.log(1 + BITCOIN_RETURNS[from + k])) // rendements logarithmiques
+    expect(recent.mean[b]).toBeCloseTo(years.reduce((a, x) => a + x, 0) / 10)
+    expect(periodStats(...DIVERSIFIER_PERIODS.last20).series).not.toContain('bitcoin')
+  })
+
+  it('onglet Bitcoin : historique sur 10 ans, hypothèse sinon', () => {
+    const w = portfolioWeights(recent, { weights: { stocks: 1 }, excluded: 0 }).weights
+    expect(diversifierDefaults('bitcoin', recent, w).historical).toBe(true)
+    expect(diversifierDefaults('bitcoin', stats, mine).historical).toBe(false)
+  })
+
+  it('tes cryptos comptent comme du bitcoin au lieu d’être mises de côté', () => {
+    const testable = { weights: { stocks: 0.6, realEstate: 0.4 }, excluded: 0.2 } // 20 % sans série, dont 15 % de cryptos
+    const { weights, excluded } = portfolioWeights(recent, testable, 0.15)
+    const at = (name) => weights[recent.series.indexOf(name)]
+    expect(at('bitcoin')).toBeCloseTo(0.15 / 0.95)
+    expect(at('stocks')).toBeCloseTo((0.6 * 0.8) / 0.95)
+    expect(excluded).toBeCloseTo(0.05)
+    // Sans bitcoin dans la période : rien ne change
+    const old = portfolioWeights(stats, testable, 0.15)
+    expect(old.excluded).toBeCloseTo(0.2)
+    expect(old.weights.reduce((a, b) => a + b, 0)).toBeCloseTo(1)
   })
 })

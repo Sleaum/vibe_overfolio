@@ -22,6 +22,7 @@
         </div>
       </div>
       <p v-if="composition" class="mt-3 text-sm text-ink-2">{{ composition }}</p>
+      <p v-if="bitcoinNote" class="mt-1 text-sm text-ink-2">{{ bitcoinNote }}</p>
       <!-- Onglets : l'actif ajouté (flèches gauche / droite, Début, Fin) -->
       <div role="tablist" :aria-label="t('diversifierPage.tabs')" class="mt-4 flex flex-wrap gap-1" @keydown="onTabKey">
         <button
@@ -145,19 +146,17 @@ import SegmentedControl from '../ui/SegmentedControl.vue'
 import { FALLBACK_SOURCE, PORTFOLIO_SOURCES, useTestedPortfolio } from '../../composables/useTestedPortfolio.js'
 import { useTheme } from '../../composables/useTheme.js'
 import { amountMode } from '../../lib/amounts.js'
-import { PRESETS } from '../../lib/backtest.js'
-import { DIVERSIFIERS, defaultRiskFree, diversifierDefaults, diversifierModel } from '../../lib/diversifier.js'
+import { DIVERSIFIERS, DIVERSIFIER_PERIODS, defaultRiskFree, diversifierDefaults, diversifierModel, periodStats, portfolioWeights } from '../../lib/diversifier.js'
 import { diversifierOption } from '../../lib/charts/diversifier.js'
 import { formatDecimal2, percent } from '../../lib/format.js'
 import { chartInk } from '../../lib/palette.js'
-import { PARAM_SERIES, seriesStats, toVector } from '../../lib/parametric.js'
-
+import { currentAmounts } from '../../lib/target.js'
 import { readPreference, writePreference } from '../../lib/preferences.js'
 
 const { t } = useI18n()
 const theme = useTheme()
 
-const PERIODS = Object.keys(PRESETS).map((key) => ({ value: key, label: t(`parametricPage.periods.${key}`, { year: PRESETS[key][0] }) }))
+const PERIODS = Object.keys(DIVERSIFIER_PERIODS).map((key) => ({ value: key, label: t(`parametricPage.periods.${key}`, { year: DIVERSIFIER_PERIODS[key][0] }) }))
 const VIEWS = [
   { value: 'chart', label: t('chartUi.chart') },
   { value: 'table', label: t('chartUi.table') },
@@ -170,7 +169,7 @@ function load() {
     const saved = JSON.parse(readPreference('diversifier') ?? 'null')
     if (saved && typeof saved === 'object') {
       if (PORTFOLIO_SOURCES.includes(saved.source)) prefs.source = saved.source
-      if (PRESETS[saved.period]) prefs.period = saved.period
+      if (DIVERSIFIER_PERIODS[saved.period]) prefs.period = saved.period
       if (DIVERSIFIERS.some((d) => d.key === saved.asset)) prefs.asset = saved.asset
       if (typeof saved.leverage === 'boolean') prefs.leverage = saved.leverage
       if (Number.isFinite(saved.spread) && saved.spread >= 0 && saved.spread <= 0.03) prefs.spread = saved.spread
@@ -184,27 +183,40 @@ const prefs = reactive(load())
 watch(prefs, (value) => writePreference('diversifier', JSON.stringify(value)), { deep: true })
 
 const view = ref('chart')
-const range = computed(() => PRESETS[prefs.period])
-const stats = computed(() => seriesStats(range.value[0], range.value[1]))
+const range = computed(() => DIVERSIFIER_PERIODS[prefs.period])
+// Séries de Damodaran, plus le bitcoin sur les 10 dernières années
+const stats = computed(() => periodStats(range.value[0], range.value[1]))
 
 // Portefeuille : ses classes d'actifs en séries historiques (la part sans historique est mise de côté)
 // Ta répartition d'aujourd'hui suit le bouton Brut / Net du menu de Models (dettes déduites en net)
-const { state, hint, name: portfolioName } = useTestedPortfolio(() => prefs.source, () => amountMode.value)
+const { state, hint, name: portfolioName, portfolio } = useTestedPortfolio(() => prefs.source, () => amountMode.value)
 const ready = computed(() => state.value.status === 'ready')
-const weights = computed(() => (ready.value ? toVector(state.value.testable.weights) : null))
+// Part de tes cryptos dans ta répartition d'aujourd'hui (type d'actif « crypto ») : comptée comme du bitcoin quand la
+// période a son historique, sinon mise de côté avec le reste de ce qui n'a pas de série
+const cryptoShare = computed(() => {
+  if (prefs.source !== 'today') return 0
+  const types = currentAmounts(portfolio.data.value, 'types', amountMode.value)
+  return types ? (types.amounts.crypto ?? 0) / types.total : 0
+})
+const held = computed(() => (ready.value ? portfolioWeights(stats.value, state.value.testable, cryptoShare.value) : null))
+const weights = computed(() => held.value?.weights ?? null)
 
 const composition = computed(() => {
   if (!ready.value) return ''
   const w = weights.value
-  const parts = PARAM_SERIES.map((series, i) => ({ series, share: w[i] }))
+  const parts = stats.value.series.map((series, i) => ({ series, share: w[i] }))
     .filter((part) => part.share > 0.0005)
     .sort((a, b) => b.share - a.share)
     .map((part) => `${t(`parametricPage.short.${part.series}`)} ${percent(part.share)}`)
     .join(', ')
-  const excluded = state.value.testable.excluded
+  const excluded = held.value.excluded
   const text = t('diversifierPage.composition', { portfolio: portfolioName.value, parts })
   return excluded > 0.0005 ? `${text} ${t('testedPortfolio.excluded', { share: percent(excluded) })}` : text
 })
+
+const bitcoinNote = computed(() =>
+  stats.value.series.includes('bitcoin') ? t('diversifierPage.bitcoinIncluded', { from: range.value[0], to: range.value[1] }) : '',
+)
 
 const params = reactive({ mean: 0, vol: 0, corr: {}, historical: true })
 const riskFree = ref(0)
@@ -256,8 +268,10 @@ const rateSliders = computed(() => [
 
 const origin = computed(() =>
   params.historical
-    ? t('diversifierPage.fromHistory', { from: range.value[0], to: range.value[1] })
-    : `${t(`diversifierPage.assumed.${prefs.asset}`)} ${t('diversifierPage.assumedCorr')}`,
+    ? t(prefs.asset === 'bitcoin' ? 'diversifierPage.fromHistoryBitcoin' : 'diversifierPage.fromHistory', { from: range.value[0], to: range.value[1] })
+    : [t(`diversifierPage.assumed.${prefs.asset}`), prefs.asset === 'bitcoin' ? t('diversifierPage.bitcoinAssumedHint') : '', t('diversifierPage.assumedCorr')]
+        .filter(Boolean)
+        .join(' '),
 )
 
 const model = computed(() =>
@@ -283,7 +297,8 @@ const gainText = computed(() => {
     share: percent(addedShare(m.tangent)),
   }
   // Trois chiffres : ton portefeuille tel quel, tes actifs réorganisés, puis avec l'actif ajouté (ou sans lui s'il n'entre pas)
-  const included = addedShare(m.tangent) >= 0.005 && (!m.without.tangent || m.tangent.sharpe - m.without.tangent.sharpe >= 0.005)
+  // Le gain compte, pas la part : quelques dixièmes de pour cent d'un actif très rentable (bitcoin) suffisent parfois
+  const included = !m.without.tangent || m.tangent.sharpe - m.without.tangent.sharpe >= 0.005
   return t(included ? 'diversifierPage.gain' : 'diversifierPage.notIncluded', values)
 })
 
