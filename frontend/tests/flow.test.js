@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { DataError, columnNames, requireColumns } from '../src/lib/aggregate.js'
 import { amountTable, buildChart } from '../src/lib/amounts.js'
 import { FLOW_CHARTS } from '../src/lib/charts/index.js'
-import { currencyColumn, filterByMonths, monthsOf } from '../src/lib/charts/flowData.js'
+import { currencyColumn, filterByMonths, monthlyRows, monthsOf } from '../src/lib/charts/flowData.js'
 import { chartCurrencies, selectedCurrencies } from '../src/lib/currencies.js'
 import { displayCurrency } from '../src/lib/displayCurrency.js'
 import { historyCleanTable, inoutCleanTable } from './fixtures/index.js'
@@ -106,5 +106,35 @@ describe('Devises de Patrimoine par devise', () => {
     displayCurrency.value = 'JPY'
     chartCurrencies.value = ['USD']
     expect(selectedCurrencies(available)).toEqual(['USD'])
+  })
+})
+
+describe('relevé étalé sur plusieurs jours', () => {
+  const line = (date, asset, instrument, amount) => ({ Date: date, Asset: asset, Instrument: instrument, 'Assets Master Currency': amount })
+  const rows = [
+    line('2026-11-06', 'public equity', 'msci world', 100),
+    line('2026-11-06', 'fiat', 'livret', 50),
+    line('2026-12-04', 'public equity', 'prosus', 20), // cotée la veille
+    line('2026-12-05', 'public equity', 'msci world', 110),
+    line('2026-12-05', 'fiat', 'livret', 50),
+    line('2026-12-05', 'fiat', 'livret', 5), // deux lignes identiques le même jour : toutes deux comptent
+  ]
+
+  it('les lignes datées de quelques jours avant le dernier relevé du mois en font partie', () => {
+    const december = monthlyRows(rows, 'Date').filter((row) => row.Date.startsWith('2026-12'))
+    expect(december.map((row) => row.Date)).toEqual(['2026-12-05', '2026-12-05', '2026-12-05', '2026-12-05'])
+    expect(december.reduce((sum, row) => sum + row['Assets Master Currency'], 0)).toBe(185)
+  })
+
+  it('une même ligne relevée deux fois dans le mois ne compte qu une fois', () => {
+    const twice = [...rows, line('2026-12-01', 'public equity', 'msci world', 90)]
+    const december = monthlyRows(twice, 'Date').filter((row) => row.Date.startsWith('2026-12'))
+    expect(december.reduce((sum, row) => sum + row['Assets Master Currency'], 0)).toBe(185)
+  })
+
+  it('une ligne plus ancienne que la fenêtre est écartée, un objectif est gardé', () => {
+    const old = [...rows, line('2026-12-20', 'fiat', 'livret', 60), { Date: '2026-12-31', 'Assets Master Currency': 300 }]
+    const december = monthlyRows(old, 'Date').filter((row) => row.Date.startsWith('2026-12'))
+    expect(december).toHaveLength(2) // le relevé du 20 (livret seul) et l'objectif
   })
 })

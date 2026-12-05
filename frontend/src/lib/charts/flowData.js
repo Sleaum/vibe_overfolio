@@ -2,7 +2,7 @@
 // Fonctions pures. Un mois est représenté par son dernier relevé, jamais par la somme de ses relevés.
 
 import { findColumn, noteDropped, requireColumns, rowsOf, toLabel, toNumber } from '../aggregate.js'
-import { monthKey } from '../dates.js'
+import { isoToTimestamp, monthKey } from '../dates.js'
 import { t } from '../../i18n/index.js'
 import { capitalize, formatAmount, formatDateLong, formatMonthKey, percent } from '../format.js'
 import { CONTEXT, assignAssetColors } from '../palette.js'
@@ -10,6 +10,56 @@ import { CONTEXT, assignAssetColors } from '../palette.js'
 const monthIndex = (key) => {
   const [y, m] = key.split('-').map(Number)
   return y * 12 + m
+}
+
+// Colonnes qui désignent une ligne de placement d'un relevé à l'autre (une même ligne revient chaque mois)
+const LINE_COLUMNS = ['Area', 'Asset', 'Sub Asset', 'Account', 'Broker', 'Envelope', 'Instrument', 'Ticker', 'Currency Price']
+const LABEL_COLUMNS = ['Asset', 'Instrument']
+const DAY = 24 * 3600 * 1000
+
+/**
+ * Un relevé s'étale parfois sur plusieurs jours : selon la place de cotation, des lignes du relevé de décembre sont
+ * datées du 4 et d'autres du 5. Chaque ligne d'un mois datée au plus `windowDays` jours avant le dernier relevé du
+ * mois en fait partie : elle prend sa date. Si la même ligne (mêmes Asset, Instrument, Account…) apparaît à
+ * plusieurs dates de cette fenêtre, seule la plus récente compte. Les lignes plus anciennes du mois sont écartées,
+ * comme avant ; les lignes sans Asset ni Instrument (objectifs) sont gardées telles quelles.
+ */
+export function monthlyRows(rows, dateColumn, windowDays = 7) {
+  const labelled = (row) => LABEL_COLUMNS.some((column) => toLabel(row[column], ''))
+  const lineKey = (row) => LINE_COLUMNS.map((column) => toLabel(row[column], '').toLowerCase()).join('|')
+
+  const latest = new Map() // mois -> dernière date d'une ligne de placement
+  for (const row of rows) {
+    const iso = row[dateColumn]
+    if (!iso || !labelled(row)) continue
+    const key = monthKey(iso)
+    if (!latest.has(key) || iso > latest.get(key)) latest.set(key, iso)
+  }
+
+  const inWindow = (iso) => {
+    const end = latest.get(monthKey(iso))
+    return (isoToTimestamp(end) - isoToTimestamp(iso)) / DAY <= windowDays
+  }
+  const newest = new Map() // mois + ligne -> date la plus récente de cette ligne dans la fenêtre
+  for (const row of rows) {
+    const iso = row[dateColumn]
+    if (!iso || !labelled(row) || !inWindow(iso)) continue
+    const key = `${monthKey(iso)}#${lineKey(row)}`
+    if (!newest.has(key) || iso > newest.get(key)) newest.set(key, iso)
+  }
+
+  const result = []
+  for (const row of rows) {
+    const iso = row[dateColumn]
+    if (!iso || !labelled(row)) {
+      result.push(row)
+      continue
+    }
+    if (!inWindow(iso) || newest.get(`${monthKey(iso)}#${lineKey(row)}`) !== iso) continue
+    const end = latest.get(monthKey(iso))
+    result.push(iso === end ? row : { ...row, [dateColumn]: end })
+  }
+  return result
 }
 
 /**
@@ -123,7 +173,8 @@ export function signedPercent(points) {
  * `series` suit l'ordre fixe des couleurs ; au-delà de 8 types, les derniers sont regroupés en « Autres ».
  * `values[s][m]` : montant du type `s` au mois `m`. Les mois sans aucun montant positif sont écartés.
  */
-export function assetMonthly(rows, dateColumn, assetColumn, valueColumn) {
+export function assetMonthly(sheetRows, dateColumn, assetColumn, valueColumn) {
+  const rows = monthlyRows(sheetRows, dateColumn)
   const { days, names } = groupsByDate(rows, dateColumn, assetColumn, valueColumn)
   const { colors, overflow } = assignAssetColors(names)
   const folded = new Set(overflow)

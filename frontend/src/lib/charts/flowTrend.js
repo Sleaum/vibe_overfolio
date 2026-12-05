@@ -10,7 +10,7 @@ import { axisLabelStyle, baseOption, legendTop, tooltipBox, tooltipHtml, valueAx
 import { axisAmountFormatter, currencyLabel, formatAmount, formatDateLong, formatDateNumeric, formatMonthYear } from '../format.js'
 import { BLUE, NAVY, PALE_BLUE } from '../palette.js'
 import { isoToTimestamp } from '../dates.js'
-import { currencyColumn, linearTrend } from './flowData.js'
+import { currencyColumn, linearTrend, monthlyRows } from './flowData.js'
 import { t, tList } from '../../i18n/index.js'
 
 const DAY = 86_400_000
@@ -185,7 +185,7 @@ export default {
     }
 
     const labelColumns = [findColumn(table.columns, ['Asset']), findColumn(table.columns, ['Instrument'])].filter(Boolean)
-    const { totals, goals } = splitGoals(rowsOf(table), cols.date, valueColumn, labelColumns)
+    const { totals, goals } = splitGoals(monthlyRows(rowsOf(table), cols.date), cols.date, valueColumn, labelColumns)
     const points = [...totals.entries()]
       .filter(([, value]) => value > 0)
       .map(([iso, value]) => [isoToTimestamp(iso), Math.round(value)])
