@@ -1,24 +1,28 @@
 <!--
-  Frontière avec un actif diversifiant (page Models > Target, en bas de views/ModelsTargetPage.vue) : actions,
-  obligations et un troisième actif choisi par onglet. Ses paramètres sont préremplis (historique de la période choisie,
-  ou hypothèses de départ) et se règlent au curseur ; le levier emprunte au taux sans risque + spread. La frontière des
-  actions et obligations seules sert de comparaison. En tête de la carte, le résultat (meilleur ratio de Sharpe avec et
-  sans l'actif) ; le titre et l'explication du graphique sont juste au-dessus du graphique. Calculs : lib/diversifier.js ; graphique : lib/charts/diversifier.js.
-  Période, onglet, levier et spread sont gardés par le navigateur (lib/preferences.js, « diversifier ») ; les curseurs
-  de l'actif repartent des valeurs préremplies à chaque visite.
+  Frontière avec un actif diversifiant (page Models > Target, en bas de views/ModelsTargetPage.vue) : ton portefeuille
+  (ta répartition d'aujourd'hui par défaut, ou ta cible, ou un portefeuille modèle : composables/useTestedPortfolio.js)
+  et un actif ajouté, choisi par onglet. Les paramètres de l'actif (rendement, volatilité, corrélation avec le
+  portefeuille) sont préremplis (historique de la période choisie, ou hypothèses de départ) et se règlent au curseur ;
+  le levier emprunte au taux sans risque + spread. En tête de la carte, le résultat (meilleur ratio de Sharpe du
+  portefeuille tel quel et avec l'actif) ; le titre et l'explication du graphique sont juste au-dessus du graphique.
+  Calculs : lib/diversifier.js ; graphique : lib/charts/diversifier.js. Portefeuille, période, onglet, levier et spread
+  sont gardés par le navigateur (lib/preferences.js, « diversifier ») ; les curseurs de l'actif repartent des valeurs
+  préremplies à chaque visite.
 -->
 <template>
   <section class="mt-8 rounded-xl border border-line bg-paper shadow-soft" aria-labelledby="titre-diversifiant">
     <header class="border-b border-line px-4 pt-4 sm:px-6">
-      <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <!-- Ce qu'apporte le diversifiant : meilleur Sharpe avec et sans lui -->
-        <p class="min-w-0 max-w-3xl text-h3 text-ink" aria-live="polite">{{ gainText }}</p>
+      <!-- Ce qu'apporte l'actif : meilleur Sharpe du portefeuille tel quel, puis avec lui -->
+      <p class="max-w-4xl text-h3 text-ink" aria-live="polite">{{ ready ? gainText : t('diversifierPage.title') }}</p>
+      <div class="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <PortfolioPicker id="div-source" v-model="prefs.source" :hint="hint" class="min-w-0 flex-1" />
         <div>
           <p class="text-sm font-medium text-ink">{{ t('diversifierPage.period') }}</p>
           <SegmentedControl v-model="prefs.period" class="mt-1" :options="PERIODS" :label="t('diversifierPage.period')" />
         </div>
       </div>
-      <!-- Onglets : l'actif diversifiant (flèches gauche / droite, Début, Fin) -->
+      <p v-if="composition" class="mt-3 text-sm text-ink-2">{{ composition }}</p>
+      <!-- Onglets : l'actif ajouté (flèches gauche / droite, Début, Fin) -->
       <div role="tablist" :aria-label="t('diversifierPage.tabs')" class="mt-4 flex flex-wrap gap-1" @keydown="onTabKey">
         <button
           v-for="item in DIVERSIFIERS"
@@ -40,42 +44,13 @@
     </header>
 
     <div id="div-panel" role="tabpanel" :aria-labelledby="`div-tab-${prefs.asset}`" class="p-4 sm:p-6">
-      <p class="text-sm text-ink-3">{{ origin }}</p>
+      <PortfolioUnavailable v-if="!ready" :state="state" @fallback="prefs.source = FALLBACK_SOURCE" />
 
-      <div class="mt-4 grid gap-x-8 gap-y-5 md:grid-cols-2">
-        <label v-for="slider in assetSliders" :key="slider.key" class="block">
-          <span class="flex items-baseline justify-between gap-3">
-            <span class="text-sm font-medium text-ink">{{ slider.label }}</span>
-            <span class="font-semibold tabular-nums text-ink">{{ slider.text }}</span>
-          </span>
-          <input
-            type="range"
-            :min="slider.min"
-            :max="slider.max"
-            :step="slider.step"
-            :value="slider.value"
-            class="mt-2 w-full accent-accent"
-            @input="slider.set(Number($event.target.value))"
-          />
-        </label>
-      </div>
-      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button type="button" class="text-sm font-semibold text-accent underline-offset-4 hover:underline" @click="reset">
-          {{ t('diversifierPage.reset') }}
-        </button>
-        <p v-if="!model.consistent" class="text-sm font-medium text-danger" role="status">{{ t('diversifierPage.inconsistent') }}</p>
-      </div>
+      <template v-else>
+        <p class="text-sm text-ink-3">{{ origin }}</p>
 
-      <div class="mt-6 grid gap-x-8 gap-y-5 border-t border-line pt-5 md:grid-cols-2">
-        <div>
-          <label class="flex items-center gap-2 text-sm font-medium text-ink">
-            <input v-model="prefs.leverage" type="checkbox" class="h-4 w-4 accent-accent" />
-            {{ t('diversifierPage.leverage') }}
-          </label>
-          <p class="mt-2 text-sm text-ink-2">{{ leverageText }}</p>
-        </div>
-        <div class="space-y-5">
-          <label v-for="slider in rateSliders" :key="slider.key" class="block">
+        <div class="mt-4 grid gap-x-8 gap-y-5 md:grid-cols-3">
+          <label v-for="slider in assetSliders" :key="slider.key" class="block">
             <span class="flex items-baseline justify-between gap-3">
               <span class="text-sm font-medium text-ink">{{ slider.label }}</span>
               <span class="font-semibold tabular-nums text-ink">{{ slider.text }}</span>
@@ -86,42 +61,72 @@
               :max="slider.max"
               :step="slider.step"
               :value="slider.value"
-              :disabled="slider.disabled"
-              class="mt-2 w-full accent-accent disabled:opacity-50"
+              class="mt-2 w-full accent-accent"
               @input="slider.set(Number($event.target.value))"
             />
           </label>
-          <p class="text-sm text-ink-2">
-            {{ t('diversifierPage.borrowRate', { rate: percent(riskFree + prefs.spread), riskFree: percent(riskFree), spread: percent(prefs.spread) }) }}
-          </p>
         </div>
-      </div>
+        <button type="button" class="mt-3 text-sm font-semibold text-accent underline-offset-4 hover:underline" @click="reset">
+          {{ t('diversifierPage.reset') }}
+        </button>
 
-      <div class="mt-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-t border-line pt-5">
-        <div class="min-w-0 max-w-3xl">
-          <h2 id="titre-diversifiant" class="text-h3 text-ink">{{ t('diversifierPage.title') }}</h2>
-          <p class="mt-1 text-ink-2">{{ t('diversifierPage.lead') }}</p>
+        <div class="mt-6 grid gap-x-8 gap-y-5 border-t border-line pt-5 md:grid-cols-2">
+          <div>
+            <label class="flex items-center gap-2 text-sm font-medium text-ink">
+              <input v-model="prefs.leverage" type="checkbox" class="h-4 w-4 accent-accent" />
+              {{ t('diversifierPage.leverage') }}
+            </label>
+            <p class="mt-2 text-sm text-ink-2">{{ leverageText }}</p>
+          </div>
+          <div class="space-y-5">
+            <label v-for="slider in rateSliders" :key="slider.key" class="block">
+              <span class="flex items-baseline justify-between gap-3">
+                <span class="text-sm font-medium text-ink">{{ slider.label }}</span>
+                <span class="font-semibold tabular-nums text-ink">{{ slider.text }}</span>
+              </span>
+              <input
+                type="range"
+                :min="slider.min"
+                :max="slider.max"
+                :step="slider.step"
+                :value="slider.value"
+                :disabled="slider.disabled"
+                class="mt-2 w-full accent-accent disabled:opacity-50"
+                @input="slider.set(Number($event.target.value))"
+              />
+            </label>
+            <p class="text-sm text-ink-2">
+              {{ t('diversifierPage.borrowRate', { rate: percent(riskFree + prefs.spread), riskFree: percent(riskFree), spread: percent(prefs.spread) }) }}
+            </p>
+          </div>
         </div>
-        <SegmentedControl v-model="view" :options="VIEWS" :label="t('chartUi.display')" />
-      </div>
-      <DataTableView
-        v-if="view === 'table'"
-        class="mt-4"
-        :columns="table.columns"
-        :rows="table.rows"
-        :numeric="table.columns.map(() => true)"
-        :caption="t('diversifierPage.tableCaption')"
-      />
-      <BaseChart v-else class="mt-2" :option="option" :height="500" :min-width="560" :label="summary" />
 
-      <dl v-if="model.tangent" class="mt-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <div v-for="kpi in tangentKpis" :key="kpi.label" class="rounded-lg border border-line bg-wash p-4">
-          <dt class="text-sm text-ink-2">{{ kpi.label }}</dt>
-          <dd class="mt-1 text-xl font-bold tabular-nums text-ink">{{ kpi.value }}</dd>
+        <div class="mt-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-t border-line pt-5">
+          <div class="min-w-0 max-w-3xl">
+            <h2 id="titre-diversifiant" class="text-h3 text-ink">{{ t('diversifierPage.title') }}</h2>
+            <p class="mt-1 text-ink-2">{{ t('diversifierPage.lead') }}</p>
+          </div>
+          <SegmentedControl v-model="view" :options="VIEWS" :label="t('chartUi.display')" />
         </div>
-      </dl>
-      <p v-else class="mt-6 text-ink-2">{{ t('diversifierPage.noTangent') }}</p>
-      <p class="mt-4 text-sm text-ink-3">{{ t('diversifierPage.note') }}</p>
+        <DataTableView
+          v-if="view === 'table'"
+          class="mt-4"
+          :columns="table.columns"
+          :rows="table.rows"
+          :numeric="table.columns.map(() => true)"
+          :caption="t('diversifierPage.tableCaption')"
+        />
+        <BaseChart v-else class="mt-2" :option="option" :height="500" :min-width="560" :label="summary" />
+
+        <dl v-if="model.tangent" class="mt-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          <div v-for="kpi in tangentKpis" :key="kpi.label" class="rounded-lg border border-line bg-wash p-4">
+            <dt class="text-sm text-ink-2">{{ kpi.label }}</dt>
+            <dd class="mt-1 text-xl font-bold tabular-nums text-ink">{{ kpi.value }}</dd>
+          </div>
+        </dl>
+        <p v-else class="mt-6 text-ink-2">{{ t('diversifierPage.noTangent') }}</p>
+        <p class="mt-4 text-sm text-ink-3">{{ t('diversifierPage.note') }}</p>
+      </template>
     </div>
   </section>
 </template>
@@ -131,15 +136,18 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseChart from '../charts/BaseChart.vue'
 import DataTableView from '../charts/DataTableView.vue'
+import PortfolioPicker from '../simulation/PortfolioPicker.vue'
+import PortfolioUnavailable from '../simulation/PortfolioUnavailable.vue'
 import SegmentedControl from '../ui/SegmentedControl.vue'
+import { FALLBACK_SOURCE, PORTFOLIO_SOURCES, useTestedPortfolio } from '../../composables/useTestedPortfolio.js'
+import { useTheme } from '../../composables/useTheme.js'
 import { PRESETS } from '../../lib/backtest.js'
 import { DIVERSIFIERS, defaultRiskFree, diversifierDefaults, diversifierModel } from '../../lib/diversifier.js'
 import { diversifierOption } from '../../lib/charts/diversifier.js'
 import { formatDecimal2, percent } from '../../lib/format.js'
-import { seriesStats } from '../../lib/parametric.js'
-import { readPreference, writePreference } from '../../lib/preferences.js'
-import { useTheme } from '../../composables/useTheme.js'
 import { chartInk } from '../../lib/palette.js'
+import { PARAM_SERIES, seriesStats, toVector } from '../../lib/parametric.js'
+import { readPreference, writePreference } from '../../lib/preferences.js'
 
 const { t } = useI18n()
 const theme = useTheme()
@@ -150,12 +158,13 @@ const VIEWS = [
   { value: 'table', label: t('chartUi.table') },
 ]
 
-/** Choix gardés : période, onglet, levier, spread ; valeurs par défaut si rien d'enregistré ou illisible. */
+/** Choix gardés : portefeuille, période, onglet, levier, spread ; valeurs par défaut si rien d'enregistré ou illisible. */
 function load() {
-  const prefs = { period: 'all', asset: 'gold', leverage: true, spread: 0.003 }
+  const prefs = { source: 'today', period: 'all', asset: 'gold', leverage: true, spread: 0.003 }
   try {
     const saved = JSON.parse(readPreference('diversifier') ?? 'null')
     if (saved && typeof saved === 'object') {
+      if (PORTFOLIO_SOURCES.includes(saved.source)) prefs.source = saved.source
       if (PRESETS[saved.period]) prefs.period = saved.period
       if (DIVERSIFIERS.some((d) => d.key === saved.asset)) prefs.asset = saved.asset
       if (typeof saved.leverage === 'boolean') prefs.leverage = saved.leverage
@@ -173,25 +182,37 @@ const view = ref('chart')
 const range = computed(() => PRESETS[prefs.period])
 const stats = computed(() => seriesStats(range.value[0], range.value[1]))
 
-const params = reactive({ mean: 0, vol: 0, corrStocks: 0, corrBonds: 0, historical: true })
+// Portefeuille : ses classes d'actifs en séries historiques (la part sans historique est mise de côté)
+const { state, hint, name: portfolioName } = useTestedPortfolio(() => prefs.source)
+const ready = computed(() => state.value.status === 'ready')
+const weights = computed(() => (ready.value ? toVector(state.value.testable.weights) : null))
+
+const composition = computed(() => {
+  if (!ready.value) return ''
+  const w = weights.value
+  const parts = PARAM_SERIES.map((series, i) => ({ series, share: w[i] }))
+    .filter((part) => part.share > 0.0005)
+    .sort((a, b) => b.share - a.share)
+    .map((part) => `${t(`parametricPage.short.${part.series}`)} ${percent(part.share)}`)
+    .join(', ')
+  const excluded = state.value.testable.excluded
+  const text = t('diversifierPage.composition', { portfolio: portfolioName.value, parts })
+  return excluded > 0.0005 ? `${text} ${t('testedPortfolio.excluded', { share: percent(excluded) })}` : text
+})
+
+const params = reactive({ mean: 0, vol: 0, corr: 0, historical: true })
 const riskFree = ref(0)
 
 function reset() {
-  Object.assign(params, diversifierDefaults(prefs.asset, stats.value))
+  if (weights.value) Object.assign(params, diversifierDefaults(prefs.asset, stats.value, weights.value))
 }
 function select(key) {
   prefs.asset = key
   reset()
 }
-// Nouvelle période : paramètres historiques et taux sans risque recalculés
-watch(
-  stats,
-  (value) => {
-    reset()
-    riskFree.value = defaultRiskFree(value)
-  },
-  { immediate: true },
-)
+// Nouvelle période ou nouveau portefeuille : paramètres préremplis recalculés
+watch([stats, weights], reset, { immediate: true })
+watch(stats, (value) => (riskFree.value = defaultRiskFree(value)), { immediate: true })
 
 // Onglets au clavier : flèches, Début et Fin déplacent la sélection et le focus
 const tabRefs = {}
@@ -210,8 +231,7 @@ const round = (x, step) => Math.round(x / step) * step
 const assetSliders = computed(() => [
   { key: 'mean', label: t('diversifierPage.mean'), min: -0.02, max: 0.3, step: 0.001, value: params.mean, text: percent(params.mean), set: (v) => (params.mean = round(v, 0.001)) },
   { key: 'vol', label: t('diversifierPage.vol'), min: 0.01, max: 0.9, step: 0.005, value: params.vol, text: percent(params.vol), set: (v) => (params.vol = round(v, 0.005)) },
-  { key: 'corrStocks', label: t('diversifierPage.corrStocks'), min: -1, max: 1, step: 0.05, value: params.corrStocks, text: formatDecimal2(params.corrStocks), set: (v) => (params.corrStocks = round(v, 0.05)) },
-  { key: 'corrBonds', label: t('diversifierPage.corrBonds'), min: -1, max: 1, step: 0.05, value: params.corrBonds, text: formatDecimal2(params.corrBonds), set: (v) => (params.corrBonds = round(v, 0.05)) },
+  { key: 'corr', label: t('diversifierPage.corrPortfolio'), min: -1, max: 1, step: 0.05, value: params.corr, text: formatDecimal2(params.corr), set: (v) => (params.corr = round(v, 0.05)) },
 ])
 const rateSliders = computed(() => [
   { key: 'riskFree', label: t('diversifierPage.riskFree'), min: 0, max: 0.08, step: 0.001, value: riskFree.value, text: percent(riskFree.value), set: (v) => (riskFree.value = round(v, 0.001)) },
@@ -221,29 +241,31 @@ const rateSliders = computed(() => [
 const origin = computed(() =>
   params.historical
     ? t('diversifierPage.fromHistory', { from: range.value[0], to: range.value[1] })
-    : t(`diversifierPage.assumed.${prefs.asset}`),
+    : `${t(`diversifierPage.assumed.${prefs.asset}`)} ${t('diversifierPage.assumedCorr')}`,
 )
 
 const model = computed(() =>
-  diversifierModel({ stats: stats.value, params, riskFree: riskFree.value, spread: prefs.spread, leverage: prefs.leverage }),
+  ready.value
+    ? diversifierModel({ stats: stats.value, weights: weights.value, params, riskFree: riskFree.value, spread: prefs.spread, leverage: prefs.leverage })
+    : null,
 )
 
 const assetName = computed(() => t(`diversifierPage.assets.${prefs.asset}`))
-const names = computed(() => [t('diversifierPage.stocks'), t('diversifierPage.bonds'), assetName.value])
+const names = computed(() => [portfolioName.value, assetName.value])
 
 const gainText = computed(() => {
   const m = model.value
   if (!m.tangent) return t('diversifierPage.noTangent')
-  if (m.tangent.w[2] < 0.005) return t('diversifierPage.notIncluded', { asset: assetName.value })
   const values = {
     asset: assetName.value,
-    without: m.without.tangent ? formatDecimal2(m.without.tangent.sharpe) : '–',
+    portfolio: portfolioName.value,
+    without: formatDecimal2(m.base.sharpe),
     with: formatDecimal2(m.tangent.sharpe),
-    share: percent(m.tangent.w[2]),
+    share: percent(m.tangent.w[1]),
   }
+  if (m.tangent.w[1] < 0.005) return t('diversifierPage.notIncluded', values)
   // Gain invisible à deux décimales : le dire plutôt qu'afficher « de 0,47 à 0,47 »
-  const tiny = m.without.tangent && m.tangent.sharpe - m.without.tangent.sharpe < 0.005
-  return t(tiny ? 'diversifierPage.tinyGain' : 'diversifierPage.gain', values)
+  return t(m.tangent.sharpe - m.base.sharpe < 0.005 ? 'diversifierPage.tinyGain' : 'diversifierPage.gain', values)
 })
 
 const leverageText = computed(() => {
@@ -251,8 +273,7 @@ const leverageText = computed(() => {
   if (!prefs.leverage) return t('diversifierPage.leverageOff')
   if (!m.tangent) return t('diversifierPage.noTangent')
   const parts = []
-  if (m.toStocksVol) parts.push(t('diversifierPage.toStocksVol', { leverage: formatDecimal2(m.toStocksVol.L), mean: percent(m.toStocksVol.mean), stocks: percent(m.stocks.mean) }))
-  else parts.push(t('diversifierPage.noLeverageNeeded'))
+  if (m.sameVol) parts.push(t('diversifierPage.sameVolText', { leverage: formatDecimal2(m.sameVol.L), mean: percent(m.sameVol.mean), base: percent(m.base.mean), portfolio: portfolioName.value }))
   if (m.below.length) parts.push(t('diversifierPage.belowNote'))
   return parts.join(' ')
 })
@@ -267,12 +288,12 @@ const tangentKpis = computed(() => {
   ]
 })
 
-// Vue tableau : la frontière avec le diversifiant, du moins risqué au plus risqué
+// Vue tableau : les mélanges par pas de 10 %, du portefeuille seul à l'actif seul
 const table = computed(() => ({
-  columns: [t('parametricPage.stats.vol'), t('parametricPage.stats.mean'), t('diversifierPage.sharpe'), ...names.value],
-  rows: model.value.curve
-    .filter((_, k, all) => k % 4 === 0 || k === all.length - 1)
-    .map((p) => [percent(p.vol), percent(p.mean), formatDecimal2((p.mean - riskFree.value) / p.vol), ...p.w.map((x) => percent(x))]),
+  columns: [...names.value, t('parametricPage.stats.mean'), t('parametricPage.stats.vol'), t('diversifierPage.sharpe')],
+  rows: model.value.cloud
+    .filter((_, k) => k % 5 === 0)
+    .map((p) => [...p.w.map((x) => percent(x)), percent(p.mean), percent(p.vol), formatDecimal2(p.sharpe)]),
 }))
 
 const option = computed(() =>
@@ -286,15 +307,12 @@ const option = computed(() =>
       sharpeLow: t('diversifierPage.sharpeLow'),
       cloud: t('diversifierPage.cloud'),
       frontier: t('parametricPage.frontier.curve'),
-      without: t('diversifierPage.without', { asset: assetName.value }),
-      withoutTangent: t('diversifierPage.withoutTangent', { asset: assetName.value }),
-      reference: t('diversifierPage.reference'),
       tangent: t('diversifierPage.tangent'),
       line: t('diversifierPage.line'),
       below: t('diversifierPage.below'),
-      levered: t('diversifierPage.levered'),
-      equalReturn: t('diversifierPage.equalReturn'),
-      assets: t('diversifierPage.alone'),
+      sameVol: t('diversifierPage.sameVol'),
+      sameReturn: t('diversifierPage.sameReturn'),
+      alone: t('diversifierPage.alone'),
       leverage: t('diversifierPage.leverageShort'),
       names: names.value,
     },
@@ -303,12 +321,8 @@ const option = computed(() =>
 )
 
 const summary = computed(() =>
-  model.value.tangent
-    ? t('diversifierPage.summary', {
-        asset: assetName.value,
-        sharpe: formatDecimal2(model.value.tangent.sharpe),
-        share: percent(model.value.tangent.w[2]),
-      })
+  model.value?.tangent
+    ? t('diversifierPage.summary', { asset: assetName.value, portfolio: portfolioName.value, sharpe: formatDecimal2(model.value.tangent.sharpe), share: percent(model.value.tangent.w[1]) })
     : t('diversifierPage.noTangent'),
 )
 </script>
