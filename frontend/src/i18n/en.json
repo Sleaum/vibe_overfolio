@@ -1307,7 +1307,8 @@
       "all": "Since {year}",
       "since1970": "Since {year}",
       "since2000": "Since {year}",
-      "last20": "Last 20 years"
+      "last20": "Last 20 years",
+      "last10": "Last 10 years"
     },
     "results": "Results",
     "kpi": {
@@ -1361,7 +1362,8 @@
       "bonds": "Bonds",
       "bills": "Cash",
       "realEstate": "Real estate",
-      "gold": "Gold"
+      "gold": "Gold",
+      "bitcoin": "Bitcoin"
     },
     "limitsTitle": "Source and limits",
     "sourceText": "Yearly returns published by {name}.",
@@ -2493,7 +2495,7 @@
     "fromHistory": "Prefilled with history from {from} to {to} (Damodaran series): average return, volatility and correlation with each of your assets. You can change them.",
     "assumed": {
       "managedFutures": "The site has no long history of managed futures: starting assumption (trend-following strategies), to adjust to your own sources.",
-      "bitcoin": "History too short (since 2010) and very volatile: cautious starting assumption, to adjust to your own sources.",
+      "bitcoin": "History too short for this period: cautious starting assumption, to adjust to your own sources.",
       "custom": "An imaginary asset, low return but unrelated to stocks and bonds: set it as you like."
     },
     "mean": "Expected return",
@@ -2530,6 +2532,9 @@
     "mixColumn": "Allocation",
     "without": "Without {asset}",
     "withoutTangent": "Tangent portfolio without {asset}",
-    "assumedCorr": "Starting correlations with your assets: the assumed one with stocks for your stocks, with bonds for your bonds and cash, zero for the rest."
+    "assumedCorr": "Starting correlations with your assets: the assumed one with stocks for your stocks, with bonds for your bonds and cash, zero for the rest.",
+    "bitcoinIncluded": "Over this period, bitcoin has a history (annual returns from ChartRow, {from}-{to}): the Bitcoin tab uses it, and your cryptos count as bitcoin instead of being set aside. It is counted in log returns: its arithmetic average, pulled up by 2017 (+1,328%), would exceed 200% a year.",
+    "bitcoinAssumedHint": "The site only has bitcoin’s history since 2014: choose “Last 10 years” to use it.",
+    "fromHistoryBitcoin": "Prefilled with history from {from} to {to} (bitcoin: ChartRow; your other assets: Damodaran series): average return, volatility and correlation with each of your assets. You can change them."
   }
 }
