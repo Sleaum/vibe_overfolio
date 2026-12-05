@@ -1,4 +1,4 @@
-// Frontière avec un actif diversifiant (page Parametric, sous la frontière efficiente) : actions, obligations et un
+// Frontière avec un actif diversifiant (page Models > Diversifier) : actions, obligations et un
 // troisième actif choisi par onglet (or, immobilier, bons du Trésor, managed futures, bitcoin ou réglages libres).
 // Fonctions pures : testables sans navigateur.
 //
@@ -11,6 +11,10 @@
 //   ((rendement - taux sans risque) / volatilité). Frontière : lib/parametric.js (frontier, calcul exact).
 // - Portefeuille tangent : le point de la frontière au meilleur ratio de Sharpe. Droite de levier : prêter au taux sans
 //   risque (levier < 1) ou emprunter au taux sans risque + spread (levier > 1) pour amplifier le portefeuille tangent.
+// - Comparaison : la frontière et le portefeuille tangent des actions et obligations seules (sans le diversifiant), et
+//   le 60/40 en repère : l'écart entre les deux frontières est ce qu'apporte le diversifiant.
+// - Corrélations cohérentes : les trois corrélations réglées doivent pouvoir exister ensemble (matrice semi-définie
+//   positive) ; sinon `consistent` est faux et la page le signale.
 
 import { PARAM_SERIES, frontier, portfolioStats } from './parametric.js'
 
@@ -61,6 +65,21 @@ export function threeAssets(stats, params) {
 
 const sharpe = (p, riskFree) => (p.vol > 0 ? (p.mean - riskFree) / p.vol : 0)
 
+/**
+ * Les trois corrélations peuvent-elles exister ensemble ? Une matrice 3×3 de corrélations est valide quand son
+ * déterminant est positif ou nul : 1 + 2abc − a² − b² − c² ≥ 0 (a, b, c : les trois corrélations deux à deux).
+ */
+export function correlationsConsistent(corr) {
+  const [a, b, c] = [corr[0][1], corr[0][2], corr[1][2]]
+  return 1 + 2 * a * b * c - a * a - b * b - c * c >= -1e-9
+}
+
+/** Portefeuille au meilleur ratio de Sharpe d'une frontière, ou null si aucun ne rapporte plus que le taux sans risque. */
+function bestSharpe(curve, riskFree) {
+  const best = curve.reduce((top, p) => (sharpe(p, riskFree) > sharpe(top, riskFree) ? p : top), curve[0])
+  return best.mean > riskFree ? { ...best, sharpe: sharpe(best, riskFree) } : null
+}
+
 /** Rendement attendu d'un levier `L` sur le portefeuille tangent : prêt sous 1, emprunt au-dessus. */
 export function leveredMean(tangent, L, riskFree, spread) {
   return L <= 1 ? riskFree + L * (tangent.mean - riskFree) : L * tangent.mean - (L - 1) * (riskFree + spread)
@@ -94,12 +113,20 @@ export function diversifierModel({ stats, params, riskFree, spread, leverage }) 
   }
 
   const curve = frontier(assets, 80)
-  const dense = frontier(assets, 240)
-  const best = dense.reduce((top, p) => (sharpe(p, riskFree) > sharpe(top, riskFree) ? p : top), dense[0])
-  const tangent = best.mean > riskFree ? { ...best, sharpe: sharpe(best, riskFree) } : null
+  const tangent = bestSharpe(frontier(assets, 240), riskFree)
+
+  // Sans le diversifiant : actions et obligations seules (poids 0 pour le troisième actif)
+  const pair = { mean: assets.mean.slice(0, 2), cov: assets.cov.slice(0, 2).map((row) => row.slice(0, 2)) }
+  const pad = (p) => ({ ...p, w: [...p.w, 0] })
+  const withoutCurve = frontier(pair, 60).map(pad)
+  const withoutBest = bestSharpe(frontier(pair, 240), riskFree)
+  const without = { curve: withoutCurve, tangent: withoutBest && pad(withoutBest) }
+  const classic = portfolioStats([0.6, 0.4, 0], assets)
+  const reference = { ...classic, w: [0.6, 0.4, 0], sharpe: sharpe(classic, riskFree) }
 
   const stocks = { mean: assets.mean[0], vol: assets.vol[0] }
-  const result = { assets, cloud, curve, tangent, stocks, line: [], below: [], toStocksVol: null, toStocksReturn: null }
+  const consistent = correlationsConsistent(assets.corr)
+  const result = { assets, cloud, curve, tangent, without, reference, stocks, consistent, line: [], below: [], toStocksVol: null, toStocksReturn: null }
   if (!tangent || !leverage) return result
 
   // Droite de levier, du taux sans risque jusqu'à un peu au-delà du risque le plus grand affiché

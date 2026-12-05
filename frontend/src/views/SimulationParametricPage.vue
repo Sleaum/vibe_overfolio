@@ -2,7 +2,7 @@
   Page « Parametric » de la rubrique Simulation (/simulation/parametric, menu à gauche : SimulationLayout.vue) : mesures
   calculées par des formules, sans tirage au hasard. Value-at-Risk et perte moyenne au-delà (CVaR) à 95 % et 99 %, sur
   un mois et sur un an ; frontière efficiente de Markowitz et place de ton portefeuille ; rendements, volatilités et
-  corrélations utilisés ; frontière avec un actif diversifiant (components/simulation/DiversifierFrontier.vue). Portefeuille testé : composables/useTestedPortfolio.js. Calculs : lib/parametric.js ;
+  corrélations utilisés. Portefeuille testé : composables/useTestedPortfolio.js. Calculs : lib/parametric.js ;
   graphique : lib/charts/parametric.js. Montants avec formatAmount (masqués par Privacy). Choix gardés par le
   navigateur (lib/preferences.js, « parametric »).
 -->
@@ -113,9 +113,6 @@
         </div>
       </section>
 
-      <!-- Frontière avec un actif diversifiant (onglets : or, immobilier, monétaire, managed futures, bitcoin, sur mesure) -->
-      <DiversifierFrontier :stats="stats" :range="range" />
-
       <!-- Paramètres -->
       <section class="mt-8 rounded-xl border border-line bg-paper shadow-soft" aria-labelledby="titre-parametres">
         <header class="border-b border-line px-4 py-4 sm:px-6">
@@ -168,7 +165,6 @@ import BaseChart from '../components/charts/BaseChart.vue'
 import DataTableView from '../components/charts/DataTableView.vue'
 import PortfolioPicker from '../components/simulation/PortfolioPicker.vue'
 import PortfolioUnavailable from '../components/simulation/PortfolioUnavailable.vue'
-import DiversifierFrontier from '../components/simulation/DiversifierFrontier.vue'
 import { FALLBACK_SOURCE, PORTFOLIO_SOURCES, useTestedPortfolio } from '../composables/useTestedPortfolio.js'
 import { MENU_NAMES } from '../i18n/menu.js'
 import { tList } from '../i18n/index.js'

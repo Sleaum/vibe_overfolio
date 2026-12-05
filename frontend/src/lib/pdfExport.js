@@ -32,6 +32,7 @@ export function sitePages() {
     '/simulation/macro-factors',
     '/models/target',
     '/models',
+    '/models/diversifier',
     '/newpage',
   ]
 }

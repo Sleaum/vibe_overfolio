@@ -1,17 +1,19 @@
-// Graphique « Frontière avec un actif diversifiant » (page Parametric, components/simulation/DiversifierFrontier.vue) :
+// Graphique « Frontière avec un actif diversifiant » (page Models > Diversifier, components/models/DiversifierFrontier.vue) :
 // nuage des répartitions actions / obligations / diversifiant coloré par ratio de Sharpe, frontière efficiente,
 // portefeuille tangent, droite de levier (en rouge là où elle passe sous la frontière), portefeuille tangent levé à la
-// volatilité des actions et levier à rendement égal aux actions, actifs seuls en points gris.
+// volatilité des actions et levier à rendement égal aux actions, actifs seuls en points gris. En gris pointillé, la
+// frontière des actions et obligations seules (sans le diversifiant), son portefeuille tangent, et le 60/40.
 
 import { axisLabelStyle, baseOption, legendTop, tooltipBox, tooltipHtml, valueAxis } from '../chartTheme.js'
 import { axisPercent, formatDecimal2, percent } from '../format.js'
-import { BLUES, CONTEXT, NAVY, NEGATIVE, NEGATIVE_2, chartInk } from '../palette.js'
+import { BLUE, BLUES, CONTEXT, NEGATIVE, NEGATIVE_2, chartInk } from '../palette.js'
 
 const pct = (x) => Math.round(x * 10000) / 100 // fraction -> points de %
 
 /**
  * model : diversifierModel() (lib/diversifier.js) ; labels : textes traduits
- * { mean, vol, sharpe, cloud, frontier, tangent, line, below, levered, equalReturn, assets, names: [actions, obligations, diversifiant], leverage }.
+ * { mean, vol, sharpe, sharpeHigh, sharpeLow, cloud, frontier, without, reference, tangent, line, below, levered, equalReturn,
+ *   assets, names: [actions, obligations, diversifiant], leverage }.
  */
 export function diversifierOption(model, labels, ink = chartInk()) {
   const weightsRows = (w) => w.map((x, i) => ({ label: labels.names[i], value: percent(x) }))
@@ -50,6 +52,47 @@ export function diversifierOption(model, labels, ink = chartInk()) {
       data: model.curve.map((p) => [pct(p.vol), pct(p.mean)]),
       tooltip: { show: false },
     },
+    // Sans le diversifiant : frontière actions + obligations, et son portefeuille tangent (même nom : une entrée de légende)
+    {
+      name: labels.without,
+      type: 'line',
+      z: 2,
+      symbol: 'none',
+      smooth: true,
+      lineStyle: { width: 1.5, type: 'dashed', color: CONTEXT },
+      itemStyle: { color: CONTEXT },
+      data: model.without.curve.map((p) => [pct(p.vol), pct(p.mean)]),
+      tooltip: { show: false },
+    },
+    ...(model.without.tangent
+      ? [
+          {
+            name: labels.without,
+            type: 'scatter',
+            z: 5,
+            symbol: 'pin',
+            symbolSize: 20,
+            itemStyle: { color: CONTEXT, borderColor: ink.surface, borderWidth: 1 },
+            data: [{ value: [pct(model.without.tangent.vol), pct(model.without.tangent.mean)], p: model.without.tangent }],
+            tooltip: {
+              formatter: (params) =>
+                pointTip(`${labels.withoutTangent} · ${labels.sharpe} ${formatDecimal2(params.data.p.sharpe)}`, params.data.p, weightsRows(params.data.p.w)),
+            },
+          },
+        ]
+      : []),
+    {
+      name: labels.reference,
+      type: 'scatter',
+      z: 5,
+      symbol: 'rect',
+      symbolSize: 10,
+      itemStyle: { color: ink.ink2, borderColor: ink.surface, borderWidth: 1 },
+      data: [{ value: [pct(model.reference.vol), pct(model.reference.mean)], p: model.reference }],
+      tooltip: {
+        formatter: (params) => pointTip(labels.reference, params.data.p, [{ label: labels.sharpe, value: formatDecimal2(params.data.p.sharpe) }]),
+      },
+    },
     {
       name: labels.assets,
       type: 'scatter',
@@ -69,8 +112,8 @@ export function diversifierOption(model, labels, ink = chartInk()) {
         type: 'line',
         z: 3,
         symbol: 'none',
-        lineStyle: { width: 1.5, type: 'dashed', color: NAVY },
-        itemStyle: { color: NAVY },
+        lineStyle: { width: 1.5, type: 'dashed', color: BLUE },
+        itemStyle: { color: BLUE },
         data: model.line.map((p) => [pct(p.vol), pct(p.mean)]),
         tooltip: { show: false },
       },
@@ -88,8 +131,8 @@ export function diversifierOption(model, labels, ink = chartInk()) {
       })),
     )
     const marks = [
-      model.toStocksVol && { name: labels.levered, symbol: 'diamond', color: NAVY, p: model.toStocksVol },
-      model.toStocksReturn && { name: labels.equalReturn, symbol: 'triangle', color: NAVY, p: model.toStocksReturn },
+      model.toStocksVol && { name: labels.levered, symbol: 'diamond', color: BLUE, p: model.toStocksVol },
+      model.toStocksReturn && { name: labels.equalReturn, symbol: 'triangle', color: BLUE, p: model.toStocksReturn },
     ].filter(Boolean)
     for (const mark of marks) {
       series.push({
@@ -143,7 +186,7 @@ export function diversifierOption(model, labels, ink = chartInk()) {
       itemHeight: 220,
       calculable: false,
       text: [labels.sharpeHigh, labels.sharpeLow],
-      textStyle: axisLabelStyle,
+      textStyle: { ...axisLabelStyle, color: ink.ink2 },
       formatter: (value) => formatDecimal2(value),
     },
     xAxis: valueAxis(axisPercent, { name: labels.vol, nameLocation: 'middle', nameGap: 28, nameTextStyle: axisLabelStyle, min: 0 }),

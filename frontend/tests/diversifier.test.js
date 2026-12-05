@@ -50,3 +50,22 @@ describe('frontière avec un actif diversifiant', () => {
     expect(off.toStocksVol).toBeNull()
   })
 })
+
+describe('ce qu’apporte le diversifiant', () => {
+  it('le meilleur Sharpe avec le diversifiant n’est jamais moins bon que sans', () => {
+    for (const item of DIVERSIFIERS) {
+      const model = diversifierModel({ stats, params: diversifierDefaults(item.key, stats), riskFree: 0.02, spread: 0.003, leverage: false })
+      expect(model.tangent.sharpe, item.key).toBeGreaterThanOrEqual(model.without.tangent.sharpe - 1e-6)
+      expect(model.without.tangent.w[2]).toBe(0)
+    }
+  })
+
+  it('60/40 en repère, et corrélations impossibles signalées', () => {
+    const model = diversifierModel({ stats, params: custom, riskFree: 0.02, spread: 0.003, leverage: false })
+    expect(model.reference.w).toEqual([0.6, 0.4, 0])
+    expect(model.consistent).toBe(true)
+    // Très lié aux actions et à l'opposé des obligations, alors qu'actions et obligations ne sont pas opposées
+    const impossible = diversifierModel({ stats, params: { ...custom, corrStocks: 1, corrBonds: -1 }, riskFree: 0.02, spread: 0.003, leverage: false })
+    expect(impossible.consistent).toBe(false)
+  })
+})

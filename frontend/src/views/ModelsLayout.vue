@@ -1,6 +1,7 @@
 <!--
   Rubrique « Models » (/models) : menu à gauche, Target (/models/target, ta répartition cible et le plan pour
-  l'atteindre) et Classic (/models, les portefeuilles modèles) ; page choisie à droite. Noms des entrées toujours en
+  l'atteindre), Classic (/models, les portefeuilles modèles) et Diversifier (/models/diversifier, un actif diversifiant
+  et le levier) ; page choisie à droite. Noms des entrées toujours en
   anglais (i18n/menu.js). En haut du menu, le bouton Brut / Net (le même choix que dans Charts, lib/amounts.js).
   Contenu plus large que les autres pages : le tableau de Classic a besoin de place à côté du menu.
   Menu, onglets sur mobile et largeurs : components/SectionLayout.vue.
@@ -21,5 +22,6 @@ const WIDTH = { column: 'lg:w-48', content: 'mx-auto w-full max-w-[88rem] px-5 s
 const MENU = [
   { key: 'target', to: '/models/target', title: MENU_NAMES.target },
   { key: 'classic', to: '/models', title: MENU_NAMES.classic },
+  { key: 'diversifier', to: '/models/diversifier', title: MENU_NAMES.diversifier },
 ]
 </script>
