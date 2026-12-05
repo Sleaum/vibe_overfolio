@@ -1372,7 +1372,55 @@
       "US market, in dollars, before inflation, no fees or taxes; proxy classes follow a neighboring series.",
       "The part with no history (crypto, other investments) is not counted."
     ],
-    "notAdvice": "These are calculations on the past, not a forecast or investment advice."
+    "notAdvice": "These are calculations on the past, not a forecast or investment advice.",
+    "diversifier": {
+      "title": "Frontier with a diversifying asset",
+      "lead": "Stocks, bonds and a third asset of your choice. Each point of the cloud is a mix of the three, in 5% steps, coloured by its Sharpe ratio. The tangent portfolio earns the most per unit of risk; the leverage line shows what this mix gives when you borrow to amplify it.",
+      "tabs": "Diversifying asset",
+      "assets": {
+        "gold": "Gold",
+        "realEstate": "Real estate",
+        "bills": "Cash",
+        "managedFutures": "Managed futures",
+        "bitcoin": "Bitcoin",
+        "custom": "Custom"
+      },
+      "stocks": "Stocks",
+      "bonds": "Bonds",
+      "fromHistory": "Prefilled with history from {from} to {to} (Damodaran series): average return, volatility and correlations with stocks and bonds. You can change them.",
+      "assumed": {
+        "managedFutures": "The site has no long history of managed futures: starting assumption (trend-following strategies), to adjust to your own sources.",
+        "bitcoin": "History too short (since 2010) and very volatile: cautious starting assumption, to adjust to your own sources.",
+        "custom": "An imaginary asset, low return but unrelated to stocks and bonds: set it as you like."
+      },
+      "mean": "Expected return",
+      "vol": "Volatility",
+      "corrStocks": "Correlation with stocks",
+      "corrBonds": "Correlation with bonds",
+      "reset": "Back to prefilled values",
+      "leverage": "Leveraged portfolios",
+      "leverageShort": "Leverage",
+      "leverageOff": "Tick the box to see what the tangent portfolio gives when you borrow to amplify it.",
+      "riskFree": "Risk-free rate",
+      "spread": "Financing spread",
+      "borrowRate": "Borrowing rate: {rate} ({riskFree} risk-free + {spread} spread).",
+      "toStocksVol": "Tangent portfolio levered {leverage}× to reach the volatility of stocks: expected return of {mean}, against {stocks} for stocks alone.",
+      "noLeverageNeeded": "The tangent portfolio is already at least as risky as stocks: no leverage needed to reach their volatility.",
+      "belowNote": "In red, the part of the leverage line that falls below the efficient frontier: there, borrowing earns less than a riskier portfolio without leverage.",
+      "noTangent": "No mix earns more than the risk-free rate: no tangent portfolio.",
+      "sharpe": "Sharpe ratio",
+      "sharpeHigh": "High Sharpe",
+      "sharpeLow": "Low Sharpe",
+      "cloud": "Mixes",
+      "tangent": "Tangent portfolio",
+      "line": "Leverage line",
+      "below": "Below the frontier",
+      "levered": "Levered tangent (stock volatility)",
+      "equalReturn": "Leverage for the same return as stocks",
+      "alone": "Assets alone",
+      "summary": "Frontier with {asset}: the tangent portfolio has a Sharpe ratio of {sharpe}, with {share} in {asset}.",
+      "note": "Annual returns and volatilities, normal distribution, weights without short selling. Leverage assumes unlimited borrowing at the rate shown, without margin calls: real leverage costs more and can force you to sell at the worst time. Not investment advice."
+    }
   },
   "bootstrapPage": {
     "lead": "Builds {runs} paths for your wealth from real market years (1928-2025), drawn at random in blocks of consecutive years to keep sequences and extreme years.",
