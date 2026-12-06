@@ -39,11 +39,22 @@
     "note": "Record of {date}: your current positions (portfolio tab, as of {positions})."
   },
   "footer": {
-    "tagline": "Your Google Sheet, turned into charts: how your wealth is spread and how it grows.",
-    "pages": "Pages",
+    "tagline": "Your Google Sheet, turned into charts: the breakdown and growth of your wealth, simulations and model portfolios.",
     "pagesLabel": "Site pages",
-    "legal": "© {year} Overfolio. A wealth-tracking tool: it gives no investment advice or recommendations.",
-    "cancel": "Cancel my subscription"
+    "cancel": "Cancel my subscription",
+    "columns": {
+      "product": "Product",
+      "start": "Get started",
+      "account": "Account"
+    },
+    "trust": {
+      "readOnly": "Overfolio reads your sheet, it never changes it.",
+      "fx": "Currencies converted at the ECB reference rates.",
+      "google": "Sign in with Google, no password to create."
+    },
+    "copyright": "© {year} Overfolio",
+    "disclaimer": "A wealth tracking tool: it gives no investment advice or recommendation. Past performance is no guarantee of future results.",
+    "backToTop": "Back to top"
   },
   "pages": {
     "home": "Your wealth in charts",
