@@ -93,6 +93,26 @@ export function maxGap(amounts, target, keys) {
 }
 
 /**
+ * Somme finale et montants visés à la date cible : le total d'aujourd'hui plus les versements mensuels jusqu'à
+ * `toYear` (12 par année, de `fromYear` + 1 à `toYear`, comme buildPlan, sans rendement), puis pour chaque catégorie
+ * cible % × somme finale, et la différence avec le montant d'aujourd'hui (+ à investir, − à vendre).
+ * Renvoie { finalTotal, added, rows: { catégorie: { today, wanted, diff } } } ; la somme des `diff` vaut `added`.
+ */
+export function targetAmounts({ amounts, target, monthly, fromYear, toYear }) {
+  const keys = [...new Set([...Object.keys(amounts), ...Object.keys(target)])]
+  const today = keys.reduce((sum, key) => sum + (amounts[key] ?? 0), 0)
+  const added = Math.max(0, Number(monthly) || 0) * 12 * Math.max(0, toYear - fromYear)
+  const finalTotal = today + added
+  const rows = Object.fromEntries(
+    keys.map((key) => {
+      const wanted = ((Number(target[key]) || 0) / 100) * finalTotal
+      return [key, { today: amounts[key] ?? 0, wanted, diff: wanted - (amounts[key] ?? 0) }]
+    }),
+  )
+  return { finalTotal, added, rows }
+}
+
+/**
  * Plan année par année, de `fromYear` + 1 à `toYear`.
  * @param amounts  montants d'aujourd'hui par catégorie
  * @param target   pourcentages visés par catégorie (somme = 100)

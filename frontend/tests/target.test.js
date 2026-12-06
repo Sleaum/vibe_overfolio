@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CLASSES } from '../src/lib/models.js'
-import { OTHER, TOLERANCE, buildPlan, categories, classOfRow, currentAmounts, maxGap, targetSum } from '../src/lib/target.js'
+import { OTHER, TOLERANCE, buildPlan, categories, classOfRow, currentAmounts, maxGap, targetAmounts, targetSum } from '../src/lib/target.js'
 import { portfolioCleanTable } from './fixtures/index.js'
 
 describe('buildPlan : versements puis ventes', () => {
@@ -162,5 +162,34 @@ describe('categories', () => {
     expect(list).not.toContain('depreciating')
     expect(list.filter((key) => key === 'public equity')).toHaveLength(1)
     expect(list.at(-1)).toBe('wine')
+  })
+})
+
+describe('montants cibles à la date visée', () => {
+  const amounts = { equity: 60000, bonds: 40000 }
+  const target = { equity: 50, bonds: 30, gold: 20 }
+
+  it('somme finale = aujourd’hui + versements jusqu’à l’année visée, puis cible % × somme finale', () => {
+    const result = targetAmounts({ amounts, target, monthly: 500, fromYear: 2026, toYear: 2030 })
+    expect(result.added).toBe(500 * 12 * 4)
+    expect(result.finalTotal).toBe(124000)
+    expect(result.rows.equity).toEqual({ today: 60000, wanted: 62000, diff: 2000 })
+    expect(result.rows.bonds.diff).toBeCloseTo(37200 - 40000) // à vendre
+    expect(result.rows.gold).toEqual({ today: 0, wanted: 24800, diff: 24800 })
+    // Tout ce qu'il faut investir ou vendre s'équilibre avec les versements
+    const sum = Object.values(result.rows).reduce((s, row) => s + row.diff, 0)
+    expect(sum).toBeCloseTo(result.added)
+  })
+
+  it('sans versement (ou l’année en cours) : la somme finale est le total d’aujourd’hui', () => {
+    const result = targetAmounts({ amounts, target, monthly: 0, fromYear: 2026, toYear: 2030 })
+    expect(result.finalTotal).toBe(100000)
+    expect(targetAmounts({ amounts, target, monthly: 500, fromYear: 2026, toYear: 2026 }).added).toBe(0)
+  })
+
+  it('même somme finale que le plan année par année', () => {
+    const plan = buildPlan({ amounts, target, monthly: 500, fromYear: 2026, toYear: 2030 })
+    const finalSum = Object.values(plan.final).reduce((s, v) => s + v, 0)
+    expect(targetAmounts({ amounts, target, monthly: 500, fromYear: 2026, toYear: 2030 }).finalTotal).toBeCloseTo(finalSum)
   })
 })

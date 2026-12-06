@@ -1934,9 +1934,12 @@
         "today": "Today",
         "target": "Target",
         "gap": "Gap",
-        "move": "To move today"
+        "move": "To invest or sell by {year}",
+        "todayAmount": "Amount today",
+        "targetAmount": "Target amount {year}"
       },
-      "moveHint": "“To move today”: what you would need to buy (+) or sell (−) to be on target right now. The plan below gets there with your contributions instead."
+      "moveHint": "Target amount: your target share × the final sum in {year}, that is your wealth today plus your contributions until then ({monthly} a month, i.e. {added}; no returns). “To invest or sell”: target amount minus today's amount, + to invest, − to sell. The plan below spreads these moves year by year.",
+      "total": "Total"
     },
     "plan": {
       "title": "Action plan until {year}",
