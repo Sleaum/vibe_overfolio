@@ -1,7 +1,7 @@
 // Page « Models » (/models) : portefeuilles modèles (lazy portfolios), leurs répartitions, et ta proximité avec chacun.
 // Fonctions pures, sauf les couleurs (lues dans les choix de couleurs des types d'actifs, réactifs : à lire dans un computed).
 //
-// Couleurs : chaque classe d'actifs prend la couleur d'un type d'actif du site (menu « Couleurs des actifs » de Charts),
+// Couleurs : chaque classe d'actifs prend la couleur d'un type d'actif du site (« Couleurs des actifs », sous le menu de GoogleSheet),
 // en nuances plus foncées ou plus claires pour les sous-classes :
 //   actions = public equity · obligations et liquidités = fiat · or et matières premières = commodity ·
 //   immobilier = real estate · suivi de tendance et volatilité longue = managed futures · bitcoin = crypto.

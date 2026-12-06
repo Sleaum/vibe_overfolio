@@ -1,8 +1,9 @@
 <!--
-  Menu de Charts : couleurs des types d'actifs, choisies type par type dans les teintes de lib/palette.js (ASSET_SWATCHES).
+  Menu de GoogleSheet (sous Tutorial, Connection, Demo) : couleurs des types d'actifs, choisies type par type dans les teintes de lib/palette.js (ASSET_SWATCHES).
   Liste : les types habituels (ASSET_ORDER) puis ceux trouvés dans la table `portfolio`.
   Un clic sur un type ouvre ses teintes ; si la teinte est déjà prise, les deux types échangent leurs couleurs.
-  Le choix est enregistré en base, sur le profil (lib/palette.js → /api/profile/), et tous les graphiques se recalculent aussitôt.
+  Le choix est enregistré en base, sur le profil (lib/palette.js → /api/profile/), et tous les graphiques du site le prennent
+  aussitôt (Charts, Simulation, Models, Demo).
   Sur grand écran le bloc est ouvert ; sur petit écran il est replié sous les onglets.
 -->
 <template>
@@ -62,8 +63,8 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
-import { useTable } from '../../composables/useTable.js'
-import { findColumn } from '../../lib/aggregate.js'
+import { useTable } from '../composables/useTable.js'
+import { findColumn } from '../lib/aggregate.js'
 import {
   ASSET_ORDER,
   ASSET_SWATCHES,
@@ -72,7 +73,7 @@ import {
   assignAssetColors,
   resetAssetColors,
   setAssetColor,
-} from '../../lib/palette.js'
+} from '../lib/palette.js'
 
 const { t } = useI18n()
 

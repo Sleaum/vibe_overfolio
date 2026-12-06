@@ -16,7 +16,7 @@ import { themeSetting } from '../composables/useTheme.js'
 
 /** Réglages gardés sur le profil, dans l'ordre où ils sont appliqués. */
 export const SETTINGS = [
-  assetColorsSetting, // couleurs des types d'actifs (menu de Charts)
+  assetColorsSetting, // couleurs des types d'actifs (sous le menu de GoogleSheet)
   chartCurrenciesSetting, // devises de « Patrimoine par devise »
   themeSetting, // mode clair / sombre (compte connecté)
   privacySetting, // bouton Privacy : montants masqués (compte connecté)

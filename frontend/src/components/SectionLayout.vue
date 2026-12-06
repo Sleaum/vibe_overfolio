@@ -10,7 +10,7 @@
     l'adresse de la page ;
   - width : { column, content } : classes de largeur de la colonne (« lg:w-56 ») et du conteneur
     (« page-container », ou une largeur propre à la rubrique).
-  Emplacements : above-menu (bouton Brut / Net), below-menu (couleurs des actifs), et le contenu (par défaut <router-view>).
+  Emplacements : above-menu (bouton Brut / Net), below-menu (couleurs des actifs, dans GoogleSheet), et le contenu (par défaut <router-view>).
 -->
 <template>
   <div class="lg:flex lg:items-start lg:gap-10 py-8 lg:py-12" :class="width.content">

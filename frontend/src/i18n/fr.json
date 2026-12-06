@@ -1609,7 +1609,7 @@
   },
   "assetColors": {
     "title": "Couleurs des actifs",
-    "help": "Clique sur un type d’actif pour changer sa couleur. Si la couleur est déjà prise, les deux types échangent leurs couleurs. Tes choix sont enregistrés sur ton profil.",
+    "help": "Clique sur un type d’actif pour changer sa couleur dans tous les graphiques du site. Si la couleur est déjà prise, les deux types échangent leurs couleurs. Tes choix sont enregistrés sur ton profil.",
     "choose": "Couleur de {name}",
     "reset": "Couleurs par défaut",
     "light": "{color} clair",

@@ -1609,7 +1609,7 @@
   },
   "assetColors": {
     "title": "Asset colours",
-    "help": "Click an asset type to change its colour. If the colour is already taken, the two types swap colours. Your choices are saved to your profile.",
+    "help": "Click an asset type to change its colour in every chart on the site. If the colour is already taken, the two types swap colours. Your choices are saved to your profile.",
     "choose": "Colour of {name}",
     "reset": "Default colours",
     "light": "Light {color}",
