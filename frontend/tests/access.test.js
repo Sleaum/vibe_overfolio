@@ -24,7 +24,7 @@ describe("garde du routeur selon le niveau d'accès", () => {
     expect(guardTarget(route('/googlesheet'), member)).toBe(true)
     expect(guardTarget(route('/googlesheet/tutorial'), member)).toBe(true)
     expect(guardTarget(route('/abonnement'), member)).toBe(true)
-    for (const path of ['/charts/flow', '/simulation', '/models/target', '/page-inconnue']) {
+    for (const path of ['/charts/flow', '/simulation', '/models/target', '/resources', '/resources/bitcoin', '/page-inconnue']) {
       expect(guardTarget(route(path), member)).toEqual({ path: '/abonnement', query: { next: path } })
     }
   })
@@ -52,5 +52,13 @@ describe("garde du routeur selon le niveau d'accès", () => {
     expect(guardTarget(route('/owner'), full)).toEqual({ path: '/' })
     expect(guardTarget(route('/owner'), member)).toEqual({ path: '/' })
     expect(guardTarget(route('/owner'), visitor)).toEqual({ path: '/newpage', query: { next: '/owner' } })
+  })
+})
+
+describe('page GoogleSheet : rien qui demande un abonnement', () => {
+  it('les couleurs des actifs, sous le menu de GoogleSheet, lisent la table brute (ouverte aux membres)', async () => {
+    const { readFileSync } = await import('node:fs')
+    const source = readFileSync(new URL('../src/components/AssetColorSettings.vue', import.meta.url), 'utf8')
+    expect(source).toMatch(/useTable\('portfolio', \{ raw: true \}\)/)
   })
 })

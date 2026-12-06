@@ -4,7 +4,7 @@
 //   membres        GoogleSheet (/googlesheet, /googlesheet/tutorial, /googlesheet/demo) et abonnement (/abonnement) : compte
 //                  connecté, même sans accès complet, pour brancher sa feuille et vérifier qu'Overfolio la lit bien ;
 //                  et Charts en mode démo (lib/demo.js) : les feuilles de démo seulement, jamais la sienne ;
-//   accès complet  tout le reste (Charts, Simulation, Models…) ;
+//   accès complet  tout le reste (Charts, Simulation, Models, Resources…) ;
 //   propriétaire   page Admin (/owner) : seulement le propriétaire du site (OWNER_EMAILS), les autres vont à l'accueil.
 //
 // Le serveur refuse de toute façon l'API à qui n'a pas le droit (401, 402 subscription_required) : la garde du
