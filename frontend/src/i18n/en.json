@@ -2536,5 +2536,51 @@
     "bitcoinIncluded": "Over this period, bitcoin has a history (annual returns from ChartRow, {from}-{to}): the Bitcoin tab uses it, and your cryptos count as bitcoin instead of being set aside. It is counted in log returns: its arithmetic average, pulled up by 2017 (+1,328%), would exceed 200% a year.",
     "bitcoinAssumedHint": "The site only has bitcoin’s history since 2014: choose “Last 10 years” to use it.",
     "fromHistoryBitcoin": "Prefilled with history from {from} to {to} (bitcoin: ChartRow; your other assets: Damodaran series): average return, volatility and correlation with each of your assets. You can change them."
+  },
+  "connectionSteps": {
+    "label": "Connection steps",
+    "kicker": "Your sheet into Overfolio",
+    "progress": "Step {step} of {total}",
+    "allDone": "All set",
+    "doneLabel": "Steps completed",
+    "inProgress": "In progress · {text}",
+    "next": "Next step:",
+    "ready": "Your data is in the database: Charts, Simulation and Models use it.",
+    "status": {
+      "done": "Done",
+      "current": "In progress",
+      "todo": "Coming up"
+    },
+    "methods": {
+      "public_link": "Link to your Google Sheet",
+      "google": "Your Drive, with your Google account",
+      "excel": "Excel file from your computer"
+    },
+    "steps": {
+      "mode": {
+        "title": "Connection mode",
+        "todo": "Link, Drive or Excel file"
+      },
+      "file": {
+        "title": "Sheet chosen",
+        "todo": "Tell which sheet to read",
+        "done": "“{name}”"
+      },
+      "fileExcel": {
+        "title": "File imported",
+        "todo": "Choose your .xlsx file and import it",
+        "done": "“{name}” imported"
+      },
+      "tabs": {
+        "title": "Tabs",
+        "todo": "Tick the tabs to load",
+        "done": "{count} tab to load | {count} tabs to load"
+      },
+      "refresh": {
+        "title": "Refresh",
+        "todo": "Refresh all to load your tabs into the database",
+        "done": "Loaded on {date} · {count} tab in the database | Loaded on {date} · {count} tabs in the database"
+      }
+    }
   }
 }
