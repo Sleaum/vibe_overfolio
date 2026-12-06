@@ -1921,7 +1921,9 @@
       "fromModel": "Partir d'un portefeuille modèle…",
       "clear": "Tout effacer",
       "sliderA11y": "Part visée pour {name}",
-      "inputA11y": "Part visée pour {name}, en pourcentage"
+      "inputA11y": "Part visée pour {name}, en pourcentage",
+      "finalAmount": "Montant visé en {year}",
+      "finalAmountHint": "Ton patrimoine d'aujourd'hui ({today}) plus tes versements jusque-là ({added}), sans rendement."
     },
     "compare": {
       "title": "Aujourd'hui et ta cible",

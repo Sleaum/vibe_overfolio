@@ -3,7 +3,8 @@
   1. Aujourd'hui et ta cible : deux camemberts (lib/charts/targetPie.js) et le tableau des écarts. Brut ou net selon
      le bouton du menu de gauche.
   2. Ta cible : année visée, catégories (tes types d'actifs ou les classes des modèles), versement mensuel (par défaut
-     la moyenne des 12 derniers mois de inout), un pourcentage par catégorie (curseur et champ), total à 100 %.
+     la moyenne des 12 derniers mois de inout), montant visé à l'année visée (aujourd'hui + versements, sans rendement ;
+     aussi le montant de chaque part du camembert Cible), un pourcentage par catégorie (curseur et champ), total à 100 %.
      Gardée sur le profil (lib/modelTarget.js, PUT /api/profile/ {"model_target"}), retrouvée sur tous tes appareils.
   3. Plan d'actions, année par année : où placer tes versements, et ce qu'il faudrait vendre la dernière année si
      les versements ne suffisent pas (lib/target.js, buildPlan). Sans rendement, montants d'aujourd'hui.
@@ -90,7 +91,7 @@
         <p class="mt-1 text-sm text-ink-2">{{ t('targetPage.settings.lead') }}</p>
       </div>
 
-      <div class="grid gap-5 border-b border-line p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-[auto_auto_minmax(0,1fr)]">
+      <div class="grid gap-5 border-b border-line p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-[auto_auto_auto_minmax(0,1fr)]">
         <div>
           <label for="cible-annee" class="block text-sm font-medium text-ink">{{ t('targetPage.settings.year') }}</label>
           <input
@@ -122,6 +123,14 @@
           />
           <p class="mt-1 text-xs text-ink-3">
             {{ suggested != null ? t('targetPage.settings.monthlyHint', { amount: formatAmount(suggested) }) : t('targetPage.settings.monthlyNone') }}
+          </p>
+        </div>
+        <!-- Montant visé à l'année visée : aujourd'hui + versements jusque-là (sans rendement), lib/target.js targetAmounts -->
+        <div v-if="finalAmounts" class="sm:col-span-2 lg:col-span-1" aria-live="polite">
+          <p class="text-sm font-medium text-ink">{{ t('targetPage.settings.finalAmount', { year: target.year }) }}</p>
+          <p class="mt-1 text-2xl font-bold tabular-nums text-ink" data-testid="target-final-amount">{{ formatAmount(finalAmounts.finalTotal) }}</p>
+          <p class="mt-1 text-xs text-ink-3">
+            {{ t('targetPage.settings.finalAmountHint', { today: formatAmount(current.total), added: formatAmount(finalAmounts.added) }) }}
           </p>
         </div>
       </div>
@@ -359,7 +368,14 @@ const todaySlices = computed(() =>
   keys.value.map((key) => ({ name: labelOf(key), short: shortOf(key), value: todayShare(key), amount: current.value?.amounts[key] ?? 0, color: colors.value[key] })),
 )
 const targetSlices = computed(() =>
-  keys.value.map((key) => ({ name: labelOf(key), short: shortOf(key), value: Number(shares.value[key] ?? 0), color: colors.value[key] })),
+  // Montant de chaque part : part visée × montant visé à l'année visée (comme le camembert d'aujourd'hui)
+  keys.value.map((key) => ({
+    name: labelOf(key),
+    short: shortOf(key),
+    value: Number(shares.value[key] ?? 0),
+    amount: finalAmounts.value?.rows[key]?.wanted,
+    color: colors.value[key],
+  })),
 )
 const todayPie = computed(() => targetPieOption(todaySlices.value, t('targetPage.today')))
 const targetPie = computed(() => targetPieOption(targetSlices.value, t('targetPage.compare.target', { year: target.value.year })))
