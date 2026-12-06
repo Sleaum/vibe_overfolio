@@ -6,7 +6,7 @@ import { readPreference, writePreference } from './preferences.js'
 import { createProfileSetting } from './profileSetting.js'
 
 // Couleurs des graphiques, dans l'esprit des couleurs Google :
-// - types d'actifs : une teinte vive par type (ASSET_SWATCHES), choisie type par type dans le menu de Charts ;
+// - types d'actifs : une teinte vive par type (ASSET_SWATCHES), choisie type par type sous le menu de GoogleSheet ;
 // - tout le reste : des nuances de bleu (BLUES), du plus foncé au plus clair ;
 // - montants négatifs (baisses, sorties, dettes) : des couleurs chaudes de la même famille (NEGATIVE, NEGATIVE_2).
 
@@ -147,7 +147,7 @@ function validChoices(value) {
 const setting = createProfileSetting({ field: 'asset_colors', default: () => ({}), validate: validChoices })
 
 /**
- * Couleurs choisies dans le menu de Charts : { 'crypto': '#f9ab00', … } (clé = type en minuscules).
+ * Couleurs choisies sous le menu de GoogleSheet : { 'crypto': '#f9ab00', … } (clé = type en minuscules).
  * Gardées en base, sur le profil (GET / PUT /api/profile/) : celui du compte connecté, sinon celui du site.
  * Chargées au démarrage et à chaque connexion ou déconnexion (lib/profile.js) ; enregistrement et retour en arrière :
  * lib/profileSetting.js. Réactif : les graphiques se recalculent quand une couleur change.

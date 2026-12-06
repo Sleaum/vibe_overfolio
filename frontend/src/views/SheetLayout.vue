@@ -1,19 +1,24 @@
 <!--
   Rubrique « GoogleSheet » (/googlesheet) : menu à gauche, Tutorial (/googlesheet/tutorial, comment créer et remplir
   la feuille), Connection (/googlesheet, brancher la feuille, Tout actualiser, voir les onglets) et Demo
-  (/googlesheet/demo, essayer Charts avec une feuille de démo) ; page choisie à droite. Noms des entrées toujours en anglais (i18n/menu.js). Contenu large : le tableau des onglets a besoin de place.
+  (/googlesheet/demo, essayer Charts avec une feuille de démo) ; page choisie à droite. Sous le menu, les couleurs des
+  types d'actifs, à choisir type par type (AssetColorSettings.vue) : elles servent à tous les graphiques du site. Noms des entrées toujours en anglais (i18n/menu.js). Contenu large : le tableau des onglets a besoin de place.
   Ouverte aux membres (lib/access.js). Menu, onglets sur mobile et largeurs : components/SectionLayout.vue.
 -->
 <template>
-  <SectionLayout :title="MENU_NAMES.sheet" :items="MENU" :width="WIDTH" />
+  <SectionLayout :title="MENU_NAMES.sheet" :items="MENU" :width="WIDTH">
+    <template #below-menu><AssetColorSettings /></template>
+  </SectionLayout>
 </template>
 
 <script setup>
+import AssetColorSettings from '../components/AssetColorSettings.vue'
 import SectionLayout from '../components/SectionLayout.vue'
 import { MENU_NAMES } from '../i18n/menu.js'
 import { DEMO_PATH } from '../lib/demo.js'
 
-const WIDTH = { column: 'lg:w-48', content: 'mx-auto w-full max-w-[88rem] px-5 sm:px-8' }
+// Colonne de 14 rem : la grille des teintes des couleurs des actifs y tient
+const WIDTH = { column: 'lg:w-56', content: 'mx-auto w-full max-w-[88rem] px-5 sm:px-8' }
 
 const MENU = [
   { key: 'tutorial', to: '/googlesheet/tutorial', title: MENU_NAMES.tutorial },

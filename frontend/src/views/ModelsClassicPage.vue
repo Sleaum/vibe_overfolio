@@ -249,7 +249,7 @@ const { t, locale } = useI18n()
 
 const ENVELOPES = ['pea', 'cto', 'lifeInsurance']
 
-// Couleurs des classes : celles des types d'actifs (réactif : suit les couleurs choisies dans le menu de Charts)
+// Couleurs des classes : celles des types d'actifs (réactif : suit les couleurs choisies sous le menu de GoogleSheet)
 const colors = computed(() => modelColors())
 
 /** Parts d'un modèle pour son camembert. */

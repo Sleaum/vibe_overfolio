@@ -4,7 +4,6 @@
   un graphique seul. L'entrée active est calculée par menuKeyFor : un graphique ouvert seul allume
   l'entrée de son groupe (Flow, Envelopes…).
   En haut du menu, le bouton Brut / Net choisit les montants des graphiques de Flow, Snapshot et Envelopes.
-  Sous le menu, les couleurs des types d'actifs, à choisir type par type (AssetColorSettings.vue).
   Mode démo (lib/demo.js) : la rubrique fournit le profil de démo à ses pages (provide DEMO_KEY), qui lisent alors sa
   feuille de démo (composables/useTable.js), et un bandeau le rappelle au-dessus (DemoBanner.vue).
   Menu, onglets sur mobile et largeurs : components/SectionLayout.vue.
@@ -15,7 +14,6 @@
   </div>
   <SectionLayout :title="MENU_NAMES.charts" :items="MENU" :active-key="activeKey" :width="WIDTH">
     <template #above-menu><AmountModeToggle /></template>
-    <template #below-menu><AssetColorSettings /></template>
   </SectionLayout>
 </template>
 
@@ -25,7 +23,6 @@ import { useRoute } from 'vue-router'
 import AmountModeToggle from '../components/AmountModeToggle.vue'
 import DemoBanner from '../components/DemoBanner.vue'
 import SectionLayout from '../components/SectionLayout.vue'
-import AssetColorSettings from '../components/charts/AssetColorSettings.vue'
 import { MENU_NAMES } from '../i18n/menu.js'
 import { MENU, menuKeyFor } from '../lib/charts/index.js'
 import { DEMO_KEY, demoProfile } from '../lib/demo.js'
