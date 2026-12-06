@@ -1385,7 +1385,7 @@ Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-cl
 **Anciennes adresses** (`/graphiques/…`, `/portfolio-flow`, `/strategie`, `/modeles`, `/sheet`…) : toujours valables, redirigées vers la nouvelle, avec la requête (`?annee=2026`) et l'ancre.
 - **Liste** : `frontend/src/router/legacyPaths.js`, seule source. On y ajoute une ligne à chaque changement d'adresse, et on n'en retire jamais (favoris, liens partagés).
 - **Navigateur** : le routeur (`router/index.ts`) applique ces redirections, y compris avec le serveur de développement.
-- **nginx** : `nginx/default.conf` et `frontend/nginx.conf` en ont une copie, en redirections permanentes (301, en-tête `Location` relatif). On la réécrit avec `cd frontend && npm run redirects`. `tests/redirects.test.js` fait échouer le build si elle n'est plus à jour, ou si une ancienne adresse ne mène à aucune page.
+- **nginx** : `nginx/default.conf`, seule configuration nginx du site, en a une copie, en redirections permanentes (301, en-tête `Location` relatif). On la réécrit avec `cd frontend && npm run redirects`. `tests/redirects.test.js` fait échouer le build si elle n'est plus à jour, ou si une ancienne adresse ne mène à aucune page.
 
 | Adresse | Fichier | Contenu |
 |---|---|---|

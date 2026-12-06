@@ -1,14 +1,14 @@
 // Redirections permanentes (301) des anciennes adresses, dans la configuration nginx, tirées de
 // src/router/legacyPaths.js (seule source). `npm run redirects` réécrit le bloc entre les deux repères dans
-// nginx/default.conf (Docker Compose) et frontend/nginx.conf (image du frontend seule) ;
-// tests/redirects.test.js vérifie qu'il est à jour.
+// nginx/default.conf, la seule configuration nginx du site (Docker Compose) ; tests/redirects.test.js vérifie qu'il
+// est à jour.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { LEGACY_CHART_SLUGS, LEGACY_PAGES, LEGACY_VOLATILITY } from '../src/router/legacyPaths.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-export const CONFIG_FILES = [path.resolve(here, '../../nginx/default.conf'), path.resolve(here, '../nginx.conf')]
+export const CONFIG_FILE = path.resolve(here, '../../nginx/default.conf')
 
 const START = '# Début des redirections des anciennes adresses'
 const END = '# Fin des redirections des anciennes adresses'
@@ -40,10 +40,8 @@ export function withRedirects(text) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  for (const file of CONFIG_FILES) {
-    const text = fs.readFileSync(file, 'utf8')
-    const next = withRedirects(text)
-    if (next !== text) fs.writeFileSync(file, next)
-    console.log(`${next !== text ? 'mis à jour' : 'déjà à jour'} : ${path.relative(process.cwd(), file)}`)
-  }
+  const text = fs.readFileSync(CONFIG_FILE, 'utf8')
+  const next = withRedirects(text)
+  if (next !== text) fs.writeFileSync(CONFIG_FILE, next)
+  console.log(`${next !== text ? 'mis à jour' : 'déjà à jour'} : ${path.relative(process.cwd(), CONFIG_FILE)}`)
 }
