@@ -1923,10 +1923,17 @@
       "sliderA11y": "Target share for {name}",
       "inputA11y": "Target share for {name}, in percent",
       "finalAmount": "Target amount in {year}",
-      "finalAmountHint": "Your wealth today ({today}) plus your contributions until then ({added}) and the compound interest ({interest}).",
       "rate": "Average compound interest",
       "ratePerYear": "% a year",
-      "rateHint": "Assumed average annual return, applied every year to the whole wealth. Empty: no return."
+      "rateHint": "Assumed average annual return, applied every year to the whole wealth. Empty: no return.",
+      "projection": "Projection",
+      "allocation": "Target allocation",
+      "yearHint": "In {years} year. | In {years} years.",
+      "breakdown": {
+        "today": "Wealth today",
+        "contributions": "Contributions",
+        "interest": "Compound interest"
+      }
     },
     "compare": {
       "title": "Today and your target",
@@ -1964,7 +1971,6 @@
     },
     "growth": {
       "title": "Your wealth year by year until {year}",
-      "lead": "With {monthly} contributed every month and an average compound interest of {rate}% a year.",
       "today": "Today",
       "contributions": "Cumulative contributions",
       "interest": "Cumulative interest",

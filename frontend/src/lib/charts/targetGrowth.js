@@ -26,7 +26,7 @@ export function targetGrowthOption(path, today, ink = chartInk()) {
   })
   return {
     ...baseOption(),
-    grid: { left: 8, right: 16, top: 48, bottom: 8, containLabel: true },
+    grid: { left: 8, right: 16, top: 72, bottom: 8, containLabel: true }, // place pour la légende sur deux lignes (mobile)
     legend: legendTop([names.today, names.contributions, names.interest]),
     tooltip: tooltipBox({
       trigger: 'axis',

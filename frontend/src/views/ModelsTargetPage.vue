@@ -2,12 +2,13 @@
   Page « Target » de la rubrique Models (/models/target, menu à gauche : ModelsLayout.vue).
   1. Aujourd'hui et ta cible : deux camemberts (lib/charts/targetPie.js) et le tableau des écarts. Brut ou net selon
      le bouton du menu de gauche.
-  2. Ta cible : année visée, catégories (tes types d'actifs ou les classes des modèles), versement mensuel (par défaut
-     la moyenne des 12 derniers mois de inout), montant visé à l'année visée (aujourd'hui + versements, sans rendement ;
-     aussi le montant de chaque part du camembert Cible), un pourcentage par catégorie (curseur et champ), total à 100 %.
-     Gardée sur le profil (lib/modelTarget.js, PUT /api/profile/ {"model_target"}), retrouvée sur tous tes appareils.
+  2. Ta cible, en deux blocs. Projection : année visée, versement mensuel (par défaut la moyenne des 12 derniers mois
+     de inout), intérêt composé moyen ; carte du montant visé (aujourd'hui + versements + intérêts composés, aussi le
+     montant de chaque part du camembert Cible) ; graphique année / montant. Répartition visée : base (tes types
+     d'actifs ou les classes des modèles), points de départ, un pourcentage par catégorie (curseur et champ), total à
+     100 %. Gardée sur le profil (lib/modelTarget.js, PUT /api/profile/ {"model_target"}), retrouvée sur tous tes appareils.
   3. Plan d'actions, année par année : où placer tes versements, et ce qu'il faudrait vendre la dernière année si
-     les versements ne suffisent pas (lib/target.js, buildPlan). Sans rendement, montants d'aujourd'hui.
+     les versements ne suffisent pas (lib/target.js, buildPlan), avec l'intérêt composé moyen.
   4. Frontière avec un actif diversifiant : components/models/DiversifierFrontier.vue (lib/diversifier.js).
 -->
 <template>
@@ -91,71 +92,103 @@
         <p class="mt-1 text-sm text-ink-2">{{ t('targetPage.settings.lead') }}</p>
       </div>
 
-      <div class="grid gap-5 border-b border-line p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3 2xl:grid-cols-[auto_auto_auto_auto_minmax(0,1fr)]">
-        <div>
-          <label for="cible-annee" class="block text-sm font-medium text-ink">{{ t('targetPage.settings.year') }}</label>
-          <input
-            id="cible-annee"
-            type="number"
-            :min="thisYear + 1"
-            max="2100"
-            step="1"
-            :value="target.year"
-            :class="[field, 'mt-1 w-28']"
-            @change="setYear($event.target.value)"
-          />
+      <!-- A. Projection : année visée, versement mensuel, intérêt composé moyen ; à droite le montant visé et son
+           détail ; dessous, le graphique année / montant -->
+      <div class="border-b border-line p-4 sm:p-6">
+        <h3 class="text-sm font-semibold uppercase tracking-wide text-ink-3">{{ t('targetPage.settings.projection') }}</h3>
+        <div class="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+          <div class="grid gap-5 sm:grid-cols-3">
+            <div>
+              <label for="cible-annee" class="block text-sm font-medium text-ink">{{ t('targetPage.settings.year') }}</label>
+              <input
+                id="cible-annee"
+                type="number"
+                :min="thisYear + 1"
+                max="2100"
+                step="1"
+                :value="target.year"
+                :class="[field, 'mt-1 w-full tabular-nums']"
+                aria-describedby="cible-annee-aide"
+                @change="setYear($event.target.value)"
+              />
+              <p id="cible-annee-aide" class="mt-1.5 text-xs text-ink-3">{{ t('targetPage.settings.yearHint', { years: target.year - thisYear }, target.year - thisYear) }}</p>
+            </div>
+            <div>
+              <label for="cible-versement" class="block text-sm font-medium text-ink">{{ t('targetPage.settings.monthly', { currency: currencyLabel() }) }}</label>
+              <input
+                id="cible-versement"
+                type="number"
+                min="0"
+                step="50"
+                :value="target.monthly ?? ''"
+                :placeholder="suggested != null ? String(Math.round(suggested)) : '0'"
+                :class="[field, 'mt-1 w-full tabular-nums']"
+                aria-describedby="cible-versement-aide"
+                @change="setMonthly($event.target.value)"
+              />
+              <p id="cible-versement-aide" class="mt-1.5 text-xs text-ink-3">
+                {{ suggested != null ? t('targetPage.settings.monthlyHint', { amount: formatAmount(suggested) }) : t('targetPage.settings.monthlyNone') }}
+              </p>
+            </div>
+            <!-- Intérêt composé moyen : rendement annuel moyen supposé (en %), appliqué chaque année au patrimoine -->
+            <div>
+              <label for="cible-rendement" class="block text-sm font-medium text-ink">{{ t('targetPage.settings.rate') }}</label>
+              <div class="relative mt-1">
+                <input
+                  id="cible-rendement"
+                  type="number"
+                  min="-20"
+                  max="50"
+                  step="0.5"
+                  :value="target.rate ?? ''"
+                  placeholder="0"
+                  :class="[field, 'w-full pr-20 tabular-nums']"
+                  aria-describedby="cible-rendement-aide"
+                  @change="setRate($event.target.value)"
+                />
+                <span class="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 text-sm text-ink-3" aria-hidden="true">{{ t('targetPage.settings.ratePerYear') }}</span>
+              </div>
+              <p id="cible-rendement-aide" class="mt-1.5 text-xs text-ink-3">{{ t('targetPage.settings.rateHint') }}</p>
+            </div>
+          </div>
+
+          <!-- Montant visé à l'année visée : aujourd'hui + versements + intérêts composés, lib/target.js targetAmounts -->
+          <div v-if="finalAmounts" class="rounded-lg border border-line bg-wash p-4" aria-live="polite">
+            <p class="text-sm font-medium text-ink-2">{{ t('targetPage.settings.finalAmount', { year: target.year }) }}</p>
+            <p class="mt-1 text-3xl font-bold tabular-nums text-ink" data-testid="target-final-amount">{{ formatAmount(finalAmounts.finalTotal) }}</p>
+            <dl class="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
+              <div class="flex justify-between gap-4">
+                <dt class="text-ink-2">{{ t('targetPage.settings.breakdown.today') }}</dt>
+                <dd class="tabular-nums text-ink">{{ formatAmount(current.total) }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-ink-2">{{ t('targetPage.settings.breakdown.contributions') }}</dt>
+                <dd class="tabular-nums text-ink">+ {{ formatAmount(finalAmounts.added) }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-ink-2">{{ t('targetPage.settings.breakdown.interest') }}</dt>
+                <dd class="tabular-nums text-ink">{{ finalAmounts.interest < 0 ? '−' : '+' }} {{ formatAmount(Math.abs(finalAmounts.interest)) }}</dd>
+              </div>
+            </dl>
+          </div>
         </div>
-        <div>
-          <p class="text-sm font-medium text-ink">{{ t('targetPage.settings.basis') }}</p>
-          <SegmentedControl class="mt-1" :model-value="target.basis" :options="basisOptions" :label="t('targetPage.settings.basis')" @update:model-value="setBasis" />
-        </div>
-        <div class="sm:col-span-2 lg:col-span-1">
-          <label for="cible-versement" class="block text-sm font-medium text-ink">{{ t('targetPage.settings.monthly', { currency: currencyLabel() }) }}</label>
-          <input
-            id="cible-versement"
-            type="number"
-            min="0"
-            step="50"
-            :value="target.monthly ?? ''"
-            :placeholder="suggested != null ? String(Math.round(suggested)) : '0'"
-            :class="[field, 'mt-1 w-40']"
-            @change="setMonthly($event.target.value)"
-          />
-          <p class="mt-1 text-xs text-ink-3">
-            {{ suggested != null ? t('targetPage.settings.monthlyHint', { amount: formatAmount(suggested) }) : t('targetPage.settings.monthlyNone') }}
-          </p>
-        </div>
-        <!-- Intérêt composé moyen : rendement annuel moyen supposé (en %), appliqué chaque année au patrimoine -->
-        <div>
-          <label for="cible-rendement" class="block text-sm font-medium text-ink">{{ t('targetPage.settings.rate') }}</label>
-          <span class="mt-1 flex items-center gap-2">
-            <input
-              id="cible-rendement"
-              type="number"
-              min="-20"
-              max="50"
-              step="0.5"
-              :value="target.rate ?? ''"
-              placeholder="0"
-              :class="[field, 'w-24 text-right tabular-nums']"
-              aria-describedby="cible-rendement-aide"
-              @change="setRate($event.target.value)"
-            />
-            <span class="text-ink-2">{{ t('targetPage.settings.ratePerYear') }}</span>
-          </span>
-          <p id="cible-rendement-aide" class="mt-1 text-xs text-ink-3">{{ t('targetPage.settings.rateHint') }}</p>
-        </div>
-        <!-- Montant visé à l'année visée : aujourd'hui + versements + intérêts composés, lib/target.js targetAmounts -->
-        <div v-if="finalAmounts" class="sm:col-span-2 lg:col-span-1" aria-live="polite">
-          <p class="text-sm font-medium text-ink">{{ t('targetPage.settings.finalAmount', { year: target.year }) }}</p>
-          <p class="mt-1 text-2xl font-bold tabular-nums text-ink" data-testid="target-final-amount">{{ formatAmount(finalAmounts.finalTotal) }}</p>
-          <p class="mt-1 text-xs text-ink-3">
-            {{ t('targetPage.settings.finalAmountHint', { today: formatAmount(current.total), added: formatAmount(finalAmounts.added), interest: formatAmount(finalAmounts.interest) }) }}
-          </p>
+
+        <!-- Année / montant : patrimoine total chaque année jusqu'à l'année visée (aujourd'hui, versements, intérêts) -->
+        <div v-if="finalAmounts" class="mt-6">
+          <p class="text-sm font-medium text-ink">{{ t('targetPage.growth.title', { year: target.year }) }}</p>
+          <BaseChart class="mt-2" :option="growthChart" :height="280" :label="growthSummary" />
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
+      <!-- B. Répartition visée : base (types ou classes), points de départ, puis un pourcentage par catégorie -->
+      <div class="flex flex-wrap items-end gap-x-4 gap-y-3 border-b border-line px-4 pb-3 pt-5 sm:px-6">
+        <div class="mr-auto">
+          <h3 class="text-sm font-semibold uppercase tracking-wide text-ink-3">{{ t('targetPage.settings.allocation') }}</h3>
+          <div class="mt-2 flex flex-wrap items-center gap-3">
+            <span class="text-sm text-ink-2">{{ t('targetPage.settings.basis') }}</span>
+            <SegmentedControl :model-value="target.basis" :options="basisOptions" :label="t('targetPage.settings.basis')" @update:model-value="setBasis" />
+          </div>
+        </div>
         <AppButton variant="secondary" size="sm" :disabled="!current" @click="startFromCurrent">{{ t('targetPage.settings.fromCurrent') }}</AppButton>
         <template v-if="target.basis === 'classes'">
           <label for="cible-modele" class="sr-only">{{ t('targetPage.settings.fromModel') }}</label>
@@ -164,7 +197,7 @@
             <option v-for="model in MODELS" :key="model.key" :value="model.key">{{ model.name }}</option>
           </select>
         </template>
-        <button type="button" class="ml-auto rounded-md px-2 py-1 text-sm text-ink-2 underline-offset-4 hover:text-ink hover:underline" @click="clearTarget">
+        <button type="button" class="rounded-md px-2 py-1 text-sm text-ink-2 underline-offset-4 hover:text-ink hover:underline" @click="clearTarget">
           {{ t('targetPage.settings.clear') }}
         </button>
       </div>
@@ -219,12 +252,6 @@
         <p v-if="targetError" class="text-sm text-danger">{{ t('targetPage.saveError', { message: targetError }) }}</p>
       </div>
 
-      <!-- Année / montant : patrimoine total chaque année jusqu'à l'année visée (aujourd'hui, versements, intérêts) -->
-      <div v-if="finalAmounts" class="border-t border-line px-4 py-4 sm:px-6">
-        <h3 class="font-semibold text-ink">{{ t('targetPage.growth.title', { year: target.year }) }}</h3>
-        <p class="mt-1 text-sm text-ink-2">{{ t('targetPage.growth.lead', { rate: formatDecimal(rate), monthly: formatAmount(monthly) }) }}</p>
-        <BaseChart class="mt-3" :option="growthChart" :height="300" :label="growthSummary" />
-      </div>
     </section>
 
     <!-- 3. Plan d'actions -->
