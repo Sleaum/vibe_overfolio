@@ -82,6 +82,8 @@ function summary(step) {
   const { info } = step
   const excel = info.method === 'excel'
   if (step.status !== 'done') {
+    // Raison précise (accès retiré, fichier manquant…) : elle remplace le texte habituel, même pour une étape à venir
+    if (info.reason) return step.status === 'current' ? t('connectionSteps.inProgress', { text: t(`connectionSteps.reasons.${info.reason}`) }) : t(`connectionSteps.reasons.${info.reason}`)
     const todo = step.key === 'file' && excel ? t('connectionSteps.steps.fileExcel.todo') : t(`connectionSteps.steps.${step.key}.todo`)
     return step.status === 'current' ? t('connectionSteps.inProgress', { text: todo }) : todo
   }

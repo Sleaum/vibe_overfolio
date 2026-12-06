@@ -89,11 +89,20 @@ def _sync_locked(settings, lock_name, tabs=None):
 @with_owner
 def table_list(request, owner):
     """GET /api/data/ : liste des tables recopiées en base (celles du compte connecté, sinon celles du site)."""
-    order = config.load_settings(owner).tabs
+    settings = config.load_settings(owner)
+    order = settings.tabs
+    # current : la table vient du document configuré (feuille ou fichier) ; source vide (tables d'avant ce champ) :
+    # inconnue, comptée comme à jour. Le suivi des étapes de la page s'en sert pour l'étape Actualisation.
+    document = settings.document if settings.mode != "none" else None
     tables = sorted(SheetTable.objects.filter(user=owner), key=lambda table: _sort_key(table, order))
     return JsonResponse(
         [
-            {"name": t.name, "row_count": t.row_count, "synced_at": _iso(t.synced_at)}
+            {
+                "name": t.name,
+                "row_count": t.row_count,
+                "synced_at": _iso(t.synced_at),
+                "current": document is not None and t.source in ("", document),
+            }
             for t in tables
         ],
         safe=False,

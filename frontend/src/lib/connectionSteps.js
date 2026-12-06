@@ -28,32 +28,52 @@ const time = (iso) => (iso ? Date.parse(iso) : NaN)
  * - method : mode choisi dans le formulaire (public_link, google, excel), même pas encore enregistré ;
  * - tabs : onglets à synchroniser ; tables : onglets en base ([{ name, row_count, synced_at }]).
  * Renvoie { steps: [{ key, anchor, status, info }], done, method } ; `info` sert au résumé de chaque étape :
- * mode, nom de la feuille ou du fichier, nombre d'onglets, date du dernier chargement.
+ * mode, nom de la feuille ou du fichier, nombre d'onglets, date du dernier chargement, et `reason` quand une étape
+ * n'est pas faite pour une raison précise (connectionSteps.reasons.<reason>) :
+ * - mode : googleUnavailable (Drive sans réglages Google sur ce serveur) ;
+ * - file : googleSignIn (pas connecté), googleAuthorize (accès à accorder), googleRevoked (feuille enregistrée mais
+ *   accès retiré), excelMissing (mode Excel enregistré, fichier plus gardé par le serveur) ;
+ * - refresh : otherDocument (des onglets en base viennent d'une autre feuille ou d'un autre fichier).
+ * Les tables d'un autre document se reconnaissent à `current: false` (GET /api/data/), pas à leur date : réenregistrer
+ * la même feuille ou les mêmes onglets ne demande pas d'actualiser.
  */
 export function connectionSteps({ config, method, tabs = [], tables = [] }) {
   const saved = config?.mode && config.mode !== 'none' ? config.mode : null
   const chosen = method || saved
+  const google = config?.google ?? {}
   const inBase = new Map(tables.map((table) => [table.name, table]))
-  const synced = tabs.map((name) => inBase.get(name)?.synced_at).filter(Boolean)
-  const lastSync = synced.length ? synced.reduce((a, b) => (time(a) > time(b) ? a : b)) : null
-  const firstSync = synced.length ? synced.reduce((a, b) => (time(a) < time(b) ? a : b)) : null
-  // Paramètres changés après la dernière lecture (autre feuille, autres onglets) : il faut actualiser
-  const stale = !!config?.updated_at && !!firstSync && time(config.updated_at) > time(firstSync) + 1000
+  // Onglets de la liste en base et lus dans le document configuré (`current` de GET /api/data/ ; absent : à jour)
+  const fresh = tabs.map((name) => inBase.get(name)).filter((table) => table?.synced_at && table.current !== false)
+  const fromOther = tabs.some((name) => inBase.get(name)?.current === false)
+  const lastSync = fresh.length ? fresh.map((table) => table.synced_at).reduce((a, b) => (time(a) > time(b) ? a : b)) : null
 
   const name = saved === 'excel' ? config?.excel?.name || config?.values?.doc_name : config?.values?.doc_name || config?.values?.sheet_id
 
+  // Mode : choisi, et utilisable sur ce serveur (le Drive demande les réglages Google du serveur)
+  const modeReason = chosen === 'google' && config && google.available === false ? 'googleUnavailable' : ''
+  // Feuille ou fichier : enregistré dans le mode choisi, et encore lisible
+  const fileReason = (() => {
+    if (modeReason) return '' // le mode est à changer d'abord
+    if (chosen === 'google') {
+      if (!google.signed_in) return 'googleSignIn'
+      if (!google.authorized) return saved === 'google' ? 'googleRevoked' : 'googleAuthorize'
+    }
+    if (chosen === 'excel' && saved === 'excel' && !config?.excel) return 'excelMissing'
+    return ''
+  })()
   const checks = {
-    mode: !!chosen,
+    mode: !!chosen && !modeReason,
     // La feuille enregistrée doit correspondre au mode choisi (passer du lien au fichier Excel : à refaire)
-    file: !!saved && saved === chosen,
+    file: !!saved && saved === chosen && !fileReason,
     tabs: tabs.length > 0,
-    refresh: tabs.length > 0 && synced.length === tabs.length && !stale,
+    // Tous les onglets de la liste en base, lus dans le document configuré (pas dans une ancienne feuille)
+    refresh: tabs.length > 0 && fresh.length === tabs.length,
   }
   const info = {
-    mode: { method: chosen },
-    file: { method: chosen, name: name || '' },
+    mode: { method: chosen, reason: modeReason },
+    file: { method: chosen, name: name || '', reason: fileReason },
     tabs: { count: tabs.length },
-    refresh: { count: synced.length, total: tabs.length, date: lastSync },
+    refresh: { count: fresh.length, total: tabs.length, date: lastSync, reason: fromOther ? 'otherDocument' : '' },
   }
 
   let blocked = false

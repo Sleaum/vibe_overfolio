@@ -2695,6 +2695,14 @@
         "todo": "Tout actualiser pour charger tes onglets en base",
         "done": "Chargé le {date} · {count} onglet en base | Chargé le {date} · {count} onglets en base"
       }
+    },
+    "reasons": {
+      "googleUnavailable": "Le Drive n’est pas disponible sur ce serveur : choisis le lien ou un fichier Excel",
+      "googleSignIn": "Connecte-toi avec Google pour choisir ta feuille",
+      "googleAuthorize": "Autorise l’accès à ta feuille, puis choisis-la",
+      "googleRevoked": "Accès retiré : autorise de nouveau l’accès à ta feuille",
+      "excelMissing": "Fichier introuvable : importe-le de nouveau",
+      "otherDocument": "Des onglets en base viennent d’une autre feuille : actualise"
     }
   }
 }
