@@ -233,6 +233,7 @@ overfolio/
 ├── docker-compose.monitoring-https.yml  # surveillance en ligne : Grafana derrière Caddy, métriques de Caddy, certificats
 ├── init.sh
 ├── CLAUDE.md                       # consignes pour Claude : façon de travailler, couleurs, fonctions à venir
+├── .claude/commands/revue-code.md # commande /revue-code de Claude Code : revue complète du projet (voir « Revue de code »)
 └── README.md
 ```
 
@@ -2018,6 +2019,10 @@ docker run --rm -v "$PWD/monitoring/prometheus:/p" --entrypoint promtool prom/pr
 - Une PR qui change un calcul de `src/lib/` ajoute ou adapte ses tests.
 
 **Côté serveur**, `googlesheet/tests_schema.py` teste la lecture de la feuille, que le site ne fait plus lui-même : nombres, dates et noms de colonnes. Séparateurs : avec une virgule et un point, le dernier des deux est la décimale (`1.234,56`, `1,234.56`) ; un séparateur répété sépare les milliers par groupes de 3 chiffres (`1.234.567`) ; seul, il est la décimale (`12,5`, et donc `1,234` = 1,234).
+
+### Revue de code
+
+Le prompt de revue est rangé comme commande de Claude Code : `.claude/commands/revue-code.md`. Dans Claude Code, ouvert à la racine du dépôt, tape `/revue-code` pour tout le projet, ou `/revue-code backend/accounts` (un dossier, un fichier ou un thème comme `sécurité`) pour un périmètre. La revue ne modifie aucun fichier : elle rend une synthèse, des constats classés par gravité (fichier et ligne, correction proposée, effort, certitude), un plan de 10 PR et les questions ouvertes. Douze domaines : nommage, paramètres et interfaces, redondance et code mort, conventions de `CLAUDE.md`, sécurité, architecture, performance, fiabilité, tests, accessibilité et langues, données et RGPD, exploitation. Ailleurs que dans Claude Code, copie le texte sous l'en-tête et joins `README.md` et `CLAUDE.md`.
 
 ## Types
 
