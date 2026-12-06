@@ -1976,13 +1976,16 @@ docker run --rm -v "$PWD/monitoring/prometheus:/p" --entrypoint promtool prom/pr
 
 `npm run build` lance aussi les tests du frontend, après le contrôle des types et le build Vite : un test en échec arrête le build, y compris celui de l'image Docker.
 
-**Ce que couvrent les tests du frontend** (`frontend/tests/`) : les calculs de `src/lib/`, des fonctions pures.
+**Ce que couvrent les tests du frontend** (`frontend/tests/`) : les calculs de `src/lib/`, des fonctions pures, et le contrat des droits des pages ouvertes aux membres (`memberPages.test.js`, sous happy-dom).
+
+**Contrat des droits** (`backend/core/member_routes.json`) : la liste des routes qu'un compte connecté sans abonnement peut appeler (`member`) et des lectures qui lui restent fermées (`full_only`). Le serveur vérifie qu'il les ouvre et les ferme bien (`core/tests_member_routes.py`), le site que ses pages ouvertes aux membres n'appellent rien d'autre (`memberPages.test.js`). Une nouvelle route utilisée par la rubrique GoogleSheet s'ajoute dans ce fichier, et doit être ouverte aux membres côté serveur (`SignedIn`).
 
 | Fichier | Module | Ce qui est vérifié |
 |---|---|---|
 | `aggregate.test.js` | `lib/aggregate.js` | Montant vide ou illisible compté pour 0, colonnes cherchées sous leur nom canonique, message des colonnes manquantes, groupes négatifs écartés |
 | `dates.test.js` | `lib/dates.js` | Dates ISO, numéros de série Google Sheets (page GoogleSheet), dates impossibles |
 | `returns.test.js` | `lib/returns.js` | Page Performance : patrimoine net de `history` (objectifs écartés, dernier relevé du mois, positions actuelles à leur date), versements de `inout`, mensualité de prêt (intérêts = coût), début de période, XIRR, TWR indépendant des versements, Dietz modifiée, perte maximale et retour au sommet, volatilité et Sharpe à partir de 6 rendements, années incomplètes |
+| `memberPages.test.js` | `App.vue`, routeur, rubrique GoogleSheet | **Contrat des droits** : le site entier est monté (happy-dom, `@vue/test-utils`) avec un compte membre et un faux serveur ; GoogleSheet (Connection, Tutorial, Demo) et `/abonnement` s'ouvrent sans renvoi, et chaque requête est une route « member » de `backend/core/member_routes.json`. Sauté dans l'image Docker du frontend (fichier hors contexte) |
 | `language.test.js` | `lib/language.js` | Langue du profil d'un compte connecté appliquée, vide = langue du navigateur, profil du site ignoré pour un visiteur, langue inconnue refusée |
 | `privacy.test.js` | `lib/privacy.js`, `lib/format.js` | Bouton Privacy : montants et axes masqués (symbole gardé, signe retiré, zéro visible), pourcentages et données fictives intacts, retour aux montants ; profil d'un compte connecté suivi, pas celui du site pour un visiteur |
 | `triangle.test.js` | `lib/charts/triangle.js` | Familles dans le triangle (parts qui font 1), rangement des lignes (PER, SCPI, obligations court et long terme, or, véhicules écartés), barycentre pondéré par les montants, brut et net (dettes déduites par famille, famille négative écartée), aucun montant dans le modèle |

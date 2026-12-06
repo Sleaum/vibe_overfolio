@@ -1,0 +1,31 @@
+{
+  "_comment": "Contrat des droits : ce qu'un compte connecté sans abonnement (membre) peut demander au serveur. Les pages qui lui sont ouvertes (rubrique GoogleSheet, abonnement) ne doivent appeler que ces routes. Vérifié des deux côtés : core/tests_member_routes.py (le serveur les ouvre aux membres, et ferme full_only) et frontend/tests/memberPages.test.js (les pages ouvertes aux membres n'appellent que member). <x> : un segment quelconque ; query : paramètres exigés ; example : adresse essayée par le test du serveur.",
+  "member": [
+    { "method": "GET", "path": "/api/auth/me/" },
+    { "method": "POST", "path": "/api/auth/logout/" },
+    { "method": "GET", "path": "/api/auth/google/picker-token/" },
+    { "method": "POST", "path": "/api/auth/google/drive/revoke/" },
+    { "method": "GET", "path": "/api/profile/" },
+    { "method": "PUT", "path": "/api/profile/", "body": { "theme": "dark" } },
+    { "method": "GET", "path": "/api/fx/currencies/" },
+    { "method": "GET", "path": "/api/sheet-config/" },
+    { "method": "PUT", "path": "/api/sheet-config/", "body": { "sheet_id": "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdef" } },
+    { "method": "DELETE", "path": "/api/sheet-config/" },
+    { "method": "GET", "path": "/api/sheet-config/tabs/" },
+    { "method": "PUT", "path": "/api/sheet-config/tabs/", "body": { "sync_tabs": "portfolio" } },
+    { "method": "POST", "path": "/api/sheet-config/excel/" },
+    { "method": "GET", "path": "/api/data/" },
+    { "method": "POST", "path": "/api/data/sync/" },
+    { "method": "POST", "path": "/api/data/<onglet>/sync/", "example": "/api/data/portfolio/sync/" },
+    { "method": "GET", "path": "/api/data/<onglet>/", "query": { "values": "raw" }, "example": "/api/data/portfolio/?values=raw" },
+    { "method": "GET", "path": "/api/demo/" },
+    { "method": "GET", "path": "/api/demo/<profil>/data/<onglet>/", "example": "/api/demo/inconnu/data/portfolio/" },
+    { "method": "POST", "path": "/api/billing/checkout/" },
+    { "method": "POST", "path": "/api/billing/portal/" }
+  ],
+  "full_only": [
+    { "method": "GET", "path": "/api/data/portfolio/" },
+    { "method": "GET", "path": "/api/data/history/", "query": { "projection": "1" }, "example": "/api/data/history/?projection=1" },
+    { "method": "GET", "path": "/api/data/portfolio/", "query": { "currency": "USD" }, "example": "/api/data/portfolio/?currency=USD" }
+  ]
+}
