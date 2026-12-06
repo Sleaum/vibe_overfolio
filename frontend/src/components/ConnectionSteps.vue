@@ -1,11 +1,11 @@
 <!--
-  Suivi des étapes de la page GoogleSheet › Connection (à gauche de views/SourcePage.vue) : barre de progression
+  Suivi des étapes de la page GoogleSheet › Connection (sous le menu de gauche, envoyé là par views/SourcePage.vue) : barre de progression
   « Étape n sur 4 », puis les quatre étapes reliées par un trait (lib/connectionSteps.js) : rond vert coché quand
   l'étape est faite (avec son résultat), rond bleu pour l'étape en cours, gris pour celles d'après. Chaque étape mène à
   son bloc de la page. En bas : la prochaine étape, ou « tes données sont en base ».
 -->
 <template>
-  <nav :aria-label="t('connectionSteps.label')" class="rounded-xl border border-line bg-paper p-5 shadow-soft">
+  <nav :aria-label="t('connectionSteps.label')" class="rounded-xl border border-line bg-paper p-4 shadow-soft">
     <p class="text-sm font-semibold text-ink-3">{{ t('connectionSteps.kicker') }}</p>
     <p class="mt-1 text-xl font-bold text-ink" aria-live="polite">
       {{ allDone ? t('connectionSteps.allDone') : t('connectionSteps.progress', { step: model.done + 1, total: model.steps.length }) }}
@@ -62,6 +62,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { stepTitleKey } from '../lib/connectionSteps.js'
 import { formatDateTime } from '../lib/format.js'
 
 const props = defineProps({
@@ -73,11 +74,8 @@ const { t } = useI18n()
 const allDone = computed(() => props.model.done === props.model.steps.length)
 const next = computed(() => props.model.steps.find((step) => step.status !== 'done') ?? props.model.steps[0])
 
-/** Titre : l'étape 2 s'appelle « Fichier importé » en mode Excel. */
-function title(step) {
-  if (step.key === 'file' && step.info.method === 'excel') return t('connectionSteps.steps.fileExcel.title')
-  return t(`connectionSteps.steps.${step.key}.title`)
-}
+/** Titre : l'étape 2 s'appelle « Fichier importé » en mode Excel (lib/connectionSteps.js). */
+const title = (step) => t(stepTitleKey(step))
 
 /** Résumé : le résultat d'une étape faite, ce qu'il reste à faire sinon. */
 function summary(step) {

@@ -13,14 +13,15 @@
   - Événements : `loaded` et `saved` avec la configuration ({ scope, source, mode, values, google, excel, … }) ;
     `synced` avec le résultat de la lecture des onglets après un import (même forme que Tout actualiser) ; `method` avec
     le mode choisi dans les cartes, même pas encore enregistré (suivi des étapes, ConnectionSteps.vue).
-  - Ancres du suivi des étapes : `etape-mode` (cartes des modes) et `etape-fichier` (bloc du mode choisi).
+  - Deux cartes d'étape (StepCard.vue), comme le suivi des étapes sous le menu : 1. mode de connexion (avec l'état des
+    paramètres en vigueur), 2. feuille choisie ou fichier importé. Prop `steps` : les étapes de connectionSteps().
 -->
 <template>
-  <section class="mt-10 rounded-xl border border-line bg-paper shadow-soft" aria-labelledby="sheet-settings-title">
-    <div class="p-5">
-      <div>
-        <h2 id="sheet-settings-title" class="text-h3 text-ink">{{ t('sheetSettings.title') }}</h2>
-        <p class="mt-1 text-sm text-ink-2" aria-live="polite">
+  <div class="space-y-6">
+    <!-- Étape 1 : mode de connexion (1 lien public, 2 compte Google (Drive), 3 fichier Excel de l'ordinateur), avec
+         l'état des paramètres en vigueur -->
+    <StepCard :step="steps[0]" :number="1">
+        <p class="text-sm text-ink-2" aria-live="polite">
           <template v-if="loading">{{ t('sheetSettings.loading') }}</template>
           <template v-else-if="loadError">{{ t('sheetSettings.unavailable') }}</template>
           <template v-else-if="isAccount && config?.source === 'page'">
@@ -36,25 +37,15 @@
           </span>
           <span v-if="isAccount" class="mt-1 block text-xs text-ink-3">{{ t('sheetSettings.scopeAccount', { email: google.email }) }}</span>
         </p>
-      </div>
-    </div>
 
-    <div v-if="loadError" role="alert" class="mx-5 mb-5 rounded-lg border border-danger-line bg-danger-wash p-4">
-      <p class="text-ink">{{ loadError }}</p>
-      <AppButton variant="secondary" size="sm" class="mt-3" @click="load">{{ t('chartUi.retry') }}</AppButton>
-    </div>
+        <div v-if="loadError" role="alert" class="mt-4 rounded-lg border border-danger-line bg-danger-wash p-4">
+          <p class="text-ink">{{ loadError }}</p>
+          <AppButton variant="secondary" size="sm" class="mt-3" @click="load">{{ t('chartUi.retry') }}</AppButton>
+        </div>
 
-    <form
-      v-show="config"
-      id="sheet-settings-form"
-      class="border-t border-line p-5"
-      novalidate
-      @submit.prevent="save"
-    >
-      <!-- Mode de connexion : 1 lien public, 2 compte Google (Drive), 3 fichier Excel de l'ordinateur -->
-      <fieldset id="etape-mode" class="scroll-mt-24">
-        <legend class="text-sm font-semibold uppercase tracking-wide text-ink-2">{{ t('sheetSettings.method.legend') }}</legend>
-        <div class="mt-3 grid gap-3 lg:grid-cols-3">
+      <fieldset v-show="config" class="mt-5">
+        <legend class="sr-only">{{ t('sheetSettings.method.legend') }}</legend>
+        <div class="grid gap-3 lg:grid-cols-3">
           <label
             v-for="option in METHODS"
             :key="option"
@@ -69,11 +60,15 @@
           </label>
         </div>
       </fieldset>
+    </StepCard>
 
+    <!-- Étape 2 : la feuille (lien, Drive) ou le fichier Excel du mode choisi -->
+    <form v-show="config" id="sheet-settings-form" novalidate @submit.prevent="save">
+    <StepCard :step="steps[1]" :number="2">
       <!-- Document (lien public) -->
-      <fieldset v-if="method === 'public_link'" id="etape-fichier" class="mt-8 scroll-mt-24">
-        <legend class="text-sm font-semibold uppercase tracking-wide text-ink-2">{{ t('sheetSettings.document') }}</legend>
-        <div class="mt-4 grid gap-5 md:grid-cols-2">
+      <fieldset v-if="method === 'public_link'">
+        <legend class="sr-only">{{ t('sheetSettings.document') }}</legend>
+        <div class="grid gap-5 md:grid-cols-2">
           <div v-for="field in DOC_FIELDS" :key="field.name" class="md:col-span-2">
             <label :for="`cfg-${field.name}`" class="block text-sm font-medium text-ink">{{ t(`sheetSettings.fields.${field.name}`) }}</label>
             <input
@@ -95,7 +90,7 @@
       </fieldset>
 
       <!-- Compte Google (mode 2) : connexion, accord d'accès, puis choix de la feuille dans le sélecteur de Google -->
-      <section v-if="method === 'google'" id="etape-fichier" class="mt-8 scroll-mt-24 rounded-lg border border-line p-5" aria-labelledby="sheet-google-title" data-testid="sheet-google">
+      <section v-if="method === 'google'" aria-labelledby="sheet-google-title" data-testid="sheet-google">
         <h3 id="sheet-google-title" class="font-semibold text-ink">{{ t('sheetSettings.google.title') }}</h3>
         <p class="mt-2 max-w-2xl text-sm text-ink-2">{{ t('sheetSettings.google.text') }}</p>
 
@@ -133,7 +128,7 @@
       </section>
 
       <!-- Fichier Excel (mode 3) : choisir le fichier sur l'ordinateur, puis l'importer -->
-      <section v-if="method === 'excel'" id="etape-fichier" class="mt-8 scroll-mt-24 rounded-lg border border-line p-5" aria-labelledby="sheet-excel-title" data-testid="sheet-excel">
+      <section v-if="method === 'excel'" aria-labelledby="sheet-excel-title" data-testid="sheet-excel">
         <h3 id="sheet-excel-title" class="font-semibold text-ink">{{ t('sheetSettings.excel.title') }}</h3>
         <p class="mt-2 max-w-2xl text-sm text-ink-2">{{ t('sheetSettings.excel.text') }}</p>
         <p v-if="config?.mode === 'excel' && config.excel" class="mt-4 text-sm text-ink" data-testid="sheet-excel-current">
@@ -201,14 +196,16 @@
         </AppButton>
         <span v-if="notice" class="text-sm font-medium text-success" role="status">{{ notice }}</span>
       </div>
+    </StepCard>
     </form>
-  </section>
+  </div>
 </template>
 
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import AppButton from './ui/AppButton.vue'
+import StepCard from './StepCard.vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   EXCEL_MAX_BYTES,
@@ -228,6 +225,9 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
+defineProps({
+  steps: { type: Array, required: true }, // étapes de connectionSteps() : en-têtes des cartes 1 et 2
+})
 const emit = defineEmits(['loaded', 'saved', 'synced', 'method'])
 
 // Noms et aides des champs : rubrique sheetSettings.fields / sheetSettings.help de i18n/*.json

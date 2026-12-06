@@ -1,4 +1,4 @@
-// Suivi des étapes de la page GoogleSheet › Connection (components/ConnectionSteps.vue, à gauche de views/SourcePage.vue) :
+// Suivi des étapes de la page GoogleSheet › Connection (components/ConnectionSteps.vue, sous le menu de gauche de views/SheetLayout.vue) :
 // 1. mode de connexion, 2. feuille choisie (ou fichier Excel importé), 3. onglets, 4. actualisation (onglets en base).
 // Fonction pure : testable sans navigateur. Chaque étape est « done » (faite), « current » (la première pas faite) ou
 // « todo » ; une étape n'est faite que si celles d'avant le sont.
@@ -10,6 +10,15 @@ export const CONNECTION_STEPS = [
   { key: 'tabs', anchor: 'etape-onglets' },
   { key: 'refresh', anchor: 'etape-actualisation' },
 ]
+
+/** Id de l'emplacement sous le menu de gauche de GoogleSheet (SheetLayout.vue) où la page Connection met le suivi. */
+export const STEPS_SLOT = 'googlesheet-etapes'
+
+/** Clé du titre d'une étape : l'étape 2 s'appelle « Fichier importé » en mode Excel. */
+export function stepTitleKey(step) {
+  if (step.key === 'file' && step.info?.method === 'excel') return 'connectionSteps.steps.fileExcel.title'
+  return `connectionSteps.steps.${step.key}.title`
+}
 
 const time = (iso) => (iso ? Date.parse(iso) : NaN)
 

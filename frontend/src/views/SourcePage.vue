@@ -5,7 +5,9 @@
   - Bouton Tout actualiser : relit tous les onglets de la liste dans Google Sheets, ou dans le fichier Excel importé
     (POST), puis recharge la liste et le tableau. Un import de fichier Excel fait de même (événement `synced`).
   - Connexion : formulaire des paramètres d'accès (lien, Drive ou fichier Excel), voir SheetSettings.vue.
-  - Onglets à synchroniser : champ et onglets du document à cocher, juste au-dessus de Tout actualiser, voir SyncTabs.vue.
+  - Une carte par étape (StepCard.vue), dans l'ordre du suivi des étapes affiché sous le menu de gauche
+    (ConnectionSteps.vue, envoyé par Teleport dans l'emplacement de SheetLayout.vue) : 1. mode de connexion et 2. feuille
+    ou fichier (SheetSettings.vue), 3. onglets à synchroniser (SyncTabs.vue), 4. Tout actualiser et le tableau.
   - Tableau : en-tête fixe, nombres alignés à droite, recherche, pagination par 50 lignes, défilement horizontal sur mobile.
 -->
 <template>
@@ -19,22 +21,30 @@
       </p>
     </header>
 
-    <!-- Suivi des étapes : colonne de gauche, collée en haut au défilement ; au-dessus du formulaire sur mobile -->
-    <div class="mt-8 flex flex-col gap-8 lg:flex-row lg:items-start">
-      <aside class="lg:sticky lg:top-24 lg:w-72 lg:shrink-0">
-        <ConnectionSteps :model="stepsModel" />
-      </aside>
-      <div class="min-w-0 flex-1 [&>section:first-child]:mt-0">
-    <SheetSettings @loaded="applyConfig" @saved="onConfigSaved" @synced="afterSync" @method="method = $event" />
+    <!-- Suivi des étapes : sous le menu de gauche (emplacement de SheetLayout.vue) ; sous les onglets sur mobile -->
+    <Teleport defer :to="`#${STEPS_SLOT}`">
+      <ConnectionSteps :model="stepsModel" />
+    </Teleport>
 
+    <!-- Une carte par étape, dans l'ordre du suivi : 1. mode, 2. feuille ou fichier (SheetSettings.vue), 3. onglets, 4. actualisation -->
+    <div class="mt-8 space-y-6">
+    <SheetSettings :steps="stepsModel.steps" @loaded="applyConfig" @saved="onConfigSaved" @synced="afterSync" @method="method = $event" />
+
+    <!-- Étape 3 : onglets à synchroniser (champ + onglets du document à cocher) -->
+    <StepCard :step="stepsModel.steps[2]" :number="3">
+      <SyncTabs :key="docKey" :tabs="knownTabs" :autoload="docChanged" @saved="onConfigSaved" />
+    </StepCard>
+
+    <!-- Étape 4 : Tout actualiser, puis les onglets en base -->
+    <StepCard :step="stepsModel.steps[3]" :number="4">
     <!-- Liste des onglets : chargement -->
-    <p v-if="state === 'loading-list'" role="status" class="mt-10 text-ink-2">{{ t('sheetPage.loadingTabs') }}</p>
+    <p v-if="state === 'loading-list'" role="status" class="text-ink-2">{{ t('sheetPage.loadingTabs') }}</p>
 
     <!-- Liste des onglets : erreur -->
     <div
       v-else-if="state === 'list-error'"
       role="alert"
-      class="mt-10 max-w-2xl rounded-lg border border-danger-line bg-danger-wash p-5"
+      class="max-w-2xl rounded-lg border border-danger-line bg-danger-wash p-5"
     >
       <p class="font-semibold text-danger">{{ t('sheetPage.listError') }}</p>
       <p class="mt-1 text-ink">{{ listError }}</p>
@@ -42,11 +52,19 @@
     </div>
 
     <template v-else>
-      <!-- Onglets à synchroniser (champ + onglets du document à cocher), juste au-dessus de Tout actualiser -->
-      <SyncTabs id="etape-onglets" :key="docKey" class="mt-10 scroll-mt-24" :tabs="knownTabs" :autoload="docChanged" @saved="onConfigSaved" />
-      <!-- Barre d'outils : onglet, Tout actualiser, recherche -->
-      <div id="etape-actualisation" class="mt-6 flex scroll-mt-24 flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <!-- Barre d'outils : Tout actualiser, onglet affiché, recherche -->
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end">
+          <AppButton
+            class="min-w-[10rem]"
+            :disabled="syncing"
+            :aria-busy="syncing"
+            :title="excelMode ? t('sheetPage.refreshTitleExcel') : t('sheetPage.refreshTitle')"
+            @click="refresh"
+          >
+            {{ syncing ? t('sheetPage.refreshing') : t('sheetPage.refreshAll') }}
+          </AppButton>
+
           <div>
             <label for="onglet" class="block text-sm font-medium text-ink">{{ t('sheetPage.tab') }}</label>
             <div class="relative mt-1.5">
@@ -71,16 +89,6 @@
               </svg>
             </div>
           </div>
-
-          <AppButton
-            class="min-w-[10rem]"
-            :disabled="syncing"
-            :aria-busy="syncing"
-            :title="excelMode ? t('sheetPage.refreshTitleExcel') : t('sheetPage.refreshTitle')"
-            @click="refresh"
-          >
-            {{ syncing ? t('sheetPage.refreshing') : t('sheetPage.refreshAll') }}
-          </AppButton>
         </div>
 
         <div v-if="state === 'ready' && total > 0" class="relative w-full lg:w-80">
@@ -245,7 +253,7 @@
         </template>
       </div>
     </template>
-      </div>
+    </StepCard>
     </div>
   </div>
 </template>
@@ -257,10 +265,12 @@ import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import ConnectionSteps from '../components/ConnectionSteps.vue'
 import SheetSettings from '../components/SheetSettings.vue'
+import StepCard from '../components/StepCard.vue'
 import SyncTabs from '../components/SyncTabs.vue'
 import { useTable } from '../composables/useTable.js'
 import ConversionNote from '../components/ConversionNote.vue'
 import { MENU_NAMES } from '../i18n/menu.js'
+import { STEPS_SLOT } from '../lib/connectionSteps.js'
 import { apiMessage, listTables, syncAll } from '../lib/api.js'
 import { connectionSteps } from '../lib/connectionSteps.js'
 import { loadPortfolioDate } from '../lib/portfolioDate.js'

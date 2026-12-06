@@ -14,7 +14,8 @@
 -->
 <template>
   <div class="lg:flex lg:items-start lg:gap-10 py-8 lg:py-12" :class="width.content">
-    <aside class="lg:sticky lg:top-24 lg:shrink-0" :class="width.column">
+    <!-- Colonne plus haute que l'écran (suivi des étapes de Connection + couleurs) : elle défile seule -->
+    <aside class="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:shrink-0 lg:overflow-y-auto lg:overscroll-contain" :class="width.column">
       <slot name="above-menu" />
       <nav :aria-label="title">
         <p class="hidden px-3 text-xs font-semibold uppercase tracking-wide text-ink-3 lg:block">{{ title }}</p>

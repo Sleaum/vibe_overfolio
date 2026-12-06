@@ -1,5 +1,5 @@
 <!--
-  Onglets à synchroniser (section Onglet de la page GoogleSheet, juste au-dessus de « Tout actualiser »).
+  Onglets à synchroniser (contenu de la carte de l'étape 3 « Onglets » de la page GoogleSheet › Connection).
   - Champ « Onglets à synchroniser » : noms séparés par des virgules, bouton Enregistrer.
   - Juste en dessous, « Proposer les onglets du document » : lit les onglets du document enregistré
     (GET /api/sheet-config/tabs/). Cocher ou décocher un onglet enregistre aussitôt la liste.
@@ -10,7 +10,7 @@
   - Événement `saved` avec la configuration renvoyée par le serveur.
 -->
 <template>
-  <section class="rounded-xl border border-line bg-paper p-5 shadow-soft" aria-labelledby="sync-tabs-label">
+  <div>
     <form @submit.prevent="saveText">
       <label id="sync-tabs-label" for="sync-tabs" class="block text-sm font-medium text-ink">{{ t('syncTabs.label') }}</label>
       <div class="mt-1.5 flex flex-col gap-3 sm:flex-row">
@@ -54,7 +54,7 @@
     </div>
 
     <p v-if="notice" class="mt-3 text-sm font-medium text-success" role="status">{{ notice }}</p>
-  </section>
+  </div>
 </template>
 
 <script setup>
