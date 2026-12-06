@@ -880,7 +880,7 @@ frontend (build, exit 0) ──────────────────�
 |---|---|---|---|
 | nginx | frontend (build) | Sert les fichiers `dist` | volume `frontend-dist` monté sur `/usr/share/nginx/html` |
 | nginx | backend | Proxy `/api/` et `/admin/` | `http://backend:8000` |
-| nginx | backend (statiques) | Sert `/static/` | volume `static_data` monté sur `/staticfiles` |
+| nginx | backend (statiques) | Sert `/static/` | volume `static_files` monté sur `/staticfiles` |
 | backend | db | Accès PostgreSQL | `db:5432` |
 | backend | Google Sheets | Lecture des onglets | HTTPS : API avec le compte Google de la personne, ou export Excel de la feuille partagée par lien |
 | backend | BCE | Taux de change de l'euro (voir « Devises et taux de change ») | HTTPS : `www.ecb.europa.eu`, à la synchronisation, au plus une fois par heure |
@@ -901,7 +901,7 @@ flowchart TB
     nginx["nginx :80<br/>SPA, /api, /static"]
     frontend["frontend<br/>build Vite, puis s'arrête"]
     dist[("frontend-dist")]
-    static[("static_data")]
+    static[("static_files")]
   end
   subgraph N4["4 · Application"]
     backend["backend :8000<br/>gunicorn + Django"]
@@ -2341,7 +2341,6 @@ cd frontend && npm audit && npm outdated
 ## À venir
 
 - **Politique de sécurité du contenu (CSP)** : limiter les scripts et cadres autorisés (ceux du site et de Google pour le Picker). À régler avec soin : `index.html` a un script en ligne (thème).
-- **Backend sans droits root** dans son conteneur (utilisateur dédié), en reprenant les droits du volume `static_data`.
 - **Nettoyage du mode « site »** : le code de la configuration sans propriétaire (`request_owner` → `None`, repli sur le `.env`, en-tête `X-Sheet-Scope`) ne sert plus qu'aux anciens tests ; le retirer simplifiera `googlesheet/config.py`.
 
 ## Sécurité
