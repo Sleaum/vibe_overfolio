@@ -39,11 +39,22 @@
     "note": "Relevé du {date} : tes positions actuelles (onglet portfolio, au {positions})."
   },
   "footer": {
-    "tagline": "Ton Google Sheet, mis en graphiques : la répartition et l’évolution de ton patrimoine.",
-    "pages": "Pages",
+    "tagline": "Ton Google Sheet, mis en graphiques : la répartition et l’évolution de ton patrimoine, des simulations et des portefeuilles modèles.",
     "pagesLabel": "Pages du site",
-    "legal": "© {year} Overfolio. Outil de suivi de patrimoine : il ne donne ni conseil en investissement ni recommandation.",
-    "cancel": "Résilier mon abonnement"
+    "cancel": "Résilier mon abonnement",
+    "columns": {
+      "product": "Produit",
+      "start": "Démarrer",
+      "account": "Compte"
+    },
+    "trust": {
+      "readOnly": "Overfolio lit ta feuille, il ne la modifie jamais.",
+      "fx": "Devises converties aux taux de référence de la BCE.",
+      "google": "Connexion avec Google, sans mot de passe à créer."
+    },
+    "copyright": "© {year} Overfolio",
+    "disclaimer": "Outil de suivi de patrimoine : il ne donne ni conseil en investissement ni recommandation. Les performances passées ne préjugent pas des performances futures.",
+    "backToTop": "Haut de page"
   },
   "pages": {
     "home": "Ton patrimoine en graphiques",
