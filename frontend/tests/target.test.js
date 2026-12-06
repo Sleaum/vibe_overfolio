@@ -101,7 +101,10 @@ describe('classOfRow', () => {
     ['gold', '', 'gold'],
     ['real estate', '', 'realEstate'],
     ['managed futures', '', 'trend'],
-    ['crypto', '', OTHER],
+    ['crypto', '', 'crypto'],
+    ['Bitcoin', '', 'crypto'],
+    ['private equity', '', 'privateEquity'],
+    ['exotic', '', OTHER],
   ])('%j (%j) -> %j', (type, sub, expected) => {
     expect(classOfRow(type, sub)).toBe(expected)
   })
@@ -131,7 +134,7 @@ describe('currentAmounts', () => {
 
   it('base classes : les types sont rangés dans les classes des modèles, commodity selon son sous-type', () => {
     const current = currentAmounts(portfolioCleanTable(), 'classes', 'gross')
-    expect(current.amounts).toEqual({ equity: 75000, cash: 10000, realEstate: 200000, other: 13000, gold: 4000, commodities: 1000 })
+    expect(current.amounts).toEqual({ equity: 75000, cash: 10000, realEstate: 200000, crypto: 5000, other: 8000, gold: 4000, commodities: 1000 })
     expect(current.total).toBe(303000)
   })
 

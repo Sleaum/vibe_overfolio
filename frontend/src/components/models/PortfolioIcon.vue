@@ -4,7 +4,9 @@
   Golden Butterfly : les mêmes quarts en ailes dorées (c'est un Permanent modifié) · Dragon : corps en demi-cercles,
   tête en triangle, flamme · 60/40 : balance, la boule la plus lourde côté actions · Three-Fund : trois barres ·
   Buffett : boule de neige qui grossit en dévalant la pente (sa métaphore des intérêts composés) · Swensen : toque de
-  Yale · Coffeehouse : tasse et vapeur · Ivy : feuille en deux verts · Larry : bouclier et flèche montante.
+  Yale · Coffeehouse : tasse et vapeur · Ivy : feuille en deux verts · Larry : bouclier et flèche montante ·
+  Markowitz : deux moitiés égales · Global Market Portfolio : globe · 60/40 + Bitcoin et All Weather + Bitcoin : leur
+  dessin, avec une pièce orange · Family Office : maison · Norway GPFG : montagnes et fjord.
   Couleurs : ILLUSTRATION de lib/palette.js, les mêmes en clair et en sombre.
 -->
 <template>
@@ -27,6 +29,12 @@ const props = defineProps({
 const circle = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`
 
 // Formes de chaque dessin, dans l'ordre (les dernières passent devant) : [chemin, couleur de ILLUSTRATION]
+/** Pièce de bitcoin en bas à droite, ajoutée aux dessins des modèles avec du bitcoin. */
+const COIN = [
+  [circle(40, 40, 7), 'orange'],
+  [circle(40, 40, 3.6), 'paleYellow'],
+]
+
 const SHAPES = {
   allWeather: [
     [circle(37, 11, 5), 'yellow'],
@@ -98,7 +106,31 @@ const SHAPES = {
     ['M24 14L32 28H16Z', 'paleTeal'],
     ['M21.5 28h5v7h-5z', 'paleTeal'],
   ],
+  markowitz: [
+    ['M23 8A16 16 0 0 0 23 40Z', 'blue'],
+    ['M25 8A16 16 0 0 1 25 40Z', 'green'],
+  ],
+  marketPortfolio: [
+    [circle(24, 24, 18), 'paleBlue'],
+    ['M12 13Q18 9 24 13T21 24Q14 26 11 20Z', 'green'],
+    ['M27 27Q35 24 38 30T31 40Q26 34 27 27Z', 'green'],
+    ['M30 9Q36 10 38 15L33 16Z', 'lightGreen'],
+  ],
+  familyOffice: [
+    ['M9 22H39V42H9Z', 'silver'],
+    ['M24 6L44 22H4Z', 'darkGray'],
+    ['M20 30h8v12h-8z', 'amber'],
+    ['M12 26h6v6h-6zM30 26h6v6h-6z', 'yellow'],
+  ],
+  norway: [
+    ['M2 38L16 16L26 30L32 22L46 38Z', 'darkGray'],
+    ['M16 16L21 23L11.5 23Z', 'paleGray'],
+    ['M32 22L36 26.5L28 26.5Z', 'paleGray'],
+    ['M2 38H46V44H2Z', 'blue'],
+  ],
 }
+SHAPES.sixtyFortyBitcoin = [...SHAPES.sixtyForty, ...COIN]
+SHAPES.allWeatherBitcoin = [...SHAPES.allWeather, ...COIN]
 
 const shapes = computed(() => SHAPES[props.model] ?? [])
 </script>

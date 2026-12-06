@@ -1657,8 +1657,8 @@
       "yours": "Your allocation by asset type",
       "closest": "Closest models",
       "gap": "{points} points apart",
-      "how": "Compared by broad family: stocks, bonds and cash, gold and commodities, real estate, alternative strategies. The gap is the share you would need to move to get the same allocation.",
-      "other": "{share} of your wealth (crypto, collectibles…) fits none of the models' families."
+      "how": "Compared by broad family: stocks, bonds and cash, gold and commodities, real estate, alternative strategies, crypto. The gap is the share you would need to move to get the same allocation.",
+      "other": "{share} of your wealth (collectibles, exotic assets…) fits none of the models' families."
     },
     "listTitle": "The portfolios",
     "filterLabel": "Filter by family",
@@ -1687,7 +1687,10 @@
     },
     "groups": {
       "seasons": "All-season and macroeconomic portfolios",
-      "classic": "Classic and index portfolios"
+      "classic": "Classic and index portfolios",
+      "nobel": "Portfolios from Nobel laureates in economics",
+      "bitcoin": "Portfolios with bitcoin",
+      "institutions": "Family offices and sovereign funds"
     },
     "classes": {
       "equity": "US / world stocks",
@@ -1703,7 +1706,9 @@
       "commodities": "Commodities",
       "realEstate": "Listed real estate",
       "trend": "Trend following",
-      "longVol": "Long volatility"
+      "longVol": "Long volatility",
+      "privateEquity": "Private equity",
+      "crypto": "Bitcoin and crypto"
     },
     "slices": {
       "shortBonds": "Short-term bonds",
@@ -1717,7 +1722,15 @@
       "smallCap": "Small cap",
       "usSmallValue": "US small cap value",
       "intlSmallValue": "International small cap value",
-      "emergingValue": "Emerging markets value"
+      "emergingValue": "Emerging markets value",
+      "globalEquity": "Global stocks",
+      "credit": "Corporate bonds",
+      "realEstateAll": "Real estate",
+      "bitcoin": "Bitcoin",
+      "privateDebt": "Private debt",
+      "infrastructure": "Infrastructure",
+      "hedgeFunds": "Hedge funds",
+      "art": "Art and antiques"
     },
     "short": {
       "equity": "Stocks",
@@ -1733,14 +1746,17 @@
       "commodities": "Commodities",
       "realEstate": "Real estate",
       "trend": "Trend",
-      "longVol": "Volatility"
+      "longVol": "Volatility",
+      "privateEquity": "Private equity",
+      "crypto": "Crypto"
     },
     "families": {
       "equity": "Stocks",
       "defensive": "Bonds and cash",
       "real": "Gold and commodities",
       "realEstate": "Real estate",
-      "alternative": "Alternative strategies"
+      "alternative": "Alternative strategies",
+      "crypto": "Crypto"
     },
     "pie": {
       "share": "Share",
@@ -1813,6 +1829,42 @@
         "detail": "Few stocks, but historically the best paid ones (small cap value); 70% government bonds to cushion.",
         "note": "Buckingham",
         "icon": "Shield with an upward arrow"
+      },
+      "markowitz": {
+        "goal": "Limit regret",
+        "detail": "The father of modern diversification first split his contributions equally, so as not to regret a missed rise or a full fall. Later, his stock share leaned towards small caps and emerging markets.",
+        "note": "Nobel Prize 1990, his original split (1950s)",
+        "icon": "Circle in two equal halves"
+      },
+      "marketPortfolio": {
+        "goal": "Own the market as it is",
+        "detail": "Everything investors hold worldwide, each asset class at its weight. For Sharpe (CAPM), it is the best risky portfolio; you then set your risk with more or less cash.",
+        "note": "Nobel Prize 1990 (CAPM), weights from Doeswijk, Lam and Swinkels, end of 2023",
+        "icon": "Globe"
+      },
+      "sixtyFortyBitcoin": {
+        "goal": "A little bitcoin, measured risk",
+        "detail": "The 60/40 with 2% bitcoin, the top of BlackRock's range: above it, bitcoin would weigh more in total risk than one of the “Magnificent 7”. Fidelity, Bank of America and Morgan Stanley go up to 4 or 5%.",
+        "note": "BlackRock, Sizing Bitcoin in Portfolios, 2024",
+        "icon": "Scale and bitcoin coin"
+      },
+      "allWeatherBitcoin": {
+        "goal": "Resilience, against currency debasement",
+        "detail": "Dalio sees gold and bitcoin as the same protection against currency debasement, up to 15% together, with a clear preference for gold. Here, 2% bitcoin taken from All Weather's gold share.",
+        "note": "Site variant, after Dalio (2025)",
+        "icon": "Umbrella and bitcoin coin"
+      },
+      "familyOffice": {
+        "goal": "Preserve and pass on",
+        "detail": "The average allocation of 317 family offices (USD 2.7 billion of wealth on average): 44% in alternative assets, mostly private equity and real estate, little gold and almost no commodities. No published figure for crypto.",
+        "note": "UBS Global Family Office Report 2025, 2024 allocation",
+        "icon": "House"
+      },
+      "norway": {
+        "goal": "Fund pensions with no end date",
+        "detail": "The world's largest sovereign fund: 70% stocks and 30% bonds from around the world, rebalanced. End of 2025: 71.3% stocks, 26.5% bonds, 2.1% unlisted real estate and infrastructure.",
+        "note": "Mandate from Norway's Ministry of Finance",
+        "icon": "Mountains by a fjord"
       }
     },
     "france": {
@@ -1883,6 +1935,14 @@
         "bondsIndexed": {
           "where": "CTO or life insurance",
           "examples": "Euro area inflation-linked bond ETFs"
+        },
+        "privateEquity": {
+          "where": "Life insurance, PER, or CTO",
+          "examples": "Private equity funds (FCPR) in life insurance or a PER depending on the contract; ETFs of listed private equity firms"
+        },
+        "crypto": {
+          "where": "Licensed platform, or CTO",
+          "examples": "Bitcoin bought on a licensed platform (MiCA), or bitcoin ETNs in a CTO; usually neither PEA nor life insurance"
         }
       },
       "tips": [
