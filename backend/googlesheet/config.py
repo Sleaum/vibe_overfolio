@@ -1,9 +1,8 @@
 """
 Paramètres d'accès au Google Sheet.
 
-Ils sont saisis sur la page GoogleSheet et enregistrés en base (modèle SheetConfig).
-Tant que rien n'a été enregistré, les valeurs du .env s'appliquent : ce sont aussi
-les valeurs proposées par défaut dans le formulaire.
+Ils sont saisis sur la page GoogleSheet et enregistrés en base (modèle SheetConfig), un jeu par compte connecté.
+Tant que rien n'a été enregistré, rien n'est configuré (mode « none »).
 
 Trois façons de lire la feuille (SheetSettings.mode), dans l'ordre de la page :
 - « public_link » : le lien d'une feuille partagée « Tous les utilisateurs disposant du lien » -> export Excel ;
@@ -12,9 +11,9 @@ Trois façons de lire la feuille (SheetSettings.mode), dans l'ordre de la page :
 - « none » : rien de configuré.
 (L'ancien mode « compte de service » a été retiré : migration googlesheet 0010.)
 
-Propriétaire (`owner`) : None = le site (visiteurs non connectés), sinon un utilisateur connecté.
-Chaque propriétaire a sa propre configuration (une ligne SheetConfig) et ses propres tables.
-Le .env ne sert que pour le site : un compte n'en hérite jamais.
+Propriétaire (`owner`) : le compte connecté (l'API exige une connexion : core/access.py). Chaque compte a sa propre
+configuration (une ligne SheetConfig) et ses propres tables. Il n'y a plus de configuration « du site » ni de repli
+sur le .env : les lignes sans utilisateur d'une ancienne installation se suppriment avec `manage.py delete_site_data`.
 
 La configuration est lue une fois par opération (load_settings : une requête) puis passée telle quelle :
 open_spreadsheet, sync_sheets et les vues travaillent sur ce SheetSettings.
@@ -35,18 +34,17 @@ DEFAULT_TABS = ["portfolio", "inout", "stock", "budget", "history"]
 
 @dataclass(frozen=True)
 class Field:
-    """Un champ de la configuration (colonne de SheetConfig) et sa variable du .env (aucune : "")."""
+    """Un champ de la configuration (colonne de SheetConfig) et sa valeur quand il est vide."""
 
     name: str
-    env: str = ""
     default: str = ""
 
 
 FIELDS = (
-    Field("sheet_id", "GOOGLE_SHEET_ID"),
+    Field("sheet_id"),
     # Nom affiché de la feuille choisie dans le sélecteur de Google (mode compte Google) ; vide en lien public
     Field("doc_name"),
-    Field("sync_tabs", "SHEET_SYNC_TABS", default=",".join(DEFAULT_TABS)),
+    Field("sync_tabs", default=",".join(DEFAULT_TABS)),
 )
 
 FIELD_NAMES = [field.name for field in FIELDS]
@@ -69,51 +67,17 @@ def parse_tabs(raw: str) -> List[str]:
 
 
 def request_owner(request):
-    """Propriétaire d'une requête : l'utilisateur connecté, sinon None (le site)."""
+    """
+    Propriétaire d'une requête : le compte connecté. Les vues de l'API ne sont atteintes qu'avec une session
+    (core/access.py) ; sans elle, None, et rien n'est lu ni écrit pour personne.
+    """
     user = getattr(request, "user", None)
     return user if user is not None and user.is_authenticated else None
 
 
-class ScopeMismatch(Exception):
-    """La page croit modifier la configuration du compte (ou du site), mais la session a changé entre-temps."""
-
-    def __init__(self, message, code, status):
-        super().__init__(message)
-        self.code = code
-        self.status = status
-
-
-def owner_for_change(request):
-    """
-    Propriétaire d'une requête qui modifie (enregistrer, effacer, synchroniser).
-
-    La page envoie l'en-tête X-Sheet-Scope (« account » ou « site ») : la configuration qu'elle affiche. Si la session
-    a expiré (ou changé dans un autre onglet) depuis, la modification est refusée au lieu de partir sur une autre
-    configuration — sinon la feuille privée d'un compte pourrait finir dans celle du site, lisible par tous.
-    Sans en-tête (ligne de commande, curl), pas de contrôle.
-    """
-    owner = request_owner(request)
-    expected = request.headers.get("X-Sheet-Scope", "").strip().lower()
-    if expected == "account" and owner is None:
-        raise ScopeMismatch("Ta session a expiré : recharge la page.", "session_expired", 401)
-    if expected == "site" and owner is not None:
-        raise ScopeMismatch("Tu t'es connecté entre-temps : recharge la page.", "scope_changed", 409)
-    return owner
-
-
 def default_values() -> Dict[str, str]:
-    """Valeurs de départ d'un compte : rien de configuré (le .env du site ne s'applique pas aux comptes)."""
+    """Valeurs de départ d'un compte : rien de configuré."""
     return {field.name: field.default for field in FIELDS}
-
-
-def env_values() -> Dict[str, str]:
-    """Valeurs du .env (et valeurs par défaut quand une variable est absente)."""
-    return {field.name: (os.getenv(field.env, "") if field.env else "") or field.default for field in FIELDS}
-
-
-def base_values(owner=None) -> Dict[str, str]:
-    """Valeurs quand rien n'est enregistré : le .env pour le site, rien pour un compte."""
-    return env_values() if owner is None else default_values()
 
 
 def _row_values(row: SheetConfig) -> Dict[str, str]:
@@ -142,19 +106,13 @@ class SheetSettings:
     Configuration en vigueur d'un propriétaire, lue une fois (load_settings) puis passée telle quelle.
 
     `values` : toutes les valeurs, et « method » ; en lecture seule.
-    `source` : « page » (enregistrée sur la page GoogleSheet), « env » (le .env du site), « none » (compte sans
-    configuration).
+    `source` : « page » (enregistrée sur la page GoogleSheet), « none » (compte sans configuration).
     """
 
     owner: object
     source: str
     values: Mapping[str, str]
     updated_at: Optional[datetime.datetime] = None
-
-    @property
-    def scope(self) -> str:
-        """« site » (visiteurs non connectés, repli sur le .env) ou « account » (compte connecté, aucun repli)."""
-        return "site" if self.owner is None else "account"
 
     @property
     def method(self) -> str:
@@ -181,7 +139,7 @@ class SheetSettings:
 
     @property
     def tabs(self) -> List[str]:
-        """Onglets à synchroniser : ceux de la page, sinon SHEET_SYNC_TABS (site), sinon la liste par défaut."""
+        """Onglets à synchroniser : ceux de la page, sinon la liste par défaut."""
         return parse_tabs(self.values["sync_tabs"]) or list(DEFAULT_TABS)
 
 
@@ -192,8 +150,7 @@ def _saved_row(owner=None) -> Optional[SheetConfig]:
 def settings_from_row(row: Optional[SheetConfig], owner=None) -> SheetSettings:
     """Configuration en vigueur, d'après la ligne enregistrée du propriétaire (ou son absence) : aucune requête."""
     if row is None:
-        values = {**base_values(owner), "method": ""}
-        return SheetSettings(owner, "env" if owner is None else "none", MappingProxyType(values))
+        return SheetSettings(owner, "none", MappingProxyType({**default_values(), "method": ""}))
     return SheetSettings(owner, "page", MappingProxyType(_row_values(row)), row.updated_at)
 
 
@@ -224,10 +181,8 @@ def excel_view(owner=None) -> Optional[dict]:
 
 
 def public_view(settings: SheetSettings) -> dict:
-    """Ce que la page reçoit : la configuration en vigueur, et celle du .env (site) pour « Revenir aux valeurs du .env »."""
-    env = base_values(settings.owner)
+    """Ce que la page reçoit : la configuration en vigueur du compte."""
     return {
-        "scope": settings.scope,
         "source": settings.source,
         "mode": settings.mode,
         "method": settings.method,
@@ -236,7 +191,6 @@ def public_view(settings: SheetSettings) -> dict:
         "excel": excel_view(settings.owner) if settings.method == "excel" else None,
         "updated_at": settings.updated_at.isoformat() if settings.updated_at else None,
         "values": {field: settings.values[field] for field in FIELD_NAMES},
-        "env": {"values": {field: env[field] for field in FIELD_NAMES}},
     }
 
 
@@ -363,9 +317,8 @@ def save_tabs(raw, owner=None) -> SheetSettings:
     Enregistre seulement la liste des onglets à synchroniser (section Onglet de la page GoogleSheet) ;
     renvoie la configuration enregistrée.
 
-    Sans ligne enregistrée, les valeurs en vigueur (.env pour le site, rien pour un compte) sont reprises telles
-    quelles dans la ligne créée, comme le fait le formulaire de connexion : le mode d'accès ne change pas.
-    « Revenir au .env » (ou « Effacer » pour un compte) l'efface.
+    Sans ligne enregistrée, une ligne est créée avec ces onglets et rien d'autre (aucun mode d'accès).
+    « Effacer ces paramètres » (reset) la supprime.
     """
     tabs = parse_tabs(raw if isinstance(raw, str) else "")
     if not tabs:
@@ -382,8 +335,7 @@ def save_tabs(raw, owner=None) -> SheetSettings:
 
 def reset(owner=None) -> SheetSettings:
     """
-    Supprime les valeurs saisies, et le fichier Excel importé : le .env s'applique de nouveau (site), ou plus rien
-    n'est configuré (compte).
+    Supprime les valeurs saisies, et le fichier Excel importé : plus rien n'est configuré pour ce compte.
     """
     with transaction.atomic():
         SheetConfig.objects.filter(user=owner).delete()

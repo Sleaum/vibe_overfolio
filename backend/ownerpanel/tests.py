@@ -22,7 +22,7 @@ def account(email):
 
 
 @mock.patch.dict("os.environ", ENV)
-@override_settings(API_LOGIN_REQUIRED=True, ACCESS_EVERYONE_FOR_TESTS=False)
+@override_settings(ACCESS_EVERYONE_FOR_TESTS=False)
 class OwnerAccessTests(TestCase):
     ROUTES = ["/api/owner/summary/", "/api/owner/accounts/"]
 
@@ -50,7 +50,7 @@ class OwnerAccessTests(TestCase):
             self.assertEqual(response.status_code, 401, route)
             self.assertEqual(response.json()["code"], "login_required")
 
-    @override_settings(API_LOGIN_REQUIRED=False, ACCESS_EVERYONE_FOR_TESTS=True)
+    @override_settings(ACCESS_EVERYONE_FOR_TESTS=True)
     def test_closed_even_with_the_test_shortcuts(self):
         self.assertEqual(self.client.get("/api/owner/summary/").status_code, 401)
         self.client.force_login(account("member@gmail.com"))
@@ -76,7 +76,7 @@ class OwnerAccessTests(TestCase):
 
 
 @mock.patch.dict("os.environ", ENV)
-@override_settings(API_LOGIN_REQUIRED=True, ACCESS_EVERYONE_FOR_TESTS=False)
+@override_settings(ACCESS_EVERYONE_FOR_TESTS=False)
 class SummaryTests(TestCase):
     def setUp(self):
         self.owner = account(OWNER)
@@ -131,7 +131,7 @@ class SummaryTests(TestCase):
 
 
 @mock.patch.dict("os.environ", ENV)
-@override_settings(API_LOGIN_REQUIRED=True, ACCESS_EVERYONE_FOR_TESTS=False)
+@override_settings(ACCESS_EVERYONE_FOR_TESTS=False)
 class AccountListTests(TestCase):
     def setUp(self):
         self.owner = account(OWNER)

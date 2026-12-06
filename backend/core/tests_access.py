@@ -39,7 +39,7 @@ def blocked(user=None, email=""):
     return Access.objects.create(user=user, email=email or (user.email if user else ""), status=Access.BLOCKED)
 
 
-@override_settings(API_LOGIN_REQUIRED=True, ACCESS_EVERYONE_FOR_TESTS=False)
+@override_settings(ACCESS_EVERYONE_FOR_TESTS=False)
 class LevelTests(TestCase):
     def test_member_without_decision(self):
         self.assertEqual(level_of(account()), MEMBER)
@@ -72,7 +72,7 @@ class LevelTests(TestCase):
         self.assertEqual(level_of(other), NONE)
 
 
-@override_settings(API_LOGIN_REQUIRED=True, ACCESS_EVERYONE_FOR_TESTS=False)
+@override_settings(ACCESS_EVERYONE_FOR_TESTS=False)
 class ApiAccessTests(TestCase):
     def test_every_route_refuses_visitors_with_401(self):
         for url in PROTECTED:
@@ -134,7 +134,7 @@ class ApiAccessTests(TestCase):
         self.assertEqual(response.json()["code"], "account_blocked")
 
 
-@override_settings(API_LOGIN_REQUIRED=True, ACCESS_EVERYONE_FOR_TESTS=False)
+@override_settings(ACCESS_EVERYONE_FOR_TESTS=False)
 @mock.patch.dict("os.environ", ENV, clear=False)
 class SignInTests(TestCase):
     login_as = GoogleLoginTests.login_as

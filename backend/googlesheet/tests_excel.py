@@ -98,7 +98,7 @@ class SaveExcelTests(TestCase):
         self.assertEqual(table.rows.first().data["Date"], "2026-11-14")
 
 
-@override_settings(API_LOGIN_REQUIRED=True, ACCESS_EVERYONE_FOR_TESTS=False)
+@override_settings(ACCESS_EVERYONE_FOR_TESTS=False)
 class UploadTests(TestCase):
     """Route d'import : ouverte aux membres (page GoogleSheet), pour leur propre compte seulement."""
 
@@ -108,12 +108,12 @@ class UploadTests(TestCase):
         self.client.force_login(self.member)
         config.save_tabs("portfolio, budget", self.member)
 
-    def post(self, file=None, **headers):
+    def post(self, file=None):
         with NO_RATES:
-            return self.client.post(URL, {"file": file or upload()}, headers=headers)
+            return self.client.post(URL, {"file": file or upload()})
 
     def test_import_saves_the_file_and_reads_the_tabs(self):
-        response = self.post(**{"X-Sheet-Scope": "account"})
+        response = self.post()
         self.assertEqual(response.status_code, 200, response.content)
         body = response.json()
         self.assertEqual(body["config"]["mode"], "excel")
@@ -146,11 +146,6 @@ class UploadTests(TestCase):
     def test_missing_file(self):
         response = self.client.post(URL, {})
         self.assertEqual((response.status_code, response.json()["code"]), (400, "excel_file_required"))
-
-    def test_scope_header_is_checked(self):
-        response = self.post(**{"X-Sheet-Scope": "site"})
-        self.assertEqual((response.status_code, response.json()["code"]), (409, "scope_changed"))
-        self.assertFalse(SheetWorkbook.objects.exists())
 
     def test_signed_out(self):
         self.client.logout()

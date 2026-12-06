@@ -8,7 +8,7 @@
 //   POST /api/data/<onglet>/sync/   -> relit un seul onglet (route gardée, non utilisée par le site)
 //   GET    /api/sheet-config/       -> paramètres d'accès au Google Sheet (la clé privée n'est jamais renvoyée)
 //   PUT    /api/sheet-config/       -> enregistre les paramètres saisis
-//   DELETE /api/sheet-config/       -> revient aux valeurs du .env
+//   DELETE /api/sheet-config/       -> efface la configuration du compte (et le fichier Excel gardé)
 //   GET    /api/sheet-config/tabs/  -> onglets du document : { mode, tabs[], selected[] }
 //   POST   /api/sheet-config/excel/ (multipart, champ file) -> mode 3, fichier Excel importé depuis l'ordinateur :
 //                                    { config: comme GET /api/sheet-config/, sync: comme POST /api/data/sync/ }
@@ -72,16 +72,6 @@ function csrfToken() {
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
-// Configuration GoogleSheet que la page affiche : 'account' (compte connecté) ou 'site' (fixée par lib/auth.js).
-// Envoyée avec chaque modification (en-tête X-Sheet-Scope) : si la session a changé entre-temps, le serveur refuse
-// (session_expired, scope_changed) au lieu d'écrire dans une autre configuration, et la page se recharge.
-let sheetScope = ''
-export function setSheetScope(scope) {
-  sheetScope = scope
-}
-const scopeHeader = () => (sheetScope ? { 'X-Sheet-Scope': sheetScope } : {})
-const RELOAD_CODES = new Set(['session_expired', 'scope_changed'])
-
 // Session finie (401), accès retiré (403 email_not_allowed) ou compte bloqué (403 account_blocked) : page de connexion,
 // puis sur la page en cours une fois reconnecté. Rien à faire si on y est déjà.
 const LOGIN_CODES = new Set(['login_required', 'email_not_allowed', 'account_blocked'])
@@ -126,7 +116,6 @@ async function request(url, { fieldLabel, ...options } = {}) {
   }
 
   if (!response.ok) {
-    if (RELOAD_CODES.has(body?.code) && typeof window !== 'undefined') setTimeout(() => window.location.reload(), 2500)
     if (LOGIN_CODES.has(body?.code) && typeof window !== 'undefined') goToLogin(body.code)
     if (body?.code === 'subscription_required' && typeof window !== 'undefined') goToSubscription()
     const fallback = body?.error || t('apiErrors.http', { status: response.status })
@@ -173,7 +162,7 @@ export const listDemoProfiles = () => request('/api/demo/')
 // Devises proposées pour l'affichage, avec leur dernier taux : { date, currencies: [{ code, rate }] }
 export const getCurrencies = () => request('/api/fx/currencies/')
 
-export const syncAll = () => request('/api/data/sync/', { method: 'POST', headers: scopeHeader() })
+export const syncAll = () => request('/api/data/sync/', { method: 'POST' })
 
 export const getSheetConfig = () => request('/api/sheet-config/')
 
@@ -181,11 +170,11 @@ export const saveSheetConfig = (values) =>
   request('/api/sheet-config/', {
     fieldLabel: (field) => t(`sheetSettings.fields.${field}`),
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...scopeHeader() },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(values),
   })
 
-export const resetSheetConfig = () => request('/api/sheet-config/', { method: 'DELETE', headers: scopeHeader() })
+export const resetSheetConfig = () => request('/api/sheet-config/', { method: 'DELETE' })
 
 /** Taille maximale d'un fichier Excel importé (backend : services.EXCEL_MAX_BYTES). */
 export const EXCEL_MAX_BYTES = 10 * 1024 * 1024
@@ -195,7 +184,7 @@ export const EXCEL_MAX_BYTES = 10 * 1024 * 1024
 export function uploadExcel(file) {
   const body = new FormData()
   body.append('file', file)
-  return request('/api/sheet-config/excel/', { method: 'POST', headers: scopeHeader(), body })
+  return request('/api/sheet-config/excel/', { method: 'POST', body })
 }
 
 // Onglets du document (lien public, compte Google ou fichier Excel importé) : { mode, tabs: [noms], selected: [noms] }
@@ -206,7 +195,7 @@ export const saveSyncTabs = (syncTabs) =>
   request('/api/sheet-config/tabs/', {
     fieldLabel: (field) => t(`sheetSettings.fields.${field}`),
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...scopeHeader() },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ sync_tabs: syncTabs }),
   })
 

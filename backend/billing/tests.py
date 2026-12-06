@@ -52,7 +52,7 @@ def signed(payload: str, secret=SECRET):
 
 
 @mock.patch.dict("os.environ", ENV)
-@override_settings(ACCESS_EVERYONE_FOR_TESTS=False, API_LOGIN_REQUIRED=True)
+@override_settings(ACCESS_EVERYONE_FOR_TESTS=False)
 class WebhookTests(TestCase):
     def post(self, event, secret=SECRET, signature=None):
         payload = json.dumps(event)
@@ -153,7 +153,7 @@ class WebhookTests(TestCase):
 
 
 @mock.patch.dict("os.environ", ENV)
-@override_settings(ACCESS_EVERYONE_FOR_TESTS=False, API_LOGIN_REQUIRED=True)
+@override_settings(ACCESS_EVERYONE_FOR_TESTS=False)
 class CheckoutTests(TestCase):
     def setUp(self):
         self.user = account()

@@ -51,5 +51,5 @@ def user_for_google(claims: dict):
     except IntegrityError:
         account = GoogleAccount.objects.select_related("user").get(sub=sub)
         return account.user, False
-    Profile.copy_site_profile(user)
+    Profile.objects.get_or_create(user=user)
     return user, True

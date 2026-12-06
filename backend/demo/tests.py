@@ -119,7 +119,7 @@ class ServiceTests(TestCase):
         self.assertFalse(SheetTable.objects.filter(user__isnull=True).exists())  # les données du site ne bougent pas
 
 
-@override_settings(API_LOGIN_REQUIRED=True, ACCESS_EVERYONE_FOR_TESTS=False)
+@override_settings(ACCESS_EVERYONE_FOR_TESTS=False)
 class ApiTests(TestCase):
     """Ouverte aux membres (sans abonnement), fermée sans session ; ne touche jamais aux tables du compte."""
 

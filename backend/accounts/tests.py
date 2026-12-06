@@ -79,11 +79,6 @@ class GoogleLoginTests(TestCase):
         self.assertEqual(safe_next("/graphiques/flux?annee=2026"), "/graphiques/flux?annee=2026")
 
     def test_callback_creates_user_and_logs_in(self):
-        site = Profile.site_profile()
-        site.asset_colors = {"crypto": "#9334e6"}
-        site.theme = "dark"
-        site.save()
-
         response = self.login_as()
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response["Location"], "/graphiques")
@@ -91,10 +86,9 @@ class GoogleLoginTests(TestCase):
         self.assertEqual(account.email, "alice@gmail.com")
         self.assertEqual(account.user.first_name, "Alice")
         self.assertFalse(account.user.has_usable_password())
-        # Réglages du site recopiés une fois sur le nouveau profil
+        # Profil vide créé avec le compte ; le site y recopie une fois les réglages du navigateur (first_login)
         profile = Profile.objects.get(user=account.user)
-        self.assertEqual(profile.asset_colors, {"crypto": "#9334e6"})
-        self.assertEqual(profile.theme, "dark")
+        self.assertEqual((profile.asset_colors, profile.theme), ({}, ""))
 
         me = self.client.get("/api/auth/me/").json()
         self.assertTrue(me["authenticated"])
@@ -239,12 +233,12 @@ class GoogleNotConfiguredTests(TestCase):
         self.assertEqual(response["Location"], "/newpage?error=google_not_configured")
         response = self.client.get("/api/auth/google/callback/", {"state": "x", "code": "c"})
         self.assertEqual(response["Location"], "/newpage?error=google_not_configured")
-        self.assertEqual(self.client.get("/api/profile/").status_code, 200)
+        self.assertEqual(self.client.get("/api/profile/").status_code, 401)  # l'API demande une connexion
 
 
 @mock.patch.dict("os.environ", ENV, clear=False)
 class ProfilePerAccountTests(TestCase):
-    """Couleurs et mode : un profil par compte, distinct de celui du site ; CSRF exigé avec une session."""
+    """Couleurs et mode : un profil par compte ; CSRF exigé avec une session."""
 
     def logged_client(self, claims):
         client = Client(enforce_csrf_checks=True)
@@ -262,8 +256,6 @@ class ProfilePerAccountTests(TestCase):
     def test_profiles_are_isolated(self):
         alice, alice_token = self.logged_client(CLAIMS)
         bob, bob_token = self.logged_client({**CLAIMS, "sub": "999", "email": "bob@gmail.com", "name": "Bob"})
-        visitor = Client(enforce_csrf_checks=True)
-
         self.assertEqual(self.put(alice, "/api/profile/", {"asset_colors": {"crypto": "#e52592"}}, alice_token).status_code, 200)
         self.assertEqual(self.put(alice, "/api/profile/", {"theme": "dark"}, alice_token).status_code, 200)
         self.assertEqual(self.put(bob, "/api/profile/", {"theme": "light"}, bob_token).status_code, 200)
@@ -272,9 +264,6 @@ class ProfilePerAccountTests(TestCase):
         self.assertEqual(alice.get("/api/profile/").json()["theme"], "dark")
         self.assertEqual(bob.get("/api/profile/").json()["asset_colors"], {})
         self.assertEqual(bob.get("/api/profile/").json()["theme"], "light")
-        site = visitor.get("/api/profile/").json()
-        self.assertEqual(site["asset_colors"], {})
-        self.assertEqual(site["theme"], "")
 
     def test_csrf_required_with_session(self):
         alice, token = self.logged_client(CLAIMS)
@@ -283,12 +272,12 @@ class ProfilePerAccountTests(TestCase):
         self.assertEqual(alice.put("/api/sheet-config/tabs/", json.dumps({"sync_tabs": "portfolio"}), content_type="application/json").status_code, 403)
         self.assertEqual(self.put(alice, "/api/profile/", {"theme": "dark"}, token).status_code, 200)
 
-    def test_visitor_without_session_needs_no_csrf(self):
-        """Sans connexion, l'API reste utilisable comme avant (pas de session, donc pas de jeton)."""
+    def test_visitor_without_session_is_refused(self):
+        """Sans connexion, l'API refuse (401) : il n'y a plus de profil du site."""
         visitor = Client(enforce_csrf_checks=True)
         response = self.put(visitor, "/api/profile/", {"asset_colors": {"fiat": "#1e8e3e"}})
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(Profile.site_profile().asset_colors, {"fiat": "#1e8e3e"})
+        self.assertEqual((response.status_code, response.json()["code"]), (401, "login_required"))
+        self.assertFalse(Profile.objects.filter(user__isnull=True).exists())
 
     def test_invalid_theme(self):
         alice, token = self.logged_client(CLAIMS)

@@ -5,15 +5,16 @@ Avant : 3 à 5 lectures de googlesheet_sheetconfig par requête (une par appel �
 import json
 from unittest import mock
 
-from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db import connection
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 
+from core.testing import SignedInTestCase
+
 from . import config
 from .models import SheetConfig
-from .tests import PUBLIC_ENV, fake_download, xlsx_bytes
+from .tests import PUBLIC_SHEET, fake_download, xlsx_bytes
 
 
 def config_reads(queries):
@@ -22,9 +23,10 @@ def config_reads(queries):
 
 # Cache en mémoire : le cache partagé (table django_cache) ajouterait ses requêtes, celles des limites de requêtes
 @override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
-@mock.patch.dict("os.environ", PUBLIC_ENV, clear=False)
-class OneConfigReadTests(TestCase):
+class OneConfigReadTests(SignedInTestCase):
+    sheet = PUBLIC_SHEET
     def setUp(self):
+        super().setUp()
         cache.clear()
         # Taux BCE : rien à télécharger pendant ces tests (le nombre de requêtes ne dépend pas du réseau)
         patcher = mock.patch("wealth.currencies.update_rates", return_value=mock.Mock(latest=None, error=None))
@@ -38,26 +40,26 @@ class OneConfigReadTests(TestCase):
 
     def test_load_settings_is_one_query_and_its_properties_none(self):
         with self.assertNumQueries(1):
-            settings = config.load_settings()
+            settings = config.load_settings(self.user)
             (settings.mode, settings.sheet_id, settings.doc_name, settings.tabs, settings.source)
 
     def test_get_sheet_config(self):
-        # Avant : 3 requêtes (saved_config, current_values, compte de service proposé)
-        with self.assertNumQueries(1):
-            self.assertEqual(self.client.get("/api/sheet-config/").json()["source"], "env")
-        SheetConfig.objects.create(sheet_id="id-page", sync_tabs="portfolio")
-        with self.assertNumQueries(1):
-            self.assertEqual(self.client.get("/api/sheet-config/").json()["source"], "page")
+        # Avant : 3 lectures de la configuration (saved_config, current_values, compte de service proposé). Les autres
+        # requêtes sont celles de la session et des droits du compte.
+        response, queries = self.count(lambda: self.client.get("/api/sheet-config/"))
+        self.assertEqual(response.json()["source"], "page")
+        self.assertEqual(config_reads(queries), 1)
 
     def test_sync(self):
         # Avant : 25 requêtes, dont 5 lectures de la configuration. Après : 1 lecture ; les 20 autres sont l'écriture
         # de l'onglet (table, lignes), le calcul des devises et le total du jour de portfolio.
-        with fake_download(xlsx_bytes()), self.assertNumQueries(21):
-            response = self.client.post("/api/data/sync/")
+        with fake_download(xlsx_bytes()):
+            response, queries = self.count(lambda: self.client.post("/api/data/sync/"))
         self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(config_reads(queries), 1)
+        self.assertLessEqual(len(queries), 30)  # écriture de l'onglet, devises, total du jour, session et droits
 
     def test_every_route_reads_the_config_at_most_once(self):
-        user = get_user_model().objects.create_user("alice")
         values = self.client.get("/api/sheet-config/").json()["values"]
         routes = [
             ("GET tabs", lambda: self.client.get("/api/sheet-config/tabs/")),
@@ -72,7 +74,6 @@ class OneConfigReadTests(TestCase):
                 response, queries = self.count(call)
                 self.assertLess(response.status_code, 300, name)
                 self.assertLessEqual(config_reads(queries), 1, name)
-            self.client.force_login(user)
             response, queries = self.count(lambda: self.client.get("/api/sheet-config/"))
-        self.assertEqual(response.json()["scope"], "account")
+        self.assertEqual(response.json()["mode"], "none")  # effacée par la dernière route
         self.assertEqual(config_reads(queries), 1)

@@ -10,6 +10,8 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.test import TestCase
 
+from core.testing import SignedInTestCase
+
 from fx.ecb import Update
 from fx.models import ExchangeRate
 
@@ -17,7 +19,8 @@ from googlesheet.models import SheetRow, SheetTable
 
 from .currencies import amount_columns, earliest_date
 
-ENV = {"GOOGLE_SHEET_ID": "id-site", "SHEET_SYNC_TABS": "history,portfolio"}
+# Feuille enregistrée par le compte de test (core/testing.py) : lien public, deux onglets
+SHEET_CONFIG = {"sheet_id": "id-site", "sync_tabs": "history,portfolio"}
 HEADER = ["Date", "Asset", "Instrument", "Assets Master Currency", "Liabilities Master Currency"]
 SHEET = {
     "history": [
@@ -39,9 +42,11 @@ def read_tab(spreadsheet, tab):
     return SHEET[tab]
 
 
-@mock.patch.dict("os.environ", ENV, clear=False)
-class CurrencySyncTests(TestCase):
+class CurrencySyncTests(SignedInTestCase):
+    sheet = SHEET_CONFIG
+
     def setUp(self):
+        super().setUp()
         cache.clear()
         for code, rate in (("USD", "1.16"), ("CHF", "0.94"), ("THB", "37.5")):
             ExchangeRate.objects.create(date=datetime.date(2026, 11, 20), currency=code, rate=Decimal(rate))
@@ -130,9 +135,9 @@ class CurrencySyncTests(TestCase):
         self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_currency"))
 
     def test_other_tables(self):
-        inout = SheetTable.objects.create(name="inout", columns=["date", "In", "Sortie", "Taxes", "Note"], row_count=1)
+        inout = SheetTable.objects.create(user=self.user, name="inout", columns=["date", "In", "Sortie", "Taxes", "Note"], row_count=1)
         SheetRow.objects.create(table=inout, position=0, data={"date": "2026-11-20", "In": 100, "Sortie": -40, "Taxes": "", "Note": 5})
-        budget = SheetTable.objects.create(name="budget", columns=["Source", "Destination", "Valeur"], row_count=1)
+        budget = SheetTable.objects.create(user=self.user, name="budget", columns=["Source", "Destination", "Valeur"], row_count=1)
         SheetRow.objects.create(table=budget, position=0, data={"Source": "Salaire", "Destination": "Loyer", "Valeur": "1 000,00"})
         row = self.client.get("/api/data/inout/?currency=USD&values=raw").json()["rows"][0]
         self.assertEqual((row["In"], row["Sortie"], row["Taxes"], row["Note"]), (116, -46.4, "", 5))
@@ -151,7 +156,7 @@ class CurrencySyncTests(TestCase):
         self.assertEqual(self.client.get("/api/fx/currencies/").json(), {"date": None, "currencies": [{"code": "EUR", "rate": 1.0}]})
 
 
-class CommandTests(TestCase):
+class CommandTests(SignedInTestCase):
     def test_recompute_every_owner(self):
         ExchangeRate.objects.create(date=datetime.date(2026, 11, 20), currency="USD", rate=Decimal("1.16"))
         alice = get_user_model().objects.create(username="alice")
@@ -169,30 +174,32 @@ class CommandTests(TestCase):
             self.assertEqual(table.rows.get().computed["fx"]["USD"], 116)
 
 
-class HelpersTests(TestCase):
+class HelpersTests(SignedInTestCase):
     def test_earliest_date(self):
-        table = SheetTable.objects.create(name="history", columns=["Date", "EUR"], row_count=3)
+        table = SheetTable.objects.create(user=self.user, name="history", columns=["Date", "EUR"], row_count=3)
         for position, day in enumerate(["2026-03-02", "02/01/2025", "pas une date"]):
             SheetRow.objects.create(table=table, position=position, data={"Date": day, "EUR": 1})
         self.assertEqual(earliest_date([table]), datetime.date(2025, 1, 2))
-        self.assertIsNone(earliest_date([SheetTable.objects.create(name="vide", columns=["Asset"])]))
+        self.assertIsNone(earliest_date([SheetTable.objects.create(user=self.user, name="vide", columns=["Asset"])]))
 
 
-@mock.patch.dict("os.environ", ENV, clear=False)
-class ProjectionTests(TestCase):
+class ProjectionTests(SignedInTestCase):
+    sheet = SHEET_CONFIG
+
     """Mois prochain de history, tiré de portfolio (graphiques de Flow)."""
 
     def setUp(self):
+        super().setUp()
         cache.clear()
         for day in (18, 20):
             ExchangeRate.objects.create(date=datetime.date(2026, 11, day), currency="THB", rate=Decimal("37.5"))
             ExchangeRate.objects.create(date=datetime.date(2026, 11, day), currency="USD", rate=Decimal("1.16"))
-        self.history = SheetTable.objects.create(
+        self.history = SheetTable.objects.create(user=self.user, 
             name="history", columns=["Date", "Asset", "Instrument", "Envelope", "Assets Master Currency", "Liabilities Master Currency", "EUR"]
         )
         SheetRow.objects.create(table=self.history, position=0, data={"Date": "2026-11-01", "Asset": "crypto", "Instrument": "BTC", "Assets Master Currency": 900})
         SheetRow.objects.create(table=self.history, position=1, data={"Date": "2039-01-01", "Assets Master Currency": 1000000})  # objectif
-        self.portfolio = SheetTable.objects.create(
+        self.portfolio = SheetTable.objects.create(user=self.user, 
             name="portfolio", currency="THB",
             columns=["Date", "Asset", "Instrument", "Enveloppe", "Quantity", "Assets Master Currency", "Liabilities Master Currency"],
         )
@@ -244,14 +251,14 @@ class ProjectionTests(TestCase):
         self.assertIsNone(self.get()["projection"])
 
 
-class AmountColumnsTests(TestCase):
+class AmountColumnsTests(SignedInTestCase):
     def test_every_column_named_like_an_amount(self):
         self.assertEqual(amount_columns("inout", ["Date", "In", "Entree", "out", "Taxes"]), ["In", "Entree", "out", "Taxes"])
         self.assertEqual(amount_columns("history", ["Date", "EUR", "Assets Master Currency"]), ["Assets Master Currency"])
         self.assertEqual(amount_columns("dividendes", ["liabilities master currency", "Valeur"]), ["liabilities master currency"])
 
 
-class ColumnMappingTests(TestCase):
+class ColumnMappingTests(SignedInTestCase):
     def test_known_columns_by_any_name_others_by_spelling(self):
         from .projection import _column_mapping
 

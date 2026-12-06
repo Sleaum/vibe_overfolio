@@ -3,17 +3,17 @@ from unittest import mock
 
 from django.test import TestCase
 
+from core.testing import SignedInTestCase
+
 from . import config
 from .models import SheetConfig
 
-ENV = {
-    "GOOGLE_SHEET_ID": "id-env",
-    "SHEET_SYNC_TABS": "portfolio,stock",
-}
+# Feuille enregistrée par le compte de test (core/testing.py)
+SHEET_CONFIG = {"sheet_id": "id-env", "sync_tabs": "portfolio,stock"}
 
 
-@mock.patch.dict("os.environ", ENV, clear=False)
-class SheetConfigTests(TestCase):
+class SheetConfigTests(SignedInTestCase):
+    sheet = SHEET_CONFIG
     url = "/api/sheet-config/"
 
     def put(self, data):
@@ -24,17 +24,23 @@ class SheetConfigTests(TestCase):
         values.update(changes)
         return values
 
-    def test_defaults_come_from_env(self):
+    def test_saved_configuration_is_read(self):
         body = self.client.get(self.url).json()
-        self.assertEqual(body["source"], "env")
+        self.assertEqual(body["source"], "page")
         self.assertEqual(body["mode"], "public_link")
         self.assertEqual(body["values"], {"sheet_id": "id-env", "doc_name": "", "sync_tabs": "portfolio,stock"})
-        self.assertEqual(body["env"]["values"]["sheet_id"], "id-env")
-        # Plus de compte de service : ni champs, ni indicateur de clé, ni compte proposé
-        for gone in ("private_key_set", "account"):
+        # Plus de compte de service ni de configuration du site : ni champs, ni portée, ni valeurs du .env
+        for gone in ("private_key_set", "account", "scope", "env"):
             self.assertNotIn(gone, body)
 
-    def test_saved_values_replace_env(self):
+    def test_nothing_configured_for_a_new_account(self):
+        SheetConfig.objects.filter(user=self.user).delete()
+        with mock.patch.dict("os.environ", {"GOOGLE_SHEET_ID": "id-du-env", "SHEET_SYNC_TABS": "budget"}):
+            body = self.client.get(self.url).json()  # le .env ne s'applique jamais
+        self.assertEqual((body["source"], body["mode"]), ("none", "none"))
+        self.assertEqual(body["values"], {"sheet_id": "", "doc_name": "", "sync_tabs": ",".join(config.DEFAULT_TABS)})
+
+    def test_saved_values_replace_previous_ones(self):
         response = self.put(
             self.form(sheet_id="https://docs.google.com/spreadsheets/d/abc_123-XY/edit#gid=0", sync_tabs=" budget , inout ,")
         )
@@ -42,7 +48,7 @@ class SheetConfigTests(TestCase):
         body = response.json()
         self.assertEqual(body["source"], "page")
         self.assertEqual(body["values"]["sheet_id"], "abc_123-XY")
-        self.assertEqual(config.load_settings().tabs, ["budget", "inout"])
+        self.assertEqual(config.load_settings(self.user).tabs, ["budget", "inout"])
 
     def test_old_service_account_fields_are_ignored(self):
         response = self.put(self.form(client_email="x@projet.iam.gserviceaccount.com", private_key="cle", clear_credentials=True))
@@ -58,24 +64,34 @@ class SheetConfigTests(TestCase):
         response = self.put(self.form(sheet_id="", sync_tabs=" , "))
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["field_codes"], {"sheet_id": "sheet_link_required", "sync_tabs": "sync_tabs_required"})
-        self.assertFalse(SheetConfig.objects.exists())
+        self.assertEqual(SheetConfig.objects.get(user=self.user).sheet_id, "id-env")  # rien de changé
 
-    def test_reset_goes_back_to_env(self):
+    def test_reset_clears_everything(self):
         self.put(self.form(sheet_id="autre-id"))
         body = self.client.delete(self.url).json()
-        self.assertEqual(body["source"], "env")
-        self.assertEqual(config.load_settings().sheet_id, "id-env")
+        self.assertEqual((body["source"], body["mode"]), ("none", "none"))
+        self.assertEqual(config.load_settings(self.user).sheet_id, "")
+
+    def test_each_account_has_its_own_configuration(self):
+        from core.testing import make_user
+
+        other = make_user("autre@example.com")
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(self.url).json()["mode"], "none")
+        self.put({"sheet_id": "id-autre", "sync_tabs": "portfolio"})
+        self.assertEqual(config.load_settings(self.user).sheet_id, "id-env")  # celle du premier compte ne change pas
 
     def test_sync_uses_saved_tabs(self):
         self.put(self.form(sync_tabs="budget"))
         self.assertEqual(self.client.post("/api/data/portfolio/sync/").status_code, 404)
 
 
-@mock.patch.dict("os.environ", ENV, clear=False)
-class SyncAllTests(TestCase):
+class SyncAllTests(SignedInTestCase):
+    sheet = SHEET_CONFIG
     url = "/api/data/sync/"
 
     def setUp(self):
+        super().setUp()
         from django.core.cache import cache
 
         cache.clear()
@@ -128,7 +144,7 @@ class SyncAllTests(TestCase):
 
 # ---------- Lecture par lien public (solution 1) ----------
 
-PUBLIC_ENV = {**ENV, "GOOGLE_SHEET_ID": "id-public"}
+PUBLIC_SHEET = {**SHEET_CONFIG, "sheet_id": "id-public"}
 
 
 def xlsx_bytes():
@@ -157,25 +173,26 @@ def fake_download(content, status=200):
     return mock.patch("googlesheet.services.requests.get", return_value=response)
 
 
-@mock.patch.dict("os.environ", PUBLIC_ENV, clear=False)
-class PublicLinkTests(TestCase):
+class PublicLinkTests(SignedInTestCase):
+    sheet = PUBLIC_SHEET
     def setUp(self):
+        super().setUp()
         from django.core.cache import cache
 
         cache.clear()
 
     def test_mode_depends_on_the_link(self):
-        self.assertEqual(config.load_settings().mode, "public_link")
-        with mock.patch.dict("os.environ", {"GOOGLE_SHEET_ID": ""}):
-            self.assertEqual(config.load_settings().mode, "none")
-        self.assertEqual(self.client.get("/api/sheet-config/").json()["mode"], "public_link")
+        self.assertEqual(config.load_settings(self.user).mode, "public_link")
+        SheetConfig.objects.filter(user=self.user).update(sheet_id="")
+        self.assertEqual(config.load_settings(self.user).mode, "none")
+        self.assertEqual(self.client.get("/api/sheet-config/").json()["mode"], "none")
 
     def test_public_sheet_is_read_like_the_api(self):
         from .models import SheetTable
         from .sync import sync_sheets
 
         with fake_download(xlsx_bytes()) as get:
-            results = sync_sheets(config.load_settings(), tabs=["portfolio", "absent"])
+            results = sync_sheets(config.load_settings(self.user), tabs=["portfolio", "absent"])
         self.assertIn("id-public/export?format=xlsx", get.call_args[0][0])
         self.assertEqual([r.ok for r in results], [True, False])
         self.assertEqual(results[1].code, "tab_not_found")
@@ -205,7 +222,7 @@ class PublicLinkTests(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["mode"], "public_link")
-        self.assertEqual(config.load_settings().sheet_id, "xyz")
+        self.assertEqual(config.load_settings(self.user).sheet_id, "xyz")
 
     def test_link_is_required(self):
         response = self.client.put("/api/sheet-config/", json.dumps({"sheet_id": "", "sync_tabs": "portfolio"}), content_type="application/json")
@@ -213,19 +230,20 @@ class PublicLinkTests(TestCase):
         self.assertEqual(response.json()["field_codes"], {"sheet_id": "sheet_link_required"})
 
 
-@mock.patch.dict("os.environ", PUBLIC_ENV, clear=False)
-class OtherDocumentTests(TestCase):
+class OtherDocumentTests(SignedInTestCase):
     """Feuille changée sur la page : les tables de l'ancien document ne restent pas en base."""
+    sheet = PUBLIC_SHEET
 
     def setUp(self):
+        super().setUp()
         from django.core.cache import cache
 
         from .models import SheetRow, SheetTable
 
         cache.clear()
-        old = SheetTable.objects.create(name="ancien_onglet", source="id-ancien", columns=["A"], row_count=1)
+        old = SheetTable.objects.create(user=self.user, name="ancien_onglet", source="id-ancien", columns=["A"], row_count=1)
         SheetRow.objects.create(table=old, position=0, data={"A": 1})
-        SheetTable.objects.create(name="budget", source="id-ancien", columns=["A"], row_count=1)
+        SheetTable.objects.create(user=self.user, name="budget", source="id-ancien", columns=["A"], row_count=1)
 
     def test_tables_of_another_document_are_removed(self):
         from .models import SheetRow, SheetTable
@@ -243,7 +261,7 @@ class OtherDocumentTests(TestCase):
     def test_failed_tab_of_the_same_document_keeps_its_data(self):
         from .models import SheetTable
 
-        SheetTable.objects.create(name="inout", source="id-public", columns=["A"], row_count=3)
+        SheetTable.objects.create(user=self.user, name="inout", source="id-public", columns=["A"], row_count=3)
         with fake_download(xlsx_bytes()):
             body = self.client.post("/api/data/sync/").json()
         self.assertNotIn("inout", body["removed"])  # absent de la feuille ce coup-ci, mais même document
@@ -252,8 +270,8 @@ class OtherDocumentTests(TestCase):
     def test_table_list_tells_which_tables_come_from_the_configured_document(self):
         from .models import SheetTable
 
-        SheetTable.objects.create(name="portfolio", source="id-public", columns=["A"], row_count=2)
-        SheetTable.objects.create(name="stock", source="", columns=["A"], row_count=2)  # source inconnue : à jour
+        SheetTable.objects.create(user=self.user, name="portfolio", source="id-public", columns=["A"], row_count=2)
+        SheetTable.objects.create(user=self.user, name="stock", source="", columns=["A"], row_count=2)  # source inconnue : à jour
         current = {row["name"]: row["current"] for row in self.client.get("/api/data/").json()}
         self.assertEqual(current, {"portfolio": True, "stock": True, "ancien_onglet": False, "budget": False})
 
@@ -265,9 +283,9 @@ class OtherDocumentTests(TestCase):
         self.assertEqual(SheetTable.objects.count(), 2)
 
 
-@mock.patch.dict("os.environ", PUBLIC_ENV, clear=False)
-class AtomicSaveTests(TestCase):
+class AtomicSaveTests(SignedInTestCase):
     """Une écriture qui échoue en cours de route ne laisse pas un onglet vidé ou à moitié remplacé."""
+    sheet = PUBLIC_SHEET
 
     def test_failed_write_keeps_previous_rows(self):
         import datetime
@@ -281,7 +299,7 @@ class AtomicSaveTests(TestCase):
         synced_at = timezone.make_aware(datetime.datetime(2026, 1, 2, 3, 4, 5))
         # Trois lignes, quand la feuille simulée en a deux : un row_count remplacé se verrait
         old_rows = [{"Asset": f"ancien {i}"} for i in range(1, 4)]
-        table = SheetTable.objects.create(
+        table = SheetTable.objects.create(user=self.user, 
             name="portfolio", source="id-public", columns=["Asset"], row_count=3, synced_at=synced_at
         )
         SheetRow.objects.bulk_create([SheetRow(table=table, position=i, data=row) for i, row in enumerate(old_rows)])
@@ -289,7 +307,7 @@ class AtomicSaveTests(TestCase):
         with fake_download(xlsx_bytes()), mock.patch.object(
             SheetRow.objects, "bulk_create", side_effect=DatabaseError("panne simulée")
         ), self.assertLogs("googlesheet.sync", level="ERROR"):
-            results = sync_sheets(config.load_settings(), tabs=["portfolio"])
+            results = sync_sheets(config.load_settings(self.user), tabs=["portfolio"])
 
         self.assertEqual(results[0].code, "database_error")
         self.assertFalse(results[0].saved)
@@ -300,8 +318,8 @@ class AtomicSaveTests(TestCase):
         self.assertEqual(list(table.rows.values_list("data", flat=True)), old_rows)
 
 
-@mock.patch.dict("os.environ", ENV, clear=False)
-class SaveTabsTests(TestCase):
+class SaveTabsTests(SignedInTestCase):
+    sheet = SHEET_CONFIG
     url = "/api/sheet-config/tabs/"
 
     def put(self, data):
@@ -312,14 +330,19 @@ class SaveTabsTests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         body = response.json()
         self.assertEqual(body["values"]["sync_tabs"], "portfolio,budget")
-        self.assertEqual(body["mode"], "public_link")  # .env repris tel quel
-        self.assertEqual(config.load_settings().tabs, ["portfolio", "budget"])
+        self.assertEqual(body["mode"], "public_link")  # le lien enregistré ne change pas
+        self.assertEqual(config.load_settings(self.user).tabs, ["portfolio", "budget"])
+
+    def test_tabs_without_a_sheet_configure_nothing_else(self):
+        SheetConfig.objects.filter(user=self.user).delete()
+        body = self.put({"sync_tabs": "budget"}).json()
+        self.assertEqual((body["mode"], body["values"]["sync_tabs"]), ("none", "budget"))
 
     def test_empty_list_is_refused(self):
         response = self.put({"sync_tabs": " , "})
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["field_codes"], {"sync_tabs": "sync_tabs_required"})
-        self.assertFalse(SheetConfig.objects.exists())
+        self.assertEqual(SheetConfig.objects.get(user=self.user).sync_tabs, "portfolio,stock")  # rien de changé
 
     def test_connection_form_keeps_the_tabs(self):
         self.put({"sync_tabs": "budget"})
@@ -327,10 +350,10 @@ class SaveTabsTests(TestCase):
         values.pop("sync_tabs")
         response = self.client.put("/api/sheet-config/", json.dumps(values), content_type="application/json")
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(config.load_settings().tabs, ["budget"])
+        self.assertEqual(config.load_settings(self.user).tabs, ["budget"])
 
 
-class SheetTemplateTests(TestCase):
+class SheetTemplateTests(SignedInTestCase):
     """Lien « Copier le modèle » de la page Tutorial (SHEET_TEMPLATE_URL)."""
 
     ID = "1AbCdEfGhIjKlMnOpQrStUvWxYz_0123456789-xy"

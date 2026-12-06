@@ -221,7 +221,7 @@ class GoogleModeConfigTests(AccountBase):
     def test_google_mode_requires_account_and_authorization(self):
         visitor = Client(enforce_csrf_checks=True)
         response = self.put(visitor, "/api/sheet-config/", {"method": "google", "sheet_id": "id-choisi", "doc_name": "Mon patrimoine"})
-        self.assertEqual(response.json()["field_codes"], {"method": "google_requires_account"})
+        self.assertEqual((response.status_code, response.json()["code"]), (401, "login_required"))
         alice = self.sign_in()
         response = self.put(alice, "/api/sheet-config/", {"method": "google", "sheet_id": "id-choisi"})
         self.assertEqual(response.json()["field_codes"], {"method": "google_not_authorized"})
@@ -259,50 +259,27 @@ class GoogleModeConfigTests(AccountBase):
         self.assertEqual(response.json()["code"], "google_not_authorized")
 
 
-class ScopeHeaderTests(AccountBase):
-    """La page dit quelle configuration elle modifie : une session expirée n'envoie rien vers celle du site."""
+class ExpiredSessionTests(AccountBase):
+    """Session expirée (ou fermée dans un autre onglet) : rien n'est écrit, pour personne."""
 
-    def scoped_put(self, client, url, data, scope):
-        return client.put(url, json.dumps(data), content_type="application/json",
-                          HTTP_X_CSRFTOKEN=getattr(client, "csrf", ""), HTTP_X_SHEET_SCOPE=scope)
-
-    def test_expired_session_does_not_write_site_config(self):
+    def test_expired_session_writes_nothing(self):
         alice = self.sign_in()
-        self.post(alice, "/api/auth/logout/")  # session expirée ou fermée dans un autre onglet
+        self.post(alice, "/api/auth/logout/")
         payload = {"sheet_id": "feuille-privee-alice", "sync_tabs": "portfolio"}
         for url, data in (("/api/sheet-config/", payload), ("/api/sheet-config/tabs/", {"sync_tabs": "portfolio"})):
-            response = self.scoped_put(alice, url, data, "account")
-            self.assertEqual((response.status_code, response.json()["code"]), (401, "session_expired"), url)
-        response = alice.post("/api/data/sync/", HTTP_X_SHEET_SCOPE="account")
-        self.assertEqual(response.status_code, 401)
-        response = alice.delete("/api/sheet-config/", HTTP_X_SHEET_SCOPE="account")
-        self.assertEqual(response.status_code, 401)
+            response = self.put(alice, url, data)
+            self.assertEqual((response.status_code, response.json()["code"]), (401, "login_required"), url)
+        self.assertEqual(alice.post("/api/data/sync/").status_code, 401)
+        self.assertEqual(alice.delete("/api/sheet-config/").status_code, 401)
         self.assertFalse(SheetConfig.objects.exists())
-        self.assertEqual(Client().get("/api/sheet-config/").json()["values"]["sheet_id"], "id-feuille-du-site")
-
-    def test_signed_in_elsewhere_does_not_write_account_from_site_page(self):
-        alice = self.sign_in()
-        response = self.scoped_put(alice, "/api/sheet-config/", {"sheet_id": "x", "sync_tabs": "portfolio"}, "site")
-        self.assertEqual((response.status_code, response.json()["code"]), (409, "scope_changed"))
-
-    def test_matching_scope_and_no_header_still_work(self):
-        alice = self.sign_in()
-        self.assertEqual(self.scoped_put(alice, "/api/sheet-config/", {"sheet_id": "id-alice"}, "account").status_code, 200)
-        visitor = Client()
-        response = self.scoped_put(visitor, "/api/sheet-config/tabs/", {"sync_tabs": "portfolio"}, "site")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(self.put(visitor, "/api/sheet-config/tabs/", {"sync_tabs": "portfolio"}).status_code, 200)
 
 
 class PerAccountSheetTests(AccountBase):
-    def test_account_never_inherits_site_env(self):
+    def test_account_never_inherits_the_env(self):
         alice = self.sign_in()
         view = alice.get("/api/sheet-config/").json()
-        self.assertEqual((view["scope"], view["source"], view["mode"]), ("account", "none", "none"))
-        self.assertEqual(view["values"]["sheet_id"], "")
-        self.assertEqual(view["env"]["values"]["sheet_id"], "")
-        site = Client().get("/api/sheet-config/").json()
-        self.assertEqual((site["scope"], site["source"], site["values"]["sheet_id"]), ("site", "env", "id-feuille-du-site"))
+        self.assertEqual((view["source"], view["mode"], view["values"]["sheet_id"]), ("none", "none", ""))
+        self.assertNotIn("env", view)  # GOOGLE_SHEET_ID du .env : plus lu du tout
 
     def test_configs_are_isolated(self):
         alice = self.sign_in()
@@ -310,19 +287,17 @@ class PerAccountSheetTests(AccountBase):
         self.assertEqual(self.put(alice, "/api/sheet-config/", {"sheet_id": "id-alice"}).status_code, 200)
         self.assertEqual(alice.get("/api/sheet-config/").json()["values"]["sheet_id"], "id-alice")
         self.assertEqual(bob.get("/api/sheet-config/").json()["values"]["sheet_id"], "")
-        self.assertEqual(Client().get("/api/sheet-config/").json()["values"]["sheet_id"], "id-feuille-du-site")
-        self.assertFalse(SheetConfig.objects.filter(user__isnull=True).exists())  # site : toujours le .env
+        self.assertFalse(SheetConfig.objects.filter(user__isnull=True).exists())  # aucune ligne sans compte
         alice.delete("/api/sheet-config/", HTTP_X_CSRFTOKEN=alice.csrf)
         self.assertEqual(alice.get("/api/sheet-config/").json()["source"], "none")
 
-    def test_site_and_account_configs_coexist(self):
-        """La ligne du site (identifiant 1, comme avant) et celle d'un compte vivent ensemble."""
-        visitor = Client()
-        self.assertEqual(self.put(visitor, "/api/sheet-config/", {"sheet_id": "id-site-saisi", "sync_tabs": "portfolio"}).status_code, 200)
+    def test_old_site_row_is_ignored(self):
+        """Ligne sans compte d'une ancienne installation (delete_site_data la supprime) : aucun compte ne la voit."""
+        SheetConfig.objects.create(user=None, sheet_id="id-ancien-site", sync_tabs="portfolio")
         alice = self.sign_in()
+        self.assertEqual(alice.get("/api/sheet-config/").json()["values"]["sheet_id"], "")
         self.assertEqual(self.put(alice, "/api/sheet-config/tabs/", {"sync_tabs": "portfolio, budget"}).status_code, 200)
-        self.assertEqual(SheetConfig.objects.count(), 2)
-        self.assertEqual(visitor.get("/api/sheet-config/").json()["values"]["sheet_id"], "id-site-saisi")
+        self.assertEqual(SheetConfig.objects.get(user=None).sync_tabs, "portfolio")
 
     def make_table(self, owner, name, rows):
         table = SheetTable.objects.create(user=owner, name=name, columns=["Asset"], row_count=len(rows), source="x")
@@ -336,7 +311,7 @@ class PerAccountSheetTests(AccountBase):
         self.make_table(None, "portfolio", [{"Asset": "site"}])
         self.make_table(alice_user, "portfolio", [{"Asset": "alice"}])
 
-        self.assertEqual(Client().get("/api/data/portfolio/").json()["rows"], [{"Asset": "site"}])
+        self.assertEqual(Client().get("/api/data/portfolio/").status_code, 401)  # sans session : rien
         self.assertEqual(alice.get("/api/data/portfolio/").json()["rows"], [{"Asset": "alice"}])
         self.assertEqual(bob.get("/api/data/").json(), [])
         self.assertEqual(bob.get("/api/data/portfolio/").status_code, 404)
@@ -357,6 +332,5 @@ class PerAccountSheetTests(AccountBase):
         self.assertEqual(opened.call_args.args[0].owner, alice_user)
         self.assertEqual(opened.call_args.args[0].sheet_id, "id-alice")
         self.assertEqual(alice.get("/api/data/portfolio/").json()["rows"], [{"Asset": "crypto", "Assets Master Currency": 10}])
-        # Les tables du site ne sont ni écrasées ni retirées
+        # Les tables sans compte (ancienne installation) ne sont ni écrasées ni retirées
         self.assertEqual(sorted(SheetTable.objects.filter(user=None).values_list("name", flat=True)), ["ancien", "portfolio"])
-        self.assertEqual(Client().get("/api/data/portfolio/").json()["rows"], [{"Asset": "site"}])

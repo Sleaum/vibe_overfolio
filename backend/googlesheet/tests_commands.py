@@ -120,6 +120,6 @@ class DeleteSiteDataTests(TestCase):
     def test_a_new_account_no_longer_recreates_the_site_profile(self):
         self.run_command("--noinput")
         bob = get_user_model().objects.create_user(username="bob")
-        Profile.copy_site_profile(bob)
+        Profile.objects.get_or_create(user=bob)  # comme à la première connexion (accounts.services)
         self.assertTrue(Profile.objects.filter(user=bob).exists())
         self.assertFalse(Profile.objects.filter(user__isnull=True).exists())
