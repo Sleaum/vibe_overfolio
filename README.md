@@ -1375,7 +1375,7 @@ docker compose exec -T backend python manage.py update_fx_rates --recompute
 
 ## Interface
 
-Le front est en Vue 3 (`<script setup>`), Tailwind 3, ECharts et vue-i18n. Il ne lit que la base, par `/api/data/...` : l'API et le backend ne sont pas concernés par l'interface.
+Le front est en Vue 3 (`<script setup>`), Tailwind 3, ECharts 6 (avec vue-echarts 8) et vue-i18n. Il ne lit que la base, par `/api/data/...` : l'API et le backend ne sont pas concernés par l'interface.
 
 Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-client` (frontières des pays, page Strategy), `html2canvas` et `jspdf` (bouton PDF).
 
