@@ -1887,6 +1887,8 @@ Accessibilité : lien « Aller au contenu », menu mobile utilisable au clavier 
 
 Le site est proposé en **français** (langue par défaut et de secours), **anglais** et **thaï**. Tous les textes sont dans `frontend/src/i18n/`, un fichier par langue, avec exactement les mêmes clés.
 
+**Chargement** : seul le français est dans le fichier principal du site. L'anglais (`en-*.js`, 42 kB gzip) et le thaï (`th-*.js`, 51 kB gzip) sont des fichiers à part, chargés à la demande. `main.ts` attend les textes de la langue de départ avant le premier affichage, et `applyLocale` (`i18n/index.js`) charge ceux d'une nouvelle langue **avant** de basculer : jamais de passage par le français. Gain : le fichier principal passe de 1 567 à 1 187 kB (492 → 400 kB gzip), le worker de simulation de 605 à 225 kB. Dans les tests, `await localeReady()` attend la fin d'un changement de langue.
+
 ```
               i18n/index.js                          i18n/fr.json · en.json · th.json
    (liste des langues, langue de départ)              (mêmes clés, un texte chacune)

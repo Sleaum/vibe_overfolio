@@ -2,6 +2,9 @@
 //
 // - Les textes sont dans fr.json, en.json et th.json, avec exactement les mêmes clés (vérifié au build,
 //   plugin « langues » de vite.config.ts). Un texte manquant s'affiche en français (fallbackLocale).
+// - Seul le français est dans le fichier principal (langue par défaut et de secours) ; l'anglais et le thaï sont
+//   chargés à la demande (fichiers à part), avant le premier affichage pour la langue de départ (main.ts), puis au
+//   changement de langue : applyLocale attend leurs textes avant de basculer, sans passage par le français.
 // - Composants : `const { t } = useI18n()` puis `{{ t('nav.charts') }}`. Hors composant (lib/, routeur) : `t()` ci-dessous.
 // - Nombres et dates : lib/format.js, qui suit la langue active (intlLocale).
 // - Pour ajouter une langue : une entrée dans LANGUAGES et un fichier <code>.json avec toutes les clés.
@@ -10,9 +13,7 @@
 import { watch } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { readPreference, writePreference } from '../lib/preferences.js'
-import en from './en.json'
 import fr from './fr.json'
-import th from './th.json'
 
 /**
  * Langues proposées, dans l'ordre du menu.
@@ -40,7 +41,7 @@ export function browserLocale() {
 }
 
 /** Choix enregistré par ce navigateur, sinon la langue du navigateur (au démarrage, avant le profil). */
-function startingLocale() {
+export function startingLocale() {
   const saved = readPreference('locale')
   return known(saved) ? saved : browserLocale()
 }
@@ -54,9 +55,9 @@ const twoForms = (singular) => (choice, length) => (length < 2 ? 0 : singular(Ma
 
 export const i18n = createI18n({
   legacy: false,
-  locale: startingLocale(),
+  locale: DEFAULT_LOCALE, // la langue de départ est appliquée par main.ts, une fois ses textes chargés
   fallbackLocale: DEFAULT_LOCALE,
-  messages: { fr, en, th },
+  messages: { fr },
   pluralRules: { fr: twoForms((n) => n <= 1), en: twoForms((n) => n === 1), th: twoForms(() => false) },
 })
 
@@ -86,14 +87,55 @@ export function onLocaleChange(callback) {
   return watch(locale, callback)
 }
 
+// Textes des autres langues : un fichier chacun, chargé à la première demande
+const LOADERS = {
+  en: () => import('./en.json'),
+  th: () => import('./th.json'),
+}
+const loaded = new Set([DEFAULT_LOCALE])
+let wanted = DEFAULT_LOCALE
+let pending = Promise.resolve()
+
+/** Promesse du dernier changement de langue demandé (tests, attente avant une action qui dépend des textes). */
+export const localeReady = () => pending
+
+/** Charge les textes de la langue `code` s'ils ne le sont pas encore. */
+export async function loadMessages(code) {
+  if (loaded.has(code) || !LOADERS[code]) return
+  const module = await LOADERS[code]()
+  i18n.global.setLocaleMessage(code, module.default)
+  loaded.add(code)
+}
+
+/**
+ * Bascule sur la langue `code` une fois ses textes chargés (tout de suite s'ils le sont). Si une autre langue est
+ * demandée entre-temps, c'est elle qui gagne. Textes introuvables (réseau coupé) : la langue active ne change pas.
+ * @returns {Promise<void>}
+ */
+export function applyLocale(code) {
+  if (!known(code)) return Promise.resolve()
+  wanted = code
+  if (loaded.has(code)) {
+    locale.value = code
+    pending = Promise.resolve()
+    return pending
+  }
+  pending = loadMessages(code)
+    .then(() => {
+      if (wanted === code) locale.value = code
+    })
+    .catch(() => {})
+  return pending
+}
+
 /**
  * Change de langue et s'en souvient dans le navigateur (tests, démarrage). Le menu du compte passe par setLanguage de
  * lib/language.js, qui enregistre aussi le choix sur le profil d'un compte connecté.
  */
 export function setLocale(code) {
   if (!known(code)) return
-  locale.value = code
   writePreference('locale', code)
+  return applyLocale(code)
 }
 
 // <html lang="…"> suit la langue : lecteurs d'écran, césure, police du système pour le thaï
