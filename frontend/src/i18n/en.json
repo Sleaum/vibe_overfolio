@@ -2135,15 +2135,15 @@
     "help": "Privacy: replaces every amount with •••••; percentages stay visible."
   },
   "subscription": {
-    "reserved": "The Charts, Simulation and Models pages are for subscribers only.",
+    "reserved": "The Charts, Simulation, Models and Resources pages are for subscribers only.",
     "sheet": "Your account already has access to the GoogleSheet page: connect your sheet, click Refresh all and check that Overfolio reads your tabs correctly.",
     "soon": "Online subscription is coming soon to this page.",
     "openSheet": "Open GoogleSheet",
     "full": "Your account has access to the whole site.",
     "continue": "Continue",
-    "ended": "Your subscription has ended. The Charts, Simulation and Models pages are for subscribers only.",
+    "ended": "Your subscription has ended. The Charts, Simulation, Models and Resources pages are for subscribers only.",
     "plan": "Annual subscription",
-    "benefitAll": "The whole site: Charts, Simulation and Models, on top of GoogleSheet.",
+    "benefitAll": "The whole site: Charts, Simulation, Models and Resources, on top of GoogleSheet.",
     "benefitTrial": "{days}-day free trial: nothing is charged before the trial ends.",
     "benefitCancel": "Cancel anytime from “Manage my subscription”.",
     "benefitStripe": "Secure payment with Stripe: Overfolio never sees your card.",
@@ -2181,7 +2181,7 @@
       },
       "unpaid": {
         "title": "Payment pending",
-        "text": "The renewal was not paid and access to Charts, Simulation and Models is closed. Update your payment method in “Manage my subscription” to get it back."
+        "text": "The renewal was not paid and access to Charts, Simulation, Models and Resources is closed. Update your payment method in “Manage my subscription” to get it back."
       }
     },
     "cancel": "Cancel my subscription",

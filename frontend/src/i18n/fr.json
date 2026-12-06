@@ -2135,15 +2135,15 @@
     "help": "Privacy : remplace tous les montants par ••••• ; les pourcentages restent visibles."
   },
   "subscription": {
-    "reserved": "Les pages Charts, Simulation et Models sont réservées aux abonnés.",
+    "reserved": "Les pages Charts, Simulation, Models et Resources sont réservées aux abonnés.",
     "sheet": "Ton compte a déjà accès à la page GoogleSheet : branche ta feuille, clique sur Tout actualiser et vérifie qu’Overfolio lit bien tes onglets.",
     "soon": "L’abonnement en ligne arrive bientôt sur cette page.",
     "openSheet": "Ouvrir GoogleSheet",
     "full": "Ton compte a accès à tout le site.",
     "continue": "Continuer",
-    "ended": "Ton abonnement est terminé. Les pages Charts, Simulation et Models sont réservées aux abonnés.",
+    "ended": "Ton abonnement est terminé. Les pages Charts, Simulation, Models et Resources sont réservées aux abonnés.",
     "plan": "Abonnement annuel",
-    "benefitAll": "Tout le site : Charts, Simulation et Models, en plus de GoogleSheet.",
+    "benefitAll": "Tout le site : Charts, Simulation, Models et Resources, en plus de GoogleSheet.",
     "benefitTrial": "{days} jours d’essai gratuit : rien n’est débité avant la fin de l’essai.",
     "benefitCancel": "Résiliable à tout moment dans « Gérer mon abonnement ».",
     "benefitStripe": "Paiement sécurisé par Stripe : Overfolio ne voit jamais ta carte.",
@@ -2181,7 +2181,7 @@
       },
       "unpaid": {
         "title": "Paiement en attente",
-        "text": "Le renouvellement n’a pas été payé et l’accès à Charts, Simulation et Models est coupé. Mets à jour ton moyen de paiement dans « Gérer mon abonnement » pour le retrouver."
+        "text": "Le renouvellement n’a pas été payé et l’accès à Charts, Simulation, Models et Resources est coupé. Mets à jour ton moyen de paiement dans « Gérer mon abonnement » pour le retrouver."
       }
     },
     "cancel": "Résilier mon abonnement",

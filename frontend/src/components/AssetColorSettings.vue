@@ -80,7 +80,9 @@ const { t } = useI18n()
 // Ouvert sur grand écran (menu en colonne), replié sur petit écran (menu en onglets)
 const wide = typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches
 
-const portfolio = useTable('portfolio')
+// Table brute (?values=raw) : seule lecture de `portfolio` ouverte à un compte connecté sans abonnement (page GoogleSheet,
+// core/access.py SignedInForRawTable). La lecture habituelle répondrait 402 et mènerait à la page d'abonnement.
+const portfolio = useTable('portfolio', { raw: true })
 
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 
