@@ -179,6 +179,7 @@ overfolio/
 │           ├── amounts.js          # bouton Brut / Net de Charts : montants bruts, nets ou dettes seules
 │           ├── pdfExport.js        # bouton PDF : tout le site en un PDF, une page web = une page PDF
 │           ├── language.js         # langue choisie : navigateur, et profil d'un compte connecté (vue-i18n la suit)
+│           ├── staleBuild.js       # onglet ouvert pendant une mise en ligne : recharge la page au lieu d'une page qui ne se charge plus
 │           ├── privacy.js          # bouton Privacy : montants masqués (réglage du profil et du navigateur ; le masquage est dans format.js)
 │           ├── portfolioDate.js    # date des positions (table portfolio) affichée dans l'en-tête, à droite du titre
 │           ├── palette.js, chartTheme.js, echartsSetup.js   # couleurs et briques communes des graphiques
@@ -1481,6 +1482,8 @@ Une table facultative absente n'empêche pas la page de s'afficher. Avec `waitOp
 
 La classe `dark` sur `<html>` décide de tout : les composants n'utilisent que des noms de couleur (`bg-paper`, `text-ink`) et ne savent pas dans quel mode ils sont.
 
+
+**Mise en ligne et onglets ouverts** : chaque build vide `dist/` et donne de nouveaux noms aux fichiers (`/assets/…`, gardés un an en cache). `index.html` est servi avec `Cache-Control: no-cache` (`nginx/default.conf`) : le navigateur vérifie toujours qu'il a la dernière version. Un onglet resté ouvert pendant la mise en ligne demande encore les anciens fichiers en changeant de page : `lib/staleBuild.js` reconnaît l'erreur (`vite:preloadError`, ou une page du routeur qui ne se charge plus) et recharge la page demandée, au plus une fois toutes les 10 secondes.
 ### Les graphiques
 
 Chaque graphique a sa propre page `/charts/<nom>` : Budget et ceux de Flow, Envelopes et Volatility (un par période choisie ; l'adresse d'une autre période, `volatility-6-months`, s'ouvre aussi). Chacun est un fichier de `frontend/src/lib/charts/`. Il cherche les colonnes sous leur nom canonique (`Envelope`, `Sub Asset`…), celui que leur donne le serveur ; les autres noms acceptés sont dans `googlesheet/schema.py` (voir « Colonnes reconnues »).
