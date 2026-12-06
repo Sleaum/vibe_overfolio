@@ -22,12 +22,16 @@ describe('Patrimoine par devise : une échelle par devise', () => {
     expect(scales[1]).toEqual({ base: 0, max: 1 })
   })
 
-  it('un axe par devise, qui part de 0, et les barres sur leur axe', () => {
+  it('un axe par devise, qui part de 0 ; seul celui de la devise principale est affiché', () => {
     const months = [{ key: '2026-01' }, { key: '2026-02' }, { key: '2026-03' }]
-    const option = currencyOption(months, series)
+    const option = currencyOption(months, series, 'THB')
     expect(option.yAxis).toHaveLength(2)
     expect(option.yAxis.map((axis) => axis.min)).toEqual([0, 0])
-    expect(option.yAxis.map((axis) => axis.position)).toEqual(['left', 'right'])
+    expect(option.yAxis.map((axis) => axis.show)).toEqual([false, true])
     expect(option.series.map((serie) => serie.yAxisIndex)).toEqual([0, 1])
+    // L'axe affiché finit sur un nombre rond : 3 800 000 × 1,3 = 4 940 000 -> 5 000 000
+    expect(option.yAxis[1].max).toBe(5_000_000)
+    // Devise principale absente : la première
+    expect(currencyOption(months, series, 'USD').yAxis.map((axis) => axis.show)).toEqual([true, false])
   })
 })
