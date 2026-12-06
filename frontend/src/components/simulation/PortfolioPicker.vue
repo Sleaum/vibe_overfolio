@@ -6,12 +6,13 @@
 <template>
   <div>
     <label :for="id" class="block text-sm font-medium text-ink">{{ t('testedPortfolio.source.label') }}</label>
-    <select
+    <AppSelect
       :id="id"
-      :value="modelValue"
-      class="mt-1 w-full max-w-md rounded-lg border border-line-strong bg-paper px-3 py-2 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      :model-value="modelValue"
+      display="block"
+      class="mt-1 max-w-md"
       :aria-describedby="`${id}-aide`"
-      @change="emit('update:modelValue', $event.target.value)"
+      @update:model-value="emit('update:modelValue', $event)"
     >
       <optgroup :label="t('testedPortfolio.source.mine')">
         <option value="today">{{ t('testedPortfolio.source.today') }}</option>
@@ -20,13 +21,14 @@
       <optgroup :label="t('testedPortfolio.source.models')">
         <option v-for="model in MODEL_CHOICES" :key="model.key" :value="`model:${model.key}`">{{ model.name }}</option>
       </optgroup>
-    </select>
+    </AppSelect>
     <p :id="`${id}-aide`" class="mt-1 text-sm text-ink-3">{{ hint }}</p>
   </div>
 </template>
 
 <script setup>
 import { useI18n } from 'vue-i18n'
+import AppSelect from '../ui/AppSelect.vue'
 import { MODEL_CHOICES } from '../../lib/backtest.js'
 
 defineProps({

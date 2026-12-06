@@ -67,27 +67,9 @@
 
           <div>
             <label for="onglet" class="block text-sm font-medium text-ink">{{ t('sheetPage.tab') }}</label>
-            <div class="relative mt-1.5">
-              <select
-                id="onglet"
-                v-model="selected"
-                class="h-11 w-full appearance-none rounded-lg border border-line-strong bg-paper pl-3.5 pr-10 text-[0.9375rem] text-ink sm:w-72"
-              >
-                <option v-for="option in options" :key="option.name" :value="option.name">{{ option.label }}</option>
-              </select>
-              <svg
-                viewBox="0 0 20 20"
-                class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-2"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M5 8l5 5 5-5" />
-              </svg>
-            </div>
+            <AppSelect id="onglet" v-model="selected" size="lg" display="block" class="mt-1.5 sm:w-72">
+              <option v-for="option in options" :key="option.name" :value="option.name">{{ option.label }}</option>
+            </AppSelect>
           </div>
         </div>
 
@@ -260,6 +242,7 @@
 
 <script setup>
 import { useI18n } from 'vue-i18n'
+import AppSelect from '../components/ui/AppSelect.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'

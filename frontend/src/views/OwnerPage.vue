@@ -95,9 +95,9 @@
         </label>
         <label class="flex flex-col gap-1 text-sm text-ink-2">
           {{ t('owner.sortLabel') }}
-          <select v-model="sort" class="h-10 rounded-lg border border-line-strong bg-paper px-3 text-ink" data-testid="owner-sort">
+          <AppSelect v-model="sort" class="text-ink" data-testid="owner-sort">
             <option v-for="option in sortOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-          </select>
+          </AppSelect>
         </label>
       </div>
 
@@ -172,6 +172,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import AppSelect from '../components/ui/AppSelect.vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../components/ui/AppButton.vue'
 import { getOwnerAccounts, getOwnerSummary } from '../lib/api.js'

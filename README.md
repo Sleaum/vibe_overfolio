@@ -146,18 +146,19 @@ overfolio/
 │       │   ├── AccountSettings.vue # réglages du menu du compte : devise, langue, mode sombre, Privacy, PDF de tout le site
 │       │   ├── PdfProgress.vue     # bandeau de progression de l'export PDF (absent du PDF)
 │       │   ├── SettingErrors.vue   # mode clair / sombre, devise ou Privacy refusé par le serveur : message en bas à gauche
+│       │   ├── PeriodPicker.vue    # choix de la période (année, mois de début et de fin) de Flow et Performance
 │       │   ├── ConnectionSteps.vue # suivi des étapes sous le menu de gauche de /googlesheet : mode, feuille ou fichier, onglets, actualisation
 │       │   ├── StepCard.vue        # carte d'une étape de /googlesheet : rond numéroté, titre et état comme le suivi, puis le contenu
 │       │   ├── SheetSettings.vue   # formulaire « Connexion à ta feuille » de la page /googlesheet : lien, Drive ou fichier Excel
 │       │   ├── SyncTabs.vue        # « Onglets à synchroniser » et onglets du document à cocher (carte 3 de /googlesheet)
-│       │   ├── ui/                 # AppButton, SegmentedControl, LanguageSelect (langue), CurrencySelect (devise d'affichage) : lignes du menu du compte, MonthRangeSlider (mois de début et de fin)
+│       │   ├── ui/                 # AppButton, AppSelect (liste déroulante commune à tous les formulaires : cadre, flèche, focus, tailles sm, md, lg), SegmentedControl, LanguageSelect (langue), CurrencySelect (devise d'affichage) : lignes du menu du compte, MonthRangeSlider (mois de début et de fin)
 │       │   ├── landing/            # sections de la page de présentation : HeroPreview, BenefitsSection, ProcedureSection (les 4 étapes, avec l'aperçu de chaque page), ChartsGallery (vitrine de 8 vrais graphiques), FaqSection
 │       │   ├── models/             # page Models : MiniPie (petit camembert SVG de la comparaison), PortfolioIcon (dessin de chaque portefeuille), DiversifierFrontier (Target : frontière avec un actif diversifiant, onglets, curseurs, levier, graphique)
 │       │   ├── simulation/         # Backtesting et Stress testing (et la frontière de Models > Target) : PortfolioPicker (portefeuille à tester), PortfolioUnavailable (chargement, portefeuille impossible à tester), ProjectionSettings (départ, versement mensuel, objectif des méthodes qui projettent)
 │       │   └── charts/             # CurrencyPicker (devises de « Patrimoine par devise » : en haut de Flow, au-dessus du graphique sur sa page), WindowsPicker (pastilles de périodes : Volatility, Snapshot), BaseChart, ChartView, ChartCard, ChartGroup, ChartPanel (carte d'un graphique déjà calculé par sa page : Performance), DataTableView, TableSyncLabel (pied d'un graphique : date de synchronisation, cellules illisibles), ShareBars, StrategyCard, WorldMapCard
 │       ├── i18n/                   # langues : index.js (liste, langue de départ), fr.json, en.json, th.json (textes),
 │       │                           #   menu.js (noms des menus, toujours en anglais)
-│       ├── composables/            # useTable (charge une table ; la feuille de démo dans Charts en mode démo), usePageModel (tables d'une page, modèle et état), useTheme (clair / sombre), useLocale (langue), useReducedMotion, useTestedPortfolio (portefeuille à tester des méthodes de Simulation : répartition, montant), useProjection (départ, versement et objectif proposés, comme Monte Carlo)
+│       ├── composables/            # usePeriod (période d'une page dans l'adresse : ?annee=, ?de=, ?a=), useTable (charge une table ; la feuille de démo dans Charts en mode démo), usePageModel (tables d'une page, modèle et état), useTheme (clair / sombre), useLocale (langue), useReducedMotion, useTestedPortfolio (portefeuille à tester des méthodes de Simulation : répartition, montant), useProjection (départ, versement et objectif proposés, comme Monte Carlo)
 │       └── lib/
 │           ├── api.js              # appels /api/… (jeton CSRF ajouté aux requêtes qui modifient)
 │           ├── auth.js             # état de la connexion (session, niveau d'accès), se connecter, se déconnecter
