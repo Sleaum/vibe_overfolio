@@ -95,7 +95,7 @@ def google_callback(request):
     state_ok = bool(pending and state and constant_time_compare(state, pending.get("state", "")))
     if state_ok and pending.get("purpose") == "drive":
         # Mode 3 : les erreurs reviennent sur la page GoogleSheet, pas sur la page de connexion
-        next_url = pending.get("next") or "/sheet"
+        next_url = pending.get("next") or "/googlesheet"
         if not drive.is_configured():
             return redirect(with_param(next_url, "google_error", "google_drive_not_configured"))
         if request.GET.get("error") or not code:
@@ -131,7 +131,7 @@ def google_callback(request):
 @require_GET
 def drive_start(request):
     """Mode 3 : demande à Google l'accès aux feuilles que la personne choisira (scope drive.file)."""
-    next_url = safe_next(request.GET.get("next") or "/sheet")
+    next_url = safe_next(request.GET.get("next") or "/googlesheet")
     if not request.user.is_authenticated:
         return redirect(f"{LOGIN_PAGE}?next={quote(next_url)}")
     if level_of(request.user) == NONE:  # membres aussi : c'est la page GoogleSheet
@@ -156,7 +156,7 @@ def drive_start(request):
 
 def _drive_callback(request, pending, code):
     """Retour de Google après l'autorisation du mode 3 : jeton de rafraîchissement chiffré en base."""
-    next_url = pending.get("next") or "/sheet"
+    next_url = pending.get("next") or "/googlesheet"
 
     def fail(error_code):
         return redirect(with_param(next_url, "google_error", error_code))

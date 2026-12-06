@@ -210,7 +210,7 @@ export const saveSyncTabs = (syncTabs) =>
     body: JSON.stringify({ sync_tabs: syncTabs }),
   })
 
-// Profil gardé en base (un seul pour le site tant qu'il n'y a pas de comptes)
+// Profil gardé en base : celui du compte connecté (réglages retrouvés sur tous ses appareils)
 export const getProfile = () => request('/api/profile/')
 
 // Page Admin du propriétaire (lecture seule) : synthèse, puis comptes page par page.
