@@ -2695,6 +2695,14 @@
         "todo": "Refresh all to load your tabs into the database",
         "done": "Loaded on {date} · {count} tab in the database | Loaded on {date} · {count} tabs in the database"
       }
+    },
+    "reasons": {
+      "googleUnavailable": "Drive is not available on this server: choose the link or an Excel file",
+      "googleSignIn": "Sign in with Google to choose your sheet",
+      "googleAuthorize": "Allow access to your sheet, then choose it",
+      "googleRevoked": "Access removed: allow access to your sheet again",
+      "excelMissing": "File not found: import it again",
+      "otherDocument": "Some tabs in the database come from another sheet: refresh"
     }
   }
 }

@@ -25,9 +25,16 @@ describe('suivi des étapes de la connexion', () => {
     expect(model.steps[3].info).toMatchObject({ count: 2, date: '2026-12-06T10:05:00Z' })
   })
 
-  it('réglages changés après la lecture (autre feuille, autres onglets) : actualiser de nouveau', () => {
-    const model = connectionSteps({ config: config({ updated_at: '2026-12-06T11:00:00Z' }), method: 'public_link', tabs: TABS, tables: synced('2026-12-06T10:05:00Z') })
+  it('onglets en base lus dans une autre feuille : actualiser de nouveau', () => {
+    const tables = synced('2026-12-06T10:05:00Z').map((table) => ({ ...table, current: false }))
+    const model = connectionSteps({ config: config(), method: 'public_link', tabs: TABS, tables })
     expect(statuses(model)[3]).toBe('current')
+    expect(model.steps[3].info).toMatchObject({ count: 0, reason: 'otherDocument' })
+  })
+
+  it('mêmes réglages enregistrés de nouveau après la lecture : rien à actualiser', () => {
+    const model = connectionSteps({ config: config({ updated_at: '2026-12-06T11:00:00Z' }), method: 'public_link', tabs: TABS, tables: synced('2026-12-06T10:05:00Z') })
+    expect(model.done).toBe(4)
   })
 
   it('un onglet de la liste pas encore en base : actualisation à faire', () => {
@@ -44,5 +51,45 @@ describe('suivi des étapes de la connexion', () => {
   it('fichier Excel importé : son nom', () => {
     const model = connectionSteps({ config: { mode: 'excel', values: { doc_name: 'x.xlsx' }, excel: { name: 'overfolio.xlsx' } }, method: 'excel', tabs: TABS, tables: [] })
     expect(model.steps[1]).toMatchObject({ status: 'done', info: { name: 'overfolio.xlsx', method: 'excel' } })
+  })
+
+  describe('Drive (compte Google)', () => {
+    const drive = (google, extra = {}) => config({ mode: 'google', values: { sheet_id: 'abc', doc_name: 'Ma feuille' }, google, ...extra })
+    const ok = { available: true, signed_in: true, authorized: true }
+
+    it('feuille choisie, accès accordé : faite', () => {
+      const model = connectionSteps({ config: drive(ok), method: 'google', tabs: TABS, tables: synced('2026-12-06T10:05:00Z') })
+      expect(model.done).toBe(4)
+    })
+
+    it('accès retiré : la feuille est à refaire, même enregistrée, et la suite attend', () => {
+      const model = connectionSteps({ config: drive({ ...ok, authorized: false }), method: 'google', tabs: TABS, tables: synced('2026-12-06T10:05:00Z') })
+      expect(statuses(model)).toEqual(['done', 'current', 'todo', 'todo'])
+      expect(model.steps[1].info.reason).toBe('googleRevoked')
+    })
+
+    it('pas encore d’accès, ou pas connecté : la raison est dite', () => {
+      const link = config({ google: { ...ok, authorized: false } })
+      expect(connectionSteps({ config: link, method: 'google', tabs: TABS }).steps[1].info.reason).toBe('googleAuthorize')
+      const signedOut = config({ google: { available: true, signed_in: false, authorized: false } })
+      expect(connectionSteps({ config: signedOut, method: 'google', tabs: TABS }).steps[1].info.reason).toBe('googleSignIn')
+    })
+
+    it('Drive indisponible sur ce serveur : le mode est à changer', () => {
+      const model = connectionSteps({ config: config({ google: { available: false } }), method: 'google', tabs: TABS })
+      expect(statuses(model)).toEqual(['current', 'todo', 'todo', 'todo'])
+      expect(model.steps[0].info.reason).toBe('googleUnavailable')
+      expect(model.steps[1].info.reason).toBe('')
+    })
+  })
+
+  it('mode Excel enregistré mais fichier plus gardé par le serveur : à importer de nouveau', () => {
+    const model = connectionSteps({ config: { mode: 'excel', values: { doc_name: 'x.xlsx' }, excel: null }, method: 'excel', tabs: TABS, tables: [] })
+    expect(model.steps[1]).toMatchObject({ status: 'current', info: { reason: 'excelMissing' } })
+  })
+
+  it('lien enregistré : les réglages Google ne comptent pas', () => {
+    const model = connectionSteps({ config: config({ google: { available: false, signed_in: false, authorized: false } }), method: 'public_link', tabs: TABS, tables: synced('2026-12-06T10:05:00Z') })
+    expect(model.done).toBe(4)
   })
 })

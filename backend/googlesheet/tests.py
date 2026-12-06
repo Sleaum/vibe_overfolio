@@ -249,6 +249,14 @@ class OtherDocumentTests(TestCase):
         self.assertNotIn("inout", body["removed"])  # absent de la feuille ce coup-ci, mais même document
         self.assertEqual(SheetTable.objects.get(name="inout").row_count, 3)
 
+    def test_table_list_tells_which_tables_come_from_the_configured_document(self):
+        from .models import SheetTable
+
+        SheetTable.objects.create(name="portfolio", source="id-public", columns=["A"], row_count=2)
+        SheetTable.objects.create(name="stock", source="", columns=["A"], row_count=2)  # source inconnue : à jour
+        current = {row["name"]: row["current"] for row in self.client.get("/api/data/").json()}
+        self.assertEqual(current, {"portfolio": True, "stock": True, "ancien_onglet": False, "budget": False})
+
     def test_nothing_is_removed_if_the_document_cannot_be_opened(self):
         from .models import SheetTable
 
