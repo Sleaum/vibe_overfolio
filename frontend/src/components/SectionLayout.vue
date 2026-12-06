@@ -10,12 +10,15 @@
     l'adresse de la page ;
   - width : { column, content } : classes de largeur de la colonne (« lg:w-56 ») et du conteneur
     (« page-container », ou une largeur propre à la rubrique).
+  Colonne de gauche : collée en haut (sticky) seulement si elle tient dans la hauteur de l'écran (mesurée à chaque
+  changement de taille, de l'écran ou de la colonne) ; sinon elle défile avec la page. Jamais de barre de défilement.
   Emplacements : above-menu (bouton Brut / Net), below-menu (couleurs des actifs, dans GoogleSheet), et le contenu (par défaut <router-view>).
 -->
 <template>
   <div class="lg:flex lg:items-start lg:gap-10 py-8 lg:py-12" :class="width.content">
-    <!-- Colonne plus haute que l'écran (suivi des étapes de Connection + couleurs) : elle défile seule -->
-    <aside class="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:shrink-0 lg:overflow-y-auto lg:overscroll-contain" :class="width.column">
+    <!-- Collée en haut au défilement si elle tient dans l'écran ; plus haute (suivi des étapes de Connection et couleurs
+         des actifs déroulées) : elle défile avec la page, sans barre de défilement à elle -->
+    <aside ref="column" class="lg:shrink-0" :class="[width.column, fits ? 'lg:sticky lg:top-24' : '']">
       <slot name="above-menu" />
       <nav :aria-label="title">
         <p class="hidden px-3 text-xs font-semibold uppercase tracking-wide text-ink-3 lg:block">{{ title }}</p>
@@ -51,7 +54,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 const props = defineProps({
@@ -77,5 +80,28 @@ async function revealActive() {
   row.scrollTo({ left: active.offsetLeft - row.clientWidth / 2 + active.offsetWidth / 2, behavior: 'smooth' })
 }
 onMounted(revealActive)
+
+// Colonne collée en haut seulement si elle tient sous l'en-tête (top-24 = 6 rem), avec une marge en bas
+const column = ref(null)
+const fits = ref(true)
+const STICKY_TOP = 96
+const BOTTOM_GAP = 16
+function measure() {
+  if (!column.value || typeof window === 'undefined') return
+  fits.value = column.value.offsetHeight <= window.innerHeight - STICKY_TOP - BOTTOM_GAP
+}
+let observer = null
+onMounted(() => {
+  measure()
+  window.addEventListener('resize', measure)
+  if (typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(measure)
+    observer.observe(column.value)
+  }
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', measure)
+  observer?.disconnect()
+})
 watch(current, revealActive)
 </script>

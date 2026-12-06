@@ -480,7 +480,7 @@ Le site est réservé aux comptes connectés (voir « Connexion avec Google ») 
 
 ### Suivi des étapes de la connexion
 
-Sous le menu de gauche de GoogleSheet, sur la page Connection (`components/ConnectionSteps.vue`, que `SourcePage.vue` envoie par `Teleport` dans l'emplacement `googlesheet-etapes` de `SheetLayout.vue`, au-dessus des couleurs des actifs ; collé en haut avec le menu, la colonne défile seule si elle dépasse l'écran ; sous les onglets sur mobile), un suivi dit où en est le chargement de la feuille dans la base :
+Sous le menu de gauche de GoogleSheet, sur la page Connection (`components/ConnectionSteps.vue`, que `SourcePage.vue` envoie par `Teleport` dans l'emplacement `googlesheet-etapes` de `SheetLayout.vue`, au-dessus des couleurs des actifs ; collé en haut avec le menu tant que la colonne tient dans l'écran ; plus haute (couleurs des actifs déroulées), elle défile avec la page, sans barre de défilement à elle (`SectionLayout.vue`) ; sous les onglets sur mobile), un suivi dit où en est le chargement de la feuille dans la base :
 
 | Étape | Faite quand… | Résumé quand elle est faite |
 |---|---|---|
