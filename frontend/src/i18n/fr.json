@@ -1923,10 +1923,17 @@
       "sliderA11y": "Part visée pour {name}",
       "inputA11y": "Part visée pour {name}, en pourcentage",
       "finalAmount": "Montant visé en {year}",
-      "finalAmountHint": "Ton patrimoine d'aujourd'hui ({today}) plus tes versements jusque-là ({added}) et les intérêts composés ({interest}).",
       "rate": "Intérêt composé moyen",
       "ratePerYear": "% par an",
-      "rateHint": "Rendement annuel moyen supposé, appliqué chaque année à tout le patrimoine. Vide : sans rendement."
+      "rateHint": "Rendement annuel moyen supposé, appliqué chaque année à tout le patrimoine. Vide : sans rendement.",
+      "projection": "Projection",
+      "allocation": "Répartition visée",
+      "yearHint": "Dans {years} an. | Dans {years} ans.",
+      "breakdown": {
+        "today": "Patrimoine d'aujourd'hui",
+        "contributions": "Versements",
+        "interest": "Intérêts composés"
+      }
     },
     "compare": {
       "title": "Aujourd'hui et ta cible",
@@ -1964,7 +1971,6 @@
     },
     "growth": {
       "title": "Ton patrimoine année par année jusqu'en {year}",
-      "lead": "Avec {monthly} versés chaque mois et un intérêt composé moyen de {rate} % par an.",
       "today": "Aujourd'hui",
       "contributions": "Versements cumulés",
       "interest": "Intérêts cumulés",
