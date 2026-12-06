@@ -62,7 +62,7 @@
     "sheet": "GoogleSheet",
     "flow": "Wealth history",
     "snapshot": "Wealth today",
-    "strategy": "Brokerage account strategy",
+    "strategy": "Stock strategy",
     "envelopes": "Envelopes",
     "volatility": "Volatility",
     "simulation": "Simulation",

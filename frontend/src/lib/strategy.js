@@ -1,4 +1,4 @@
-// Page « Stratégie CTO » : sept anneaux à deux niveaux (secteur, moat, localisation, notation, business,
+// Page « Stratégie actions » : sept anneaux à deux niveaux (secteur, moat, localisation, notation, business,
 // place de cotation, instruments), calculés à partir de la table `portfolio`.
 // Les attributs d'une action (secteur, moat, note…) peuvent aussi vivre dans la table `stock` : chaque attribut
 // est cherché d'abord dans `portfolio`, puis dans `stock` (rattachée ligne à ligne par Ticker, Instrument ou Nom).
