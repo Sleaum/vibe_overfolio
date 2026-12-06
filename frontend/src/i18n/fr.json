@@ -1923,7 +1923,10 @@
       "sliderA11y": "Part visée pour {name}",
       "inputA11y": "Part visée pour {name}, en pourcentage",
       "finalAmount": "Montant visé en {year}",
-      "finalAmountHint": "Ton patrimoine d'aujourd'hui ({today}) plus tes versements jusque-là ({added}), sans rendement."
+      "finalAmountHint": "Ton patrimoine d'aujourd'hui ({today}) plus tes versements jusque-là ({added}) et les intérêts composés ({interest}).",
+      "rate": "Intérêt composé moyen",
+      "ratePerYear": "% par an",
+      "rateHint": "Rendement annuel moyen supposé, appliqué chaque année à tout le patrimoine. Vide : sans rendement."
     },
     "compare": {
       "title": "Aujourd'hui et ta cible",
@@ -1940,7 +1943,7 @@
         "todayAmount": "Montant aujourd'hui",
         "targetAmount": "Montant cible {year}"
       },
-      "moveHint": "Montant cible : ta part cible × la somme finale de {year}, c'est-à-dire ton patrimoine d'aujourd'hui plus tes versements jusque-là ({monthly} par mois, soit {added} ; sans rendement). « À investir ou vendre » : montant cible moins montant d'aujourd'hui, + à investir, − à vendre. Le plan ci-dessous répartit ces mouvements année par année.",
+      "moveHint": "Montant cible : ta part cible × la somme finale de {year}, c'est-à-dire ton patrimoine d'aujourd'hui plus tes versements jusque-là ({monthly} par mois, soit {added}) et les intérêts composés. « À investir ou vendre » : montant cible moins montant d'aujourd'hui, + à investir, − à vendre. Le plan ci-dessous répartit ces mouvements année par année.",
       "total": "Total"
     },
     "plan": {
@@ -1954,10 +1957,19 @@
       "buyBack": "Achète {amount} de {name}",
       "sell": "Vends {amount} de {name}",
       "nothing": "Aucune action à prévoir.",
-      "assumption": "Hypothèses simples : pas de rendement ni d'inflation, montants d'aujourd'hui dans la devise d'affichage, versements placés une fois par an. Recalcule le plan après chaque synchronisation.",
+      "assumption": "Hypothèses simples : un intérêt composé moyen chaque année ({rate} % par an), pas d'inflation, montants dans la devise d'affichage, versements placés une fois par an. Recalcule le plan après chaque synchronisation.",
       "tableCaption": "Plan d'actions année par année : montant à verser ou acheter (+) et à vendre (−) par catégorie",
       "year": "Année",
       "legend": "+ : à verser (ou à racheter la dernière année) · − : à vendre. Survole une case pour la phrase complète."
+    },
+    "growth": {
+      "title": "Ton patrimoine année par année jusqu'en {year}",
+      "lead": "Avec {monthly} versés chaque mois et un intérêt composé moyen de {rate} % par an.",
+      "today": "Aujourd'hui",
+      "contributions": "Versements cumulés",
+      "interest": "Intérêts cumulés",
+      "total": "Total",
+      "summary": "Patrimoine projeté jusqu'en {year} : {total}, dont {added} de versements et {interest} d'intérêts."
     }
   },
   "performancePage": {

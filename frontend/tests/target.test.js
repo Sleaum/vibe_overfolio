@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CLASSES } from '../src/lib/models.js'
-import { OTHER, TOLERANCE, buildPlan, categories, classOfRow, currentAmounts, maxGap, targetAmounts, targetSum } from '../src/lib/target.js'
+import { OTHER, TOLERANCE, buildPlan, categories, classOfRow, currentAmounts, maxGap, projectTotals, targetAmounts, targetSum } from '../src/lib/target.js'
 import { portfolioCleanTable } from './fixtures/index.js'
 
 describe('buildPlan : versements puis ventes', () => {
@@ -191,5 +191,35 @@ describe('montants cibles à la date visée', () => {
     const plan = buildPlan({ amounts, target, monthly: 500, fromYear: 2026, toYear: 2030 })
     const finalSum = Object.values(plan.final).reduce((s, v) => s + v, 0)
     expect(targetAmounts({ amounts, target, monthly: 500, fromYear: 2026, toYear: 2030 }).finalTotal).toBeCloseTo(finalSum)
+  })
+})
+
+describe('intérêt composé moyen', () => {
+  it('chaque année : total × (1 + taux) puis les versements de l’année', () => {
+    const path = projectTotals({ today: 1000, monthly: 100, rate: 10, fromYear: 2026, toYear: 2028 })
+    expect(path.map((p) => p.year)).toEqual([2026, 2027, 2028])
+    expect(path[1].total).toBeCloseTo(1000 * 1.1 + 1200)
+    expect(path[2].total).toBeCloseTo((1000 * 1.1 + 1200) * 1.1 + 1200)
+    const last = path[2]
+    expect(last.contributions).toBe(2400)
+    expect(last.total).toBeCloseTo(1000 + last.contributions + last.interest)
+  })
+
+  it('sans taux : pas d’intérêts', () => {
+    const path = projectTotals({ today: 1000, monthly: 100, rate: 0, fromYear: 2026, toYear: 2030 })
+    expect(path.at(-1)).toMatchObject({ total: 1000 + 4 * 1200, interest: 0 })
+  })
+
+  it('montant visé, plan et projection ont la même somme finale', () => {
+    const amounts = { equity: 60000, bonds: 40000 }
+    const target = { equity: 70, bonds: 30 }
+    const args = { amounts, target, monthly: 500, rate: 5, fromYear: 2026, toYear: 2035 }
+    const result = targetAmounts(args)
+    const plan = buildPlan(args)
+    const planSum = Object.values(plan.final).reduce((s, v) => s + v, 0)
+    expect(result.finalTotal).toBeCloseTo(planSum)
+    expect(result.finalTotal).toBeCloseTo(result.path.at(-1).total)
+    expect(Object.values(result.rows).reduce((s, row) => s + row.diff, 0)).toBeCloseTo(result.added + result.interest)
+    expect(result.interest).toBeGreaterThan(0)
   })
 })
