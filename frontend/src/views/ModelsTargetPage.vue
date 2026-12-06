@@ -34,7 +34,7 @@
           <p v-else class="flex items-center justify-center rounded-lg bg-wash p-6 text-center text-sm text-ink-2">{{ t('targetPage.compare.emptyTarget') }}</p>
         </div>
         <div class="overflow-x-auto border-t border-line">
-          <table class="w-full min-w-[36rem] border-collapse text-sm">
+          <table class="w-full min-w-[52rem] border-collapse text-sm">
             <caption class="sr-only">{{ t('targetPage.compare.tableCaption') }}</caption>
             <thead>
               <tr class="border-b border-line-strong text-left text-xs font-semibold text-ink-3">
@@ -42,7 +42,9 @@
                 <th scope="col" class="px-3 py-3 text-right">{{ t('targetPage.compare.columns.today') }}</th>
                 <th scope="col" class="px-3 py-3 text-right">{{ t('targetPage.compare.columns.target') }}</th>
                 <th scope="col" class="px-3 py-3 text-right">{{ t('targetPage.compare.columns.gap') }}</th>
-                <th scope="col" class="px-4 py-3 text-right sm:px-6">{{ t('targetPage.compare.columns.move') }}</th>
+                <th scope="col" class="px-3 py-3 text-right">{{ t('targetPage.compare.columns.todayAmount') }}</th>
+                <th scope="col" class="px-3 py-3 text-right">{{ t('targetPage.compare.columns.targetAmount', { year: target.year }) }}</th>
+                <th scope="col" class="px-4 py-3 text-right sm:px-6">{{ t('targetPage.compare.columns.move', { year: target.year }) }}</th>
               </tr>
             </thead>
             <tbody>
@@ -56,12 +58,28 @@
                 <td class="px-3 py-2.5 text-right tabular-nums text-ink">{{ formatDecimal(row.today) }} %</td>
                 <td class="px-3 py-2.5 text-right tabular-nums text-ink">{{ formatDecimal(row.target) }} %</td>
                 <td class="px-3 py-2.5 text-right tabular-nums" :class="Math.abs(row.gap) <= TOLERANCE ? 'text-ink-3' : 'text-ink'">{{ signedPoints(row.gap) }}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums sm:px-6" :class="row.move < 0 ? 'text-danger' : 'text-ink'">{{ signedAmount(row.move) }}</td>
+                <td class="px-3 py-2.5 text-right tabular-nums text-ink">{{ formatAmount(row.todayAmount) }}</td>
+                <td class="px-3 py-2.5 text-right tabular-nums text-ink">{{ formatAmount(row.targetAmount) }}</td>
+                <td class="px-4 py-2.5 text-right tabular-nums font-medium sm:px-6" :class="row.move < 0 ? 'text-danger' : 'text-ink'">{{ signedAmount(row.move) }}</td>
               </tr>
             </tbody>
+            <!-- Totaux : aujourd'hui, somme finale (versements compris), et ce que les versements ajoutent -->
+            <tfoot v-if="finalAmounts">
+              <tr class="border-t border-line-strong font-semibold text-ink">
+                <th scope="row" class="px-4 py-3 text-left sm:px-6">{{ t('targetPage.compare.total') }}</th>
+                <td class="px-3 py-3 text-right tabular-nums">100 %</td>
+                <td class="px-3 py-3 text-right tabular-nums">{{ formatDecimal(targetTotal) }} %</td>
+                <td class="px-3 py-3"></td>
+                <td class="px-3 py-3 text-right tabular-nums">{{ formatAmount(current.total) }}</td>
+                <td class="px-3 py-3 text-right tabular-nums">{{ formatAmount(finalAmounts.finalTotal) }}</td>
+                <td class="px-4 py-3 text-right tabular-nums sm:px-6">{{ signedAmount(finalAmounts.added) }}</td>
+              </tr>
+            </tfoot>
           </table>
         </div>
-        <p class="px-4 py-3 text-xs text-ink-3 sm:px-6">{{ t('targetPage.compare.moveHint') }}</p>
+        <p class="px-4 py-3 text-xs text-ink-3 sm:px-6">
+          {{ t('targetPage.compare.moveHint', { year: target.year, monthly: formatAmount(monthly), added: formatAmount(finalAmounts?.added ?? 0) }) }}
+        </p>
       </template>
     </section>
 
@@ -235,7 +253,7 @@ import { MODELS, modelColors } from '../lib/models.js'
 import { clearTarget, modelTarget, targetError, updateTarget } from '../lib/modelTarget.js'
 import { CONTEXT, assignAssetColors } from '../lib/palette.js'
 import { averageContribution } from '../lib/simulation.js'
-import { BASES, OTHER, TOLERANCE, buildPlan, categories, currentAmounts, targetSum } from '../lib/target.js'
+import { BASES, OTHER, TOLERANCE, buildPlan, categories, currentAmounts, targetAmounts, targetSum } from '../lib/target.js'
 
 const { t } = useI18n()
 
@@ -351,10 +369,22 @@ const pieLabel = (slices) =>
     .map((s) => t('modelsPage.sliceTitle', { label: s.name, value: formatDecimal(Math.round(s.value * 10) / 10) }))
     .join(', ')
 
+// Somme finale à la date cible (aujourd'hui + versements, sans rendement) et montant visé par catégorie :
+// cible % × somme finale ; « À investir ou vendre » = montant visé − montant d'aujourd'hui (lib/target.js)
+const finalAmounts = computed(() =>
+  current.value
+    ? targetAmounts({ amounts: current.value.amounts, target: shares.value, monthly: monthly.value, fromYear: thisYear, toYear: target.value.year })
+    : null,
+)
+const targetTotal = computed(() => targetSum(shares.value))
+
 const gapRows = computed(() =>
   rows.value
     .filter((row) => row.today > 0.05 || row.target > 0)
-    .map((row) => ({ ...row, gap: row.target - row.today, move: ((row.target - row.today) / 100) * (current.value?.total ?? 0) })),
+    .map((row) => {
+      const amounts = finalAmounts.value?.rows[row.key] ?? { today: 0, wanted: 0, diff: 0 }
+      return { ...row, gap: row.target - row.today, todayAmount: amounts.today, targetAmount: amounts.wanted, move: amounts.diff }
+    }),
 )
 
 const signedPoints = (value) => {

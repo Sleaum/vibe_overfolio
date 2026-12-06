@@ -1934,9 +1934,12 @@
         "today": "Aujourd'hui",
         "target": "Cible",
         "gap": "Écart",
-        "move": "À déplacer aujourd'hui"
+        "move": "À investir ou vendre d'ici {year}",
+        "todayAmount": "Montant aujourd'hui",
+        "targetAmount": "Montant cible {year}"
       },
-      "moveHint": "« À déplacer aujourd'hui » : ce qu'il faudrait acheter (+) ou vendre (−) pour être à la cible tout de suite. Le plan ci-dessous y arrive plutôt avec tes versements."
+      "moveHint": "Montant cible : ta part cible × la somme finale de {year}, c'est-à-dire ton patrimoine d'aujourd'hui plus tes versements jusque-là ({monthly} par mois, soit {added} ; sans rendement). « À investir ou vendre » : montant cible moins montant d'aujourd'hui, + à investir, − à vendre. Le plan ci-dessous répartit ces mouvements année par année.",
+      "total": "Total"
     },
     "plan": {
       "title": "Plan d'actions jusqu'en {year}",
