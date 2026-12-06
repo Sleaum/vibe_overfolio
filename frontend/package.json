@@ -12,12 +12,12 @@
     "redirects": "node scripts/redirects.js"
   },
   "dependencies": {
-    "echarts": "^5.5.1",
+    "echarts": "^6.1.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "topojson-client": "^3.1.0",
     "vue": "^3.5.46",
-    "vue-echarts": "^7.0.3",
+    "vue-echarts": "^8.3.2",
     "vue-i18n": "^11.4.23",
     "vue-router": "^4.6.5",
     "world-atlas": "^2.0.2"

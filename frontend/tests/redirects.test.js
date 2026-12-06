@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { CONFIG_FILES, withRedirects } from '../scripts/redirects.js'
+import { CONFIG_FILE, withRedirects } from '../scripts/redirects.js'
 import { getChart } from '../src/lib/charts/index.js'
 import { sitePages } from '../src/lib/pdfExport.js'
 import { SIMULATION_MENU } from '../src/lib/simulationMenu.js'
@@ -25,13 +25,10 @@ describe('anciennes adresses', () => {
     expect(legacyChartSlug('inconnu')).toBe('inconnu')
   })
 
-  // nginx/default.conf n'est pas dans le contexte du build Docker du frontend (dossier frontend/ seul) : vérifié en local
-  it('la configuration nginx a les redirections à jour (sinon : npm run redirects)', () => {
-    const files = CONFIG_FILES.filter((file) => fs.existsSync(file))
-    expect(files.length).toBeGreaterThan(0)
-    for (const file of files) {
-      const text = fs.readFileSync(file, 'utf8')
-      expect(withRedirects(text), file).toBe(text)
-    }
+  // nginx/default.conf n'est pas dans le contexte du build Docker du frontend (dossier frontend/ seul) : vérifié en
+  // local et en CI, sauté dans l'image
+  it.skipIf(!fs.existsSync(CONFIG_FILE))('la configuration nginx a les redirections à jour (sinon : npm run redirects)', () => {
+    const text = fs.readFileSync(CONFIG_FILE, 'utf8')
+    expect(withRedirects(text)).toBe(text)
   })
 })

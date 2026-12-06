@@ -257,7 +257,7 @@ def open_public_spreadsheet(sheet_id: str) -> PublicSpreadsheet:
 
 # ---------- Fichier Excel importé depuis l'ordinateur (mode 3) ----------
 
-EXCEL_MAX_BYTES = 10 * 1024 * 1024  # comme client_max_body_size de frontend/nginx.conf
+EXCEL_MAX_BYTES = 10 * 1024 * 1024  # sous client_max_body_size de nginx/default.conf (20 Mo)
 EXCEL_MAX_UNZIPPED = 100 * 1024 * 1024  # contenu décompressé : un fichier piégé ne doit pas remplir la mémoire
 
 

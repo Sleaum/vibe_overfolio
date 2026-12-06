@@ -31,36 +31,7 @@
         @changed="reloadHistory"
       />
       <div v-if="years.length > 1 || months.length > 1" :class="{ 'border-t border-line pt-4': currencies }">
-        <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div v-if="years.length > 1">
-            <label for="annee" class="block text-sm font-medium text-ink-2">{{ t('flowPage.period') }}</label>
-            <select
-              id="annee"
-              :value="year"
-              class="mt-1 rounded-lg border border-line-strong bg-paper px-3 py-2 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              @change="setYear($event.target.value)"
-            >
-              <option value="">{{ t('flowPage.allYears') }}</option>
-              <option v-for="option in years" :key="option" :value="option">{{ option }}</option>
-            </select>
-          </div>
-          <div v-if="months.length > 1" class="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p class="font-medium text-ink" aria-live="polite" data-testid="month-range-label">
-              {{ formatMonthKey(range.from) }} → {{ formatMonthKey(range.to) }}
-            </p>
-            <AppButton v-if="range.limited" variant="secondary" size="sm" @click="setMonths(null)">
-              {{ year ? t('flowPage.wholeYear') : t('flowPage.wholePeriod') }}
-            </AppButton>
-          </div>
-        </div>
-        <MonthRangeSlider
-          v-if="months.length > 1"
-          class="mt-4"
-          :months="months"
-          :from="range.from"
-          :to="range.to"
-          @change="setMonths"
-        />
+        <PeriodPicker id="annee" :years="years" :year="year" :months="months" :range="range" @year="setYear" @months="setMonths" />
       </div>
     </section>
     <p v-if="periodNote" class="mt-4 max-w-3xl text-sm text-ink-2" aria-live="polite">
@@ -82,50 +53,25 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import ChartGroup from '../components/charts/ChartGroup.vue'
 import CurrencyPicker from '../components/charts/CurrencyPicker.vue'
-import AppButton from '../components/ui/AppButton.vue'
-import MonthRangeSlider from '../components/ui/MonthRangeSlider.vue'
+import PeriodPicker from '../components/PeriodPicker.vue'
+import { usePeriod } from '../composables/usePeriod.js'
 import { availableCurrencies, selectedCurrencies } from '../lib/currencies.js'
 import { filterByMonths, filterByYear, monthsOf, yearsOf } from '../lib/charts/flowData.js'
 import { FLOW_CHARTS } from '../lib/charts/index.js'
 import { formatMonthKey } from '../lib/format.js'
 
 const { t } = useI18n()
-const route = useRoute()
-const router = useRouter()
 const group = ref(null)
 
 // La table history est déjà chargée par les graphiques (mois prochain compris) : années, mois et devises en viennent
 const history = computed(() => group.value?.tableOf('history')?.data?.value)
 const years = computed(() => yearsOf(history.value))
-const year = computed(() => {
-  const asked = String(route.query.annee ?? '')
-  return /^\d{4}$/.test(asked) ? asked : ''
+const { year, months, range, setYear, setMonths } = usePeriod({
+  years: () => years.value,
+  monthsOf: (chosen) => monthsOf(history.value, chosen),
 })
-const months = computed(() => monthsOf(history.value, year.value))
-
-// Mois de début et de fin (?de=2026-03&a=2026-09) : un mois absent de la période choisie est ignoré
-const range = computed(() => {
-  const list = months.value
-  const asked = (key) => {
-    const value = String(route.query[key] ?? '')
-    return list.includes(value) ? value : ''
-  }
-  const [first, last] = [list[0] ?? '', list[list.length - 1] ?? '']
-  let [from, to] = [asked('de') || first, asked('a') || last]
-  if (from > to) [from, to] = [to, from]
-  return { from, to, limited: Boolean(list.length) && (from !== first || to !== last) }
-})
-
-// Changer d'année remet les mois à toute l'année
-const setYear = (value) => router.replace({ query: { ...route.query, annee: value || undefined, de: undefined, a: undefined } })
-function setMonths(chosen) {
-  const list = months.value
-  const full = !chosen || (chosen.from === list[0] && chosen.to === list[list.length - 1])
-  router.replace({ query: { ...route.query, de: full ? undefined : chosen.from, a: full ? undefined : chosen.to } })
-}
 
 // « Patrimoine et tendance » (allMonths) garde toute l'année choisie : une tendance sur quelques mois ne dirait rien
 const onlyPeriod = (table, spec) => {

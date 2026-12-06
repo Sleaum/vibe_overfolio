@@ -22,29 +22,7 @@
       :aria-label="t('performancePage.settings')"
       data-testid="performance-settings"
     >
-      <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div v-if="years.length > 1">
-          <label for="annee-performance" class="block text-sm font-medium text-ink-2">{{ t('flowPage.period') }}</label>
-          <select
-            id="annee-performance"
-            :value="year"
-            class="mt-1 rounded-lg border border-line-strong bg-paper px-3 py-2 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            @change="setYear($event.target.value)"
-          >
-            <option value="">{{ t('flowPage.allYears') }}</option>
-            <option v-for="option in years" :key="option" :value="option">{{ option }}</option>
-          </select>
-        </div>
-        <div v-if="months.length > 1" class="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p class="font-medium text-ink" aria-live="polite" data-testid="month-range-label">
-            {{ formatMonthKey(range.from) }} → {{ formatMonthKey(range.to) }}
-          </p>
-          <AppButton v-if="range.limited" variant="secondary" size="sm" @click="setMonths(null)">
-            {{ year ? t('flowPage.wholeYear') : t('flowPage.wholePeriod') }}
-          </AppButton>
-        </div>
-      </div>
-      <MonthRangeSlider v-if="months.length > 1" class="mt-4" :months="months" :from="range.from" :to="range.to" @change="setMonths" />
+      <PeriodPicker id="annee-performance" :years="years" :year="year" :months="months" :range="range" @year="setYear" @months="setMonths" />
     </section>
 
     <PageState
@@ -162,12 +140,11 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
 import PageState from '../components/PageState.vue'
 import ChartPanel from '../components/charts/ChartPanel.vue'
-import AppButton from '../components/ui/AppButton.vue'
-import MonthRangeSlider from '../components/ui/MonthRangeSlider.vue'
+import PeriodPicker from '../components/PeriodPicker.vue'
 import { usePageModel } from '../composables/usePageModel.js'
+import { usePeriod } from '../composables/usePeriod.js'
 import { DataError } from '../lib/aggregate.js'
 import { currencyLabel, formatAmount, formatDateLong, formatDecimal, formatMonthKey, percent } from '../lib/format.js'
 import { readPreference, writePreference } from '../lib/preferences.js'
@@ -177,8 +154,6 @@ import { signedPercent2 } from '../lib/snapshot.js'
 import { tList } from '../i18n/index.js'
 
 const { t } = useI18n()
-const route = useRoute()
-const router = useRouter()
 
 // history avec les positions actuelles (mois prochain du serveur) ; inout facultative mais attendue : sans elle, les
 // versements ne peuvent pas être mis à part (la page le dit)
@@ -205,28 +180,10 @@ const { status, model, error, missingTable, reload } = usePageModel({
 
 const points = computed(() => (status.value === 'ready' ? model.value.points : []))
 const years = computed(() => [...new Set(points.value.map((p) => p.key.slice(0, 4)))].sort().reverse())
-const year = computed(() => {
-  const asked = String(route.query.annee ?? '')
-  return years.value.includes(asked) ? asked : ''
+const { year, months, range, setYear, setMonths } = usePeriod({
+  years: () => years.value,
+  monthsOf: (chosen) => monthKeys(points.value).filter((key) => !chosen || key.startsWith(`${chosen}-`)),
 })
-const months = computed(() => monthKeys(points.value).filter((key) => !year.value || key.startsWith(`${year.value}-`)))
-const range = computed(() => {
-  const list = months.value
-  const asked = (key) => {
-    const value = String(route.query[key] ?? '')
-    return list.includes(value) ? value : ''
-  }
-  const [first, last] = [list[0] ?? '', list[list.length - 1] ?? '']
-  let [from, to] = [asked('de') || first, asked('a') || last]
-  if (from > to) [from, to] = [to, from]
-  return { from, to, limited: Boolean(list.length) && (from !== first || to !== last) }
-})
-const setYear = (value) => router.replace({ query: { ...route.query, annee: value || undefined, de: undefined, a: undefined } })
-function setMonths(chosen) {
-  const list = months.value
-  const full = !chosen || (chosen.from === list[0] && chosen.to === list[list.length - 1])
-  router.replace({ query: { ...route.query, de: full ? undefined : chosen.from, a: full ? undefined : chosen.to } })
-}
 
 /* ---------- Taux sans risque (préférence du navigateur) ---------- */
 

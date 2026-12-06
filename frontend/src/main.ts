@@ -5,8 +5,9 @@ import App from './App.vue'
 import VChart from 'vue-echarts'
 import { use } from 'echarts/core'
 import router from './router'
-import { i18n } from './i18n/index.js'
+import { applyLocale, i18n, startingLocale } from './i18n/index.js'
 import { startSession } from './lib/profile.js'
+import { reloadOnStaleBuild } from './lib/staleBuild.js'
 
 import {
   CanvasRenderer
@@ -30,11 +31,16 @@ use([
   LegendComponent
 ])
 
+// Onglet ouvert pendant une mise en ligne : recharge au lieu d'une page qui ne se charge plus
+reloadOnStaleBuild(router)
+
 const app = createApp(App)
 app.component('v-chart', VChart)
 app.use(router)
 app.use(i18n)
-app.mount('#app')
+// Langue de départ (choix du navigateur, sinon sa langue) : ses textes avant le premier affichage, sans passer
+// par le français ; le site s'affiche quand même si le chargement échoue
+applyLocale(startingLocale()).finally(() => app.mount('#app'))
 
 // Connexion (compte Google) puis réglages du profil en base : couleurs des types d'actifs, et mode clair / sombre
 // pour un compte connecté. Les graphiques se recolorent dès leur arrivée.

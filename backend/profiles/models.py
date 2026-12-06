@@ -4,11 +4,10 @@ from django.db import models
 
 class Profile(models.Model):
     """
-    Réglages d'une personne, gardés en base (couleurs des types d'actifs…).
+    Réglages d'une personne, gardés en base (couleurs des types d'actifs, mode clair ou sombre, devises, cible…).
 
-    Tant qu'il n'y a pas de comptes, un seul profil existe, sans utilisateur (`user` vide) : il vaut pour tout le site.
-    Quand la connexion sera branchée (page /newpage, compte Google ou autre), chaque utilisateur aura le sien :
-    voir `current_profile` dans services.py.
+    Un profil par compte connecté, créé au premier appel (`current_profile` dans services.py). Le profil sans
+    utilisateur (`user` vide) est celui du site : l'API exigeant une connexion, il ne sert plus qu'aux tests.
     """
 
     user = models.OneToOneField(
@@ -33,7 +32,10 @@ class Profile(models.Model):
     # Périodes du graphique « Variation des prix par sous-type » de Snapshot, en jours : [30, 90, 365…] ; vide = défaut
     performance_days = models.JSONField(default=list, blank=True)
     # Cible de la page Models > Target : {"year": 2040, "basis": "types" ou "classes", "types": {type: %},
-    # "classes": {classe: %}, "monthly": versement mensuel ou null} ; vide = rien de réglé
+    # "classes": {classe: %}, "monthly": versement mensuel, "monthlyEnd": dernière année des versements, "rate": intérêt
+    # composé moyen en % par an, "withdrawal": retrait par an, "withdrawalStart": première année des retraits,
+    # "withdrawalGrowth": hausse des retraits en % par an} (chaque valeur peut être null) ; vide = rien de réglé.
+    # Validée par _clean_target (views.py).
     model_target = models.JSONField(default=dict, blank=True)
     # Bouton Privacy (montants masqués), dans le menu du compte : gardé ici pour un compte connecté ; un visiteur le
     # garde dans son navigateur (lib/preferences.js)
