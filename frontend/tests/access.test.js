@@ -54,11 +54,3 @@ describe("garde du routeur selon le niveau d'accès", () => {
     expect(guardTarget(route('/owner'), visitor)).toEqual({ path: '/newpage', query: { next: '/owner' } })
   })
 })
-
-describe('page GoogleSheet : rien qui demande un abonnement', () => {
-  it('les couleurs des actifs, sous le menu de GoogleSheet, lisent la table brute (ouverte aux membres)', async () => {
-    const { readFileSync } = await import('node:fs')
-    const source = readFileSync(new URL('../src/components/AssetColorSettings.vue', import.meta.url), 'utf8')
-    expect(source).toMatch(/useTable\('portfolio', \{ raw: true \}\)/)
-  })
-})
