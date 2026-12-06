@@ -1921,7 +1921,9 @@
       "fromModel": "Start from a model portfolio…",
       "clear": "Clear all",
       "sliderA11y": "Target share for {name}",
-      "inputA11y": "Target share for {name}, in percent"
+      "inputA11y": "Target share for {name}, in percent",
+      "finalAmount": "Target amount in {year}",
+      "finalAmountHint": "Your wealth today ({today}) plus your contributions until then ({added}), no returns."
     },
     "compare": {
       "title": "Today and your target",
