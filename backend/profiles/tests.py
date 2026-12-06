@@ -1,13 +1,13 @@
 import json
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from core.testing import SignedInTestCase
 
 from .models import Profile
 from .services import current_profile
 
 
-class ProfileAssetColorsTests(TestCase):
+class ProfileAssetColorsTests(SignedInTestCase):
     """Couleurs des types d'actifs : PUT /api/profile/ {"asset_colors": {type: couleur}}."""
 
     url = "/api/profile/"
@@ -45,16 +45,18 @@ class ProfileAssetColorsTests(TestCase):
             self.assertEqual(response.json()["code"], "invalid_asset_colors")
 
     def test_each_user_has_own_profile(self):
-        """Prêt pour les comptes : un utilisateur connecté a son propre profil, distinct de celui du site."""
-        user = get_user_model().objects.create_user("alice")
-        request = type("Request", (), {"user": user})()
+        """Chaque compte connecté a son propre profil, créé au premier appel."""
+        alice = get_user_model().objects.create_user("alice")
+        request = type("Request", (), {"user": alice})()
         mine = current_profile(request)
-        self.assertEqual(mine.user, user)
+        self.assertEqual(mine.user, alice)
         self.assertEqual(current_profile(request).pk, mine.pk)
-        site = current_profile(type("Request", (), {"user": None})())
-        self.assertIsNone(site.user)
-        self.assertNotEqual(site.pk, mine.pk)
+        self.assertNotEqual(current_profile(type("Request", (), {"user": self.user})()).pk, mine.pk)
 
+    def test_without_session_the_profile_is_refused(self):
+        self.client.logout()
+        response = self.client.get(self.url)
+        self.assertEqual((response.status_code, response.json()["code"]), (401, "login_required"))
 
     def test_colors_leave_other_settings_alone(self):
         self.client.put(self.url, json.dumps({"theme": "dark", "chart_currencies": ["THB"]}), content_type="application/json")
@@ -67,7 +69,7 @@ class ProfileAssetColorsTests(TestCase):
         response = self.put({})
         self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_theme"))
 
-class ChartCurrenciesTests(TestCase):
+class ChartCurrenciesTests(SignedInTestCase):
     url = "/api/profile/"
 
     def put(self, data):
@@ -89,7 +91,7 @@ class ChartCurrenciesTests(TestCase):
             self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_currencies"), value)
 
 
-class DisplayCurrencyTests(TestCase):
+class DisplayCurrencyTests(SignedInTestCase):
     def put(self, body):
         return self.client.put("/api/profile/", json.dumps(body), content_type="application/json")
 
@@ -105,7 +107,7 @@ class DisplayCurrencyTests(TestCase):
             self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_currency"))
 
 
-class VolatilityMonthsTests(TestCase):
+class VolatilityMonthsTests(SignedInTestCase):
     def put(self, body):
         return self.client.put("/api/profile/", json.dumps(body), content_type="application/json")
 
@@ -130,7 +132,7 @@ class VolatilityMonthsTests(TestCase):
             self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_performance_days"), value)
 
 
-class ModelTargetTests(TestCase):
+class ModelTargetTests(SignedInTestCase):
     """Cible de Models > Target, gardée sur le profil."""
 
     def put(self, body):
@@ -176,7 +178,7 @@ class ModelTargetTests(TestCase):
             self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_model_target"), bad)
 
 
-class PrivacyTests(TestCase):
+class PrivacyTests(SignedInTestCase):
     """Bouton Privacy du menu du compte : PUT /api/profile/ {"privacy": true}."""
 
     url = "/api/profile/"
@@ -197,7 +199,7 @@ class PrivacyTests(TestCase):
             self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_privacy"), value)
 
 
-class LanguageTests(TestCase):
+class LanguageTests(SignedInTestCase):
     """Langue du menu du compte : PUT /api/profile/ {"language": "en"}."""
 
     url = "/api/profile/"

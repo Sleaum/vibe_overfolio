@@ -145,7 +145,7 @@ def _clean_currencies(value):
 @permission_classes([SignedIn])  # ouvert aux membres (réglages, menu du compte) : core/access.py
 def profile_detail(request):
     """
-    GET /api/profile/ : réglages gardés en base (profil du compte connecté, sinon profil du site).
+    GET /api/profile/ : réglages gardés en base (profil du compte connecté).
     PUT /api/profile/ : enregistre ce qui est envoyé, le reste ne change pas :
       {"asset_colors": {"crypto": "#f9ab00"}} couleurs des types d'actifs (remplacées en entier ; {} = par défaut) ;
       {"theme": "dark"}                   mode ("light", "dark", ou "" pour suivre le système) ;

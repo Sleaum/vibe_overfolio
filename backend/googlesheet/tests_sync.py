@@ -1,17 +1,19 @@
 """
-Réponses des routes de synchronisation et de configuration : codes HTTP, corps, verrou, contrôle de X-Sheet-Scope.
+Réponses des routes de synchronisation et de configuration : codes HTTP, corps, verrou, session exigée.
 Les complètent SyncAllTests (tests.py) et ScopeHeaderTests (accounts/tests_drive.py).
 """
 import json
 from unittest import mock
 
-from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase
 
+from core.testing import SignedInTestCase
+
 from .services import SheetAPIError
+from .models import SheetConfig
 from .sync import TabResult
-from .tests import ENV
+from .tests import SHEET_CONFIG
 
 TOO_SOON = {
     "error": "Synchronisation déjà faite à l'instant, réessaie dans 10 secondes.",
@@ -26,11 +28,12 @@ def fake_sync(*results, error=None):
     return mock.patch("googlesheet.data_views.sync_sheets", return_value=list(results))
 
 
-@mock.patch.dict("os.environ", ENV, clear=False)
-class TableSyncTests(TestCase):
+class TableSyncTests(SignedInTestCase):
+    sheet = SHEET_CONFIG
     url = "/api/data/portfolio/sync/"
 
     def setUp(self):
+        super().setUp()
         cache.clear()
 
     def test_tab_is_synced(self):
@@ -39,7 +42,7 @@ class TableSyncTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"name": "portfolio", "row_count": 3, "columns": ["Date", "Asset"]})
         self.assertEqual(sync.call_args.kwargs["tabs"], ["portfolio"])
-        self.assertIsNone(sync.call_args.args[0].owner)
+        self.assertEqual(sync.call_args.args[0].owner, self.user)  # la feuille du compte connecté
 
     def test_tab_outside_the_list_is_refused(self):
         response = self.client.post("/api/data/inconnu/sync/")
@@ -88,11 +91,12 @@ class TableSyncTests(TestCase):
         )
 
 
-@mock.patch.dict("os.environ", ENV, clear=False)
-class SyncAllErrorTests(TestCase):
+class SyncAllErrorTests(SignedInTestCase):
+    sheet = SHEET_CONFIG
     url = "/api/data/sync/"
 
     def setUp(self):
+        super().setUp()
         cache.clear()
 
     def test_unreachable_document_returns_its_error_and_releases_lock(self):
@@ -137,15 +141,17 @@ class SyncAllErrorTests(TestCase):
         self.assertEqual((response.status_code, response.json()), (429, TOO_SOON))
 
 
-@mock.patch.dict("os.environ", ENV, clear=False)
-class ScopeOnEveryRouteTests(TestCase):
-    """X-Sheet-Scope est contrôlé sur chaque requête qui modifie, et ignoré en lecture."""
+class SessionOnEveryRouteTests(SignedInTestCase):
+    """Chaque route qui modifie demande une session : sans elle, 401 login_required, et rien n'est lu ni écrit."""
+
+    sheet = SHEET_CONFIG
 
     def setUp(self):
+        super().setUp()
         cache.clear()
-        self.user = get_user_model().objects.create_user("alice")
 
-    def test_expired_session_is_refused_everywhere(self):
+    def test_without_session_every_route_is_refused(self):
+        self.client.logout()
         for method, url in (
             ("post", "/api/data/portfolio/sync/"),
             ("post", "/api/data/sync/"),
@@ -154,38 +160,15 @@ class ScopeOnEveryRouteTests(TestCase):
             ("put", "/api/sheet-config/tabs/"),
         ):
             with fake_sync() as sync:
-                response = getattr(self.client, method)(url, "{}", content_type="application/json", HTTP_X_SHEET_SCOPE="account")
-            self.assertEqual(response.status_code, 401, url)
-            self.assertEqual(
-                response.json(),
-                {"error": "Ta session a expiré : recharge la page.", "code": "session_expired", "params": {}},
-                url,
-            )
+                response = getattr(self.client, method)(url, "{}", content_type="application/json")
+            self.assertEqual((response.status_code, response.json()["code"]), (401, "login_required"), url)
             sync.assert_not_called()
-
-    def test_sign_in_elsewhere_is_refused_everywhere(self):
-        self.client.force_login(self.user)
-        for method, url in (
-            ("post", "/api/data/portfolio/sync/"),
-            ("post", "/api/data/sync/"),
-            ("put", "/api/sheet-config/"),
-            ("delete", "/api/sheet-config/"),
-            ("put", "/api/sheet-config/tabs/"),
-        ):
-            response = getattr(self.client, method)(url, "{}", content_type="application/json", HTTP_X_SHEET_SCOPE="site")
-            self.assertEqual(response.status_code, 409, url)
-            self.assertEqual(response.json()["code"], "scope_changed", url)
-
-    def test_header_is_ignored_on_reads(self):
-        self.assertEqual(self.client.get("/api/data/", HTTP_X_SHEET_SCOPE="account").status_code, 200)
-        self.assertEqual(self.client.get("/api/sheet-config/", HTTP_X_SHEET_SCOPE="account").status_code, 200)
-        response = self.client.get("/api/data/portfolio/", HTTP_X_SHEET_SCOPE="account")
-        self.assertEqual(response.json()["code"], "table_not_found")
+        self.assertTrue(SheetConfig.objects.filter(user=self.user).exists())  # DELETE sans session : rien d'effacé
 
     def test_signed_in_account_syncs_its_own_data(self):
         self.client.force_login(self.user)
         with fake_sync(TabResult(tab="portfolio", ok=True, saved=True, rows=1)) as sync:
-            response = self.client.post("/api/data/sync/", HTTP_X_SHEET_SCOPE="account")
+            response = self.client.post("/api/data/sync/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(sync.call_args.args[0].owner, self.user)
 

@@ -179,9 +179,6 @@ REST_FRAMEWORK = {
     ],
 }
 
-# Compte connecté exigé par l'API : toujours vrai, jamais lu dans le .env. Seul le lanceur de tests
-# (core/test_runner.py) le coupe, pour les tests de la configuration du site sans compte.
-API_LOGIN_REQUIRED = True
 # Tous les comptes connectés ont un accès complet (sauf bloqués) : tests seulement, jamais lu dans le .env
 # (core/test_runner.py). Les tests des droits (core/tests_access.py) le coupent.
 ACCESS_EVERYONE_FOR_TESTS = False

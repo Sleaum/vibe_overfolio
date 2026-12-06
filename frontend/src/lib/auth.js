@@ -6,7 +6,7 @@
 // Se connecter est une navigation (pas un fetch) : le serveur part chez Google, puis revient sur `next`.
 
 import { reactive } from 'vue'
-import { getSession, logoutSession, setSheetScope } from './api.js'
+import { getSession, logoutSession } from './api.js'
 
 export const session = reactive({
   loaded: false, // première réponse du serveur reçue
@@ -49,7 +49,6 @@ export async function loadSession() {
     session.sheetTemplate = typeof body.sheet_template === 'string' ? body.sheet_template : ''
     session.error = ''
     firstLogin = Boolean(body.first_login)
-    setSheetScope(session.authenticated ? 'account' : 'site')
   } catch (error) {
     session.error = error.message
   } finally {

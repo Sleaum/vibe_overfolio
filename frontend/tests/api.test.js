@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getDemoTable, getTable, listDemoProfiles, setSheetScope, uploadExcel } from '../src/lib/api.js'
+import { getDemoTable, getTable, listDemoProfiles, uploadExcel } from '../src/lib/api.js'
 
 describe('getTable', () => {
   afterEach(() => vi.unstubAllGlobals())
@@ -41,23 +41,19 @@ describe('feuilles de démo', () => {
 })
 
 describe('import d’un fichier Excel (mode 3)', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    setSheetScope('')
-  })
+  afterEach(() => vi.unstubAllGlobals())
 
-  it('envoie le fichier en multipart, avec la configuration affichée et le jeton CSRF', async () => {
+  it('envoie le fichier en multipart, avec le jeton CSRF', async () => {
     const fetch = vi.fn(async () => new Response('{"config":{},"sync":{}}', { status: 200 }))
     vi.stubGlobal('fetch', fetch)
     vi.stubGlobal('document', { cookie: 'csrftoken=jeton' })
-    setSheetScope('account')
     const file = new File(['PK'], 'patrimoine.xlsx')
     await uploadExcel(file)
     const [url, init] = fetch.mock.calls[0]
     expect(url).toBe('/api/sheet-config/excel/')
     expect(init.method).toBe('POST')
     expect(init.body.get('file').name).toBe('patrimoine.xlsx')
-    expect(init.headers).toMatchObject({ 'X-Sheet-Scope': 'account', 'X-CSRFToken': 'jeton' })
+    expect(init.headers).toMatchObject({ 'X-CSRFToken': 'jeton' })
     expect(init.headers['Content-Type']).toBeUndefined() // le navigateur pose celui du multipart
   })
 })

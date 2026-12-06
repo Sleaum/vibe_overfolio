@@ -1,16 +1,15 @@
 <!--
   Paramètres d'accès au Google Sheet (page GoogleSheet).
-  - Les champs sont préremplis avec les valeurs en vigueur : celles enregistrées ici, sinon celles du .env.
+  - Les champs sont préremplis avec les valeurs enregistrées pour le compte connecté (vides au départ).
   - Trois modes : 1. lien vers un Google Sheet (feuille partagée par lien), 2. sélection dans le Drive (compte
     Google), 3. fichier Excel de l'ordinateur (importé, puis gardé par le serveur). Le formulaire est toujours
     affiché, avec les trois modes.
   - Les onglets à synchroniser ne sont pas ici : section Onglet de la page (SyncTabs.vue).
   - Mode compte Google (compte connecté) : autoriser l'accès (navigation vers Google), puis choisir la feuille
     dans le sélecteur de Google (lib/googlePicker.js) ; Overfolio n'a accès qu'à cette feuille.
-  - Compte connecté : paramètres propres au compte (scope « account »), sans repli sur le .env du site.
   - Mode Excel : choisir un fichier .xlsx, puis Importer (POST /api/sheet-config/excel/) : le serveur le garde à la
     place du précédent et lit aussitôt ses onglets, comme Tout actualiser.
-  - Événements : `loaded` et `saved` avec la configuration ({ scope, source, mode, values, google, excel, … }) ;
+  - Événements : `loaded` et `saved` avec la configuration ({ source, mode, values, google, excel, … }) ;
     `synced` avec le résultat de la lecture des onglets après un import (même forme que Tout actualiser) ; `method` avec
     le mode choisi dans les cartes, même pas encore enregistré (suivi des étapes, ConnectionSteps.vue).
   - Deux cartes d'étape (StepCard.vue), comme le suivi des étapes sous le menu : 1. mode de connexion (avec l'état des
@@ -24,18 +23,14 @@
         <p class="text-sm text-ink-2" aria-live="polite">
           <template v-if="loading">{{ t('sheetSettings.loading') }}</template>
           <template v-else-if="loadError">{{ t('sheetSettings.unavailable') }}</template>
-          <template v-else-if="isAccount && config?.source === 'page'">
+          <template v-else-if="config?.source === 'page'">
             {{ updatedLabel ? t('sheetSettings.savedAccountOn', { date: updatedLabel }) : t('sheetSettings.savedAccount') }}
           </template>
-          <template v-else-if="isAccount">{{ t('sheetSettings.accountEmpty') }}</template>
-          <template v-else-if="config?.source === 'page'">
-            {{ updatedLabel ? t('sheetSettings.savedHereOn', { date: updatedLabel }) : t('sheetSettings.savedHere') }}
-          </template>
-          <template v-else>{{ t('sheetSettings.fromEnv') }}</template>
+          <template v-else>{{ t('sheetSettings.accountEmpty') }}</template>
           <span v-if="!loading && !loadError && config" class="block font-medium text-ink" data-testid="sheet-mode">
             {{ t(`sheetSettings.mode.${config.mode}`, { name: sheetName }) }}
           </span>
-          <span v-if="isAccount" class="mt-1 block text-xs text-ink-3">{{ t('sheetSettings.scopeAccount', { email: google.email }) }}</span>
+          <span v-if="google.email" class="mt-1 block text-xs text-ink-3">{{ t('sheetSettings.scopeAccount', { email: google.email }) }}</span>
         </p>
 
         <div v-if="loadError" role="alert" class="mt-4 rounded-lg border border-danger-line bg-danger-wash p-4">
@@ -168,8 +163,8 @@
             {{ importing ? t('sheetSettings.excel.importing') : config?.mode === 'excel' ? t('sheetSettings.excel.reimport') : t('sheetSettings.excel.import') }}
           </AppButton>
           <!-- Effacer : retire aussi le fichier gardé par le serveur -->
-          <AppButton v-if="config?.mode === 'excel'" variant="ghost" :disabled="importing || saving" @click="backToEnv">
-            {{ isAccount ? t('sheetSettings.clearAccount') : t('sheetSettings.backToEnv') }}
+          <AppButton v-if="config?.mode === 'excel'" variant="ghost" :disabled="importing || saving" @click="clearConfig">
+            {{ t('sheetSettings.clearAccount') }}
           </AppButton>
         </div>
         <p v-if="excelNotice" class="mt-3 text-sm font-medium text-success" role="status">{{ excelNotice }}</p>
@@ -190,9 +185,9 @@
           variant="secondary"
           class="sm:ml-auto"
           :disabled="saving"
-          @click="backToEnv"
+          @click="clearConfig"
         >
-          {{ isAccount ? t('sheetSettings.clearAccount') : t('sheetSettings.backToEnv') }}
+          {{ t('sheetSettings.clearAccount') }}
         </AppButton>
         <span v-if="notice" class="text-sm font-medium text-success" role="status">{{ notice }}</span>
       </div>
@@ -260,8 +255,6 @@ const notice = ref('')
 
 const updatedLabel = computed(() => (config.value?.updated_at ? formatDateTime(config.value.updated_at) : ''))
 
-// Compte connecté : paramètres de son compte (jamais ceux du site)
-const isAccount = computed(() => config.value?.scope === 'account')
 const google = computed(() => config.value?.google ?? { available: false, signed_in: false, authorized: false, email: '' })
 const sheetName = computed(() => config.value?.values?.doc_name || config.value?.values?.sheet_id || '')
 function savedMethod(next) {
@@ -338,14 +331,14 @@ async function save() {
   }
 }
 
-async function backToEnv() {
-  if (!window.confirm(isAccount.value ? t('sheetSettings.confirmClearAccount') : t('sheetSettings.confirmEnv'))) return
+async function clearConfig() {
+  if (!window.confirm(t('sheetSettings.confirmClearAccount'))) return
   saving.value = true
   saveError.value = ''
   try {
     config.value = await resetSheetConfig()
     fill(config.value)
-    showNotice(isAccount.value ? t('sheetSettings.accountCleared') : t('sheetSettings.envRestored'))
+    showNotice(t('sheetSettings.accountCleared'))
     emit('saved', config.value)
   } catch (err) {
     saveError.value = err.message

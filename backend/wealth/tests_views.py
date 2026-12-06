@@ -4,17 +4,20 @@ from decimal import Decimal
 from django.core.cache import cache
 from django.test import TestCase
 
+from core.testing import SignedInTestCase
+
 from fx.models import ExchangeRate
 from googlesheet.models import SheetRow, SheetTable
 
 
-class TableFormatTests(TestCase):
+class TableFormatTests(SignedInTestCase):
     """GET /api/data/<onglet>/ : lignes lues par googlesheet/schema.py par défaut ; ?values=raw : cellules de la feuille."""
 
     def setUp(self):
+        super().setUp()
         cache.clear()
         ExchangeRate.objects.create(date=datetime.date(2026, 11, 20), currency="USD", rate=Decimal("1.16"))
-        history = SheetTable.objects.create(
+        history = SheetTable.objects.create(user=self.user, 
             name="history",
             columns=["Mois", "Asset", "Enveloppe", "Quantité", "Assets Master Currency", "Remarque"],
             row_count=2,

@@ -7,8 +7,8 @@ class SheetTable(models.Model):
     """
     Un onglet du Google Sheet recopié en base (une ligne par onglet et par propriétaire).
 
-    `user` vide : données du site (visiteurs non connectés) ; sinon données d'un compte connecté,
-    que lui seul voit. Le nom d'onglet est unique par propriétaire.
+    `user` : le compte connecté, seul à les voir. Vide : données d'une ancienne installation sans comptes, jamais
+    lues (delete_site_data les supprime). Le nom d'onglet est unique par propriétaire.
     """
 
     user = models.ForeignKey(
@@ -66,9 +66,8 @@ class SheetConfig(models.Model):
     """
     Paramètres d'accès au Google Sheet, saisis sur la page GoogleSheet : une ligne par propriétaire.
 
-    `user` vide : configuration du site (visiteurs non connectés) ; tant qu'elle n'existe pas, les valeurs
-    du .env s'appliquent. Sinon : configuration d'un compte connecté, sans repli sur le .env
-    (voir googlesheet/config.py).
+    `user` : le compte connecté ; rien ne vient du .env (voir googlesheet/config.py). Vide : ligne d'une ancienne
+    installation sans comptes, jamais lue (delete_site_data la supprime).
     """
 
     user = models.OneToOneField(

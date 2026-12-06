@@ -4,7 +4,6 @@ from functools import wraps
 from django.core.cache import cache
 from django.http import JsonResponse
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
-from rest_framework.permissions import SAFE_METHODS
 
 from core.errors import error_response
 from core.access import SignedIn
@@ -28,7 +27,7 @@ def _sort_key(table: SheetTable, order=None):
 
 
 def _owner_key(owner):
-    """Verrou de synchronisation : un par propriétaire (site ou compte)."""
+    """Verrou de synchronisation : un par compte (« site » : commande lancée sans compte, données d'avant les comptes)."""
     return "site" if owner is None else f"user-{owner.pk}"
 
 
@@ -40,20 +39,13 @@ def with_owner(view):
     """
     Passe à la vue le propriétaire de la requête (le site, ou le compte connecté), après `request`.
 
-    En lecture, celui de la session. Pour une requête qui modifie, config.owner_for_change contrôle aussi l'en-tête
-    X-Sheet-Scope : si la session a changé depuis l'affichage de la page, la requête est refusée (401 ou 409).
+    C'est le compte de la session : les permissions de l'API (core/access.py) ont déjà refusé une requête sans
+    session (401), avant la vue.
     """
 
     @wraps(view)
     def wrapper(request, *args, **kwargs):
-        if request.method in SAFE_METHODS:
-            owner = config.request_owner(request)
-        else:
-            try:
-                owner = config.owner_for_change(request)
-            except config.ScopeMismatch as exc:
-                return error_response(str(exc), exc.code, exc.status)
-        return view(request, owner, *args, **kwargs)
+        return view(request, config.request_owner(request), *args, **kwargs)
 
     return wrapper
 
@@ -88,7 +80,7 @@ def _sync_locked(settings, lock_name, tabs=None):
 @permission_classes([SignedIn])  # ouvert aux membres (page GoogleSheet) : core/access.py
 @with_owner
 def table_list(request, owner):
-    """GET /api/data/ : liste des tables recopiées en base (celles du compte connecté, sinon celles du site)."""
+    """GET /api/data/ : liste des tables recopiées en base (celles du compte connecté)."""
     settings = config.load_settings(owner)
     order = settings.tabs
     # current : la table vient du document configuré (feuille ou fichier) ; source vide (tables d'avant ce champ) :
@@ -219,12 +211,11 @@ def sheet_config(request, owner):
     """
     /api/sheet-config/ : paramètres d'accès au Google Sheet (page GoogleSheet).
 
-    GET    -> valeurs en vigueur (enregistrées, sinon celles du .env) et valeurs du .env.
+    GET    -> valeurs enregistrées pour le compte connecté (vides au départ).
     PUT    -> enregistre les valeurs saisies : {"sheet_id": lien ou identifiant} (lien public), ou
               {"method": "google", "sheet_id": …} (feuille choisie avec le compte Google, compte connecté).
               400 avec {"error", "code", "fields": {champ: message}, "field_codes": {champ: code}} si la saisie est incomplète.
-    DELETE -> efface les valeurs saisies : le .env s'applique de nouveau (site), ou plus rien (compte).
-    Compte connecté : sa propre configuration, sans repli sur le .env du site.
+    DELETE -> efface la configuration du compte (et le fichier Excel gardé).
     """
     if request.method == "PUT":
         settings, error = _save_form(request, lambda data: config.save(data, owner))

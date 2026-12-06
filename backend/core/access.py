@@ -157,8 +157,6 @@ class SubscriptionRequired(APIException):
 
 def _check(request, needed: str) -> bool:
     user = getattr(request, "user", None)
-    if not getattr(settings, "API_LOGIN_REQUIRED", True) and not (user and user.is_authenticated):
-        return True  # tests seulement (core/test_runner.py) : logique du site sans compte, encore testée
     if user is None or not user.is_authenticated:
         raise LoginRequired()
     level = level_of(user)
@@ -201,7 +199,7 @@ def is_owner(user) -> bool:
 class OwnerOnly(BasePermission):
     """
     Page Admin (ownerpanel, /api/owner/) : propriétaire seulement. Sans session 401 `login_required`, tout autre compte
-    403 `owner_required`. Ne dépend ni de API_LOGIN_REQUIRED ni de ACCESS_EVERYONE_FOR_TESTS : fermée même en test.
+    403 `owner_required`. Ne dépend pas de ACCESS_EVERYONE_FOR_TESTS : fermée même en test.
     """
 
     def has_permission(self, request, view):
