@@ -141,9 +141,13 @@ class ModelTargetTests(TestCase):
         self.put({"theme": "dark"})
         target = {"year": 2040, "basis": "types", "types": {"public equity": 60, " fiat ": 40.123}, "classes": {}, "monthly": 500}
         body = self.put({"model_target": target}).json()
-        self.assertEqual(body["model_target"], {"year": 2040, "basis": "types", "types": {"public equity": 60.0, "fiat": 40.12}, "classes": {}, "monthly": 500, "rate": None})
+        self.assertEqual(body["model_target"], {"year": 2040, "basis": "types", "types": {"public equity": 60.0, "fiat": 40.12}, "classes": {}, "monthly": 500, "rate": None, "monthlyEnd": None, "withdrawal": None, "withdrawalStart": None, "withdrawalGrowth": None})
         # Rendement annuel moyen (intérêts composés)
         self.assertEqual(self.put({"model_target": {**target, "rate": 4.5}}).json()["model_target"]["rate"], 4.5)
+        # Fin des versements et retraits
+        flows = {"monthlyEnd": 2035, "withdrawal": 12000, "withdrawalStart": 2036, "withdrawalGrowth": 3}
+        saved = self.put({"model_target": {**target, **flows}}).json()["model_target"]
+        self.assertEqual({key: saved[key] for key in flows}, flows)
         self.assertEqual(body["theme"], "dark")  # le reste ne change pas
         self.assertEqual(self.put({"model_target": {}}).json()["model_target"], {})
 
@@ -162,6 +166,11 @@ class ModelTargetTests(TestCase):
             {**good, "rate": 80},
             {**good, "rate": "5"},
             {**good, "rate": True},
+            {**good, "monthlyEnd": 1990},
+            {**good, "monthlyEnd": 2035.5},
+            {**good, "withdrawal": -100},
+            {**good, "withdrawalStart": "2040"},
+            {**good, "withdrawalGrowth": 30},
         ):
             response = self.put({"model_target": bad})
             self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_model_target"), bad)

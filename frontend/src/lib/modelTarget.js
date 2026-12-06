@@ -2,12 +2,14 @@
 // connecté, sinon celui du site. Chargée avec le profil (lib/profile.js), enregistrée à chaque changement ;
 // enregistrement et retour en arrière : lib/profileSetting.js.
 // Forme : { year, basis: 'types' | 'classes', types: { type: % }, classes: { classe: % }, monthly: nombre | null,
-//          rate: rendement annuel moyen en % (intérêts composés) | null }.
+//          rate: rendement annuel moyen en % (intérêts composés) | null, monthlyEnd: dernière année de versements | null,
+//          withdrawal: retrait par an | null, withdrawalStart: première année de retrait | null,
+//          withdrawalGrowth: hausse annuelle du retrait en % | null (3 %) }.
 
 import { createProfileSetting } from './profileSetting.js'
 import { BASES, DEFAULT_YEAR } from './target.js'
 
-const EMPTY = () => ({ year: DEFAULT_YEAR, basis: 'types', types: {}, classes: {}, monthly: null, rate: null })
+const EMPTY = () => ({ year: DEFAULT_YEAR, basis: 'types', types: {}, classes: {}, monthly: null, rate: null, monthlyEnd: null, withdrawal: null, withdrawalStart: null, withdrawalGrowth: null })
 
 function normalize(value) {
   const base = EMPTY()
@@ -19,6 +21,10 @@ function normalize(value) {
     classes: { ...(value.classes ?? {}) },
     monthly: typeof value.monthly === 'number' ? value.monthly : null,
     rate: typeof value.rate === 'number' ? value.rate : null,
+    monthlyEnd: Number.isInteger(value.monthlyEnd) ? value.monthlyEnd : null,
+    withdrawal: typeof value.withdrawal === 'number' ? value.withdrawal : null,
+    withdrawalStart: Number.isInteger(value.withdrawalStart) ? value.withdrawalStart : null,
+    withdrawalGrowth: typeof value.withdrawalGrowth === 'number' ? value.withdrawalGrowth : null,
   }
 }
 

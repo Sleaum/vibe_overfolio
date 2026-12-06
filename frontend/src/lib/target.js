@@ -92,22 +92,47 @@ export function maxGap(amounts, target, keys) {
   return Math.max(0, ...keys.map((key) => Math.abs((shares[key] ?? 0) * 100 - (target[key] ?? 0))))
 }
 
+/** Hausse annuelle par défaut des retraits (en %), quand rien n'est réglé. */
+export const WITHDRAWAL_GROWTH = 3
+
 /**
- * Patrimoine total année par année, d'aujourd'hui (`fromYear`) à `toYear` : chaque année, le total grandit du
- * rendement annuel moyen `rate` (en %, intérêts composés ; 0 ou vide : sans rendement), puis reçoit les versements
- * de l'année (12 × `monthly`). Renvoie [{ year, total, contributions, interest }] : `contributions` et `interest`
- * cumulés depuis aujourd'hui (total = aujourd'hui + versements + intérêts).
+ * Versement et retrait d'une année. options : { monthly, monthlyEnd, withdrawal, withdrawalStart, withdrawalGrowth,
+ * fromYear } :
+ * - versements : 12 × `monthly` chaque année jusqu'à `monthlyEnd` inclus (vide : sans fin) ;
+ * - retrait : `withdrawal` par an à partir de `withdrawalStart` (vide : l'année prochaine), qui augmente chaque année
+ *   de `withdrawalGrowth` % (vide : WITHDRAWAL_GROWTH, 3 %).
  */
-export function projectTotals({ today, monthly, rate = 0, fromYear, toYear }) {
-  const yearly = Math.max(0, Number(monthly) || 0) * 12
+export function yearFlows(options, year) {
+  const { monthly, monthlyEnd, withdrawal, withdrawalStart, withdrawalGrowth, fromYear } = options
+  const contribution = monthlyEnd == null || year <= monthlyEnd ? Math.max(0, Number(monthly) || 0) * 12 : 0
+  const start = withdrawalStart ?? fromYear + 1
+  const base = Math.max(0, Number(withdrawal) || 0)
+  const growth = 1 + (withdrawalGrowth ?? WITHDRAWAL_GROWTH) / 100
+  return { contribution, withdrawal: base > 0 && year >= start ? base * growth ** (year - start) : 0 }
+}
+
+/**
+ * Patrimoine total année par année, d'aujourd'hui (`fromYear`) à `toYear`. Chaque année, dans cet ordre : le total
+ * grandit du rendement annuel moyen `rate` (en %, intérêts composés ; 0 ou vide : sans rendement), le retrait de
+ * l'année en sort (jamais plus que le total), puis les versements de l'année y entrent (yearFlows). Renvoie
+ * [{ year, total, contributions, withdrawals, interest, withdrawal }] : `contributions`, `withdrawals` et `interest`
+ * cumulés depuis aujourd'hui (total = aujourd'hui + versements − retraits + intérêts), `withdrawal` : celui de l'année.
+ */
+export function projectTotals({ today, monthly = 0, monthlyEnd = null, rate = 0, withdrawal = 0, withdrawalStart = null, withdrawalGrowth = null, fromYear, toYear }) {
+  const options = { monthly, monthlyEnd, withdrawal, withdrawalStart, withdrawalGrowth, fromYear }
   const growth = 1 + (Number(rate) || 0) / 100
-  const points = [{ year: fromYear, total: today, contributions: 0, interest: 0 }]
+  const points = [{ year: fromYear, total: today, contributions: 0, withdrawals: 0, interest: 0, withdrawal: 0 }]
   let total = today
   let contributions = 0
+  let withdrawals = 0
   for (let year = fromYear + 1; year <= toYear; year++) {
-    total = total * growth + yearly
-    contributions += yearly
-    points.push({ year, total, contributions, interest: total - today - contributions })
+    const flows = yearFlows(options, year)
+    total *= growth
+    const out = Math.min(flows.withdrawal, Math.max(0, total))
+    total = total - out + flows.contribution
+    contributions += flows.contribution
+    withdrawals += out
+    points.push({ year, total, contributions, withdrawals, interest: total - today - contributions + withdrawals, withdrawal: out })
   }
   return points
 }
@@ -116,13 +141,14 @@ export function projectTotals({ today, monthly, rate = 0, fromYear, toYear }) {
  * Somme finale et montants visés à la date cible : le total d'aujourd'hui projeté jusqu'à `toYear` (versements
  * mensuels et rendement annuel moyen `rate`, comme buildPlan ; projectTotals), puis pour chaque catégorie
  * cible % × somme finale, et la différence avec le montant d'aujourd'hui (+ à investir, − à vendre).
- * Renvoie { finalTotal, added, interest, path, rows: { catégorie: { today, wanted, diff } } } ; `path` : projectTotals ;
- * la somme des `diff` vaut `added` + `interest`.
+ * Renvoie { finalTotal, added, withdrawn, interest, path, rows: { catégorie: { today, wanted, diff } } } ; `path` :
+ * projectTotals ; la somme des `diff` vaut `added` − `withdrawn` + `interest`. Autres options : celles de projectTotals
+ * (monthly, monthlyEnd, rate, withdrawal, withdrawalStart, withdrawalGrowth).
  */
-export function targetAmounts({ amounts, target, monthly, rate = 0, fromYear, toYear }) {
+export function targetAmounts({ amounts, target, fromYear, toYear, ...flows }) {
   const keys = [...new Set([...Object.keys(amounts), ...Object.keys(target)])]
   const today = keys.reduce((sum, key) => sum + (amounts[key] ?? 0), 0)
-  const path = projectTotals({ today, monthly, rate, fromYear, toYear: Math.max(fromYear, toYear) })
+  const path = projectTotals({ today, ...flows, fromYear, toYear: Math.max(fromYear, toYear) })
   const last = path[path.length - 1]
   const finalTotal = last.total
   const rows = Object.fromEntries(
@@ -131,7 +157,7 @@ export function targetAmounts({ amounts, target, monthly, rate = 0, fromYear, to
       return [key, { today: amounts[key] ?? 0, wanted, diff: wanted - (amounts[key] ?? 0) }]
     }),
   )
-  return { finalTotal, added: last.contributions, interest: last.interest, path, rows }
+  return { finalTotal, added: last.contributions, withdrawn: last.withdrawals, interest: last.interest, path, rows }
 }
 
 /**
@@ -140,23 +166,32 @@ export function targetAmounts({ amounts, target, monthly, rate = 0, fromYear, to
  * @param target   pourcentages visés par catégorie (somme = 100)
  * @param monthly  versement mensuel (0 ou plus)
  * @param rate     rendement annuel moyen en % (intérêts composés : chaque catégorie grandit d'autant en début d'année)
- * Renvoie { steps: [{ year, buys, sells, total, gap }], reachedYear, final } : achats et ventes par catégorie,
+ * Autres options (yearFlows) : `monthlyEnd` (dernière année de versements), `withdrawal`, `withdrawalStart`,
+ * `withdrawalGrowth` : le retrait de l'année est pris dans chaque catégorie selon son poids, après le rendement et
+ * avant les versements ; `withdrawn` de chaque année dans `steps`.
+ * Renvoie { steps: [{ year, buys, sells, total, gap, withdrawn }], reachedYear, final } : achats et ventes par catégorie,
  * total après l'année, plus grand écart à la cible ; `reachedYear` : première année où la cible est atteinte
  * (à TOLERANCE près) grâce aux seuls versements, sinon null ; `final` : montants à la date cible.
  */
-export function buildPlan({ amounts, target, monthly, rate = 0, fromYear, toYear }) {
+export function buildPlan({ amounts, target, monthly, monthlyEnd = null, rate = 0, withdrawal = 0, withdrawalStart = null, withdrawalGrowth = null, fromYear, toYear }) {
   const keys = [...new Set([...Object.keys(amounts), ...Object.keys(target)])]
   const current = Object.fromEntries(keys.map((key) => [key, amounts[key] ?? 0]))
   const steps = []
   let reachedYear = maxGap(current, target, keys) <= TOLERANCE ? fromYear : null
-  const yearly = Math.max(0, Number(monthly) || 0) * 12
+  const options = { monthly, monthlyEnd, withdrawal, withdrawalStart, withdrawalGrowth, fromYear }
   const growth = 1 + (Number(rate) || 0) / 100
 
   for (let year = fromYear + 1; year <= toYear; year++) {
     const buys = {}
     const sells = {}
+    const flows = yearFlows(options, year)
+    const yearly = flows.contribution
     // Rendement de l'année : chaque catégorie grandit d'autant (la répartition ne bouge pas)
     for (const key of keys) current[key] *= growth
+    // Retrait de l'année : pris dans chaque catégorie selon son poids (la répartition ne bouge pas)
+    const before = keys.reduce((sum, key) => sum + current[key], 0)
+    const withdrawn = Math.min(flows.withdrawal, Math.max(0, before))
+    if (withdrawn > 0 && before > 0) for (const key of keys) current[key] -= (current[key] / before) * withdrawn
     const total = keys.reduce((sum, key) => sum + current[key], 0) + yearly
     const wanted = (key) => ((target[key] ?? 0) / 100) * total
 
@@ -187,7 +222,7 @@ export function buildPlan({ amounts, target, monthly, rate = 0, fromYear, toYear
 
     const gap = maxGap(current, target, keys)
     if (reachedYear === null && !Object.keys(sells).length && gap <= TOLERANCE) reachedYear = year
-    steps.push({ year, buys, sells, total, gap })
+    steps.push({ year, buys, sells, total, gap, withdrawn })
   }
   return { steps, reachedYear, final: { ...current } }
 }

@@ -1932,8 +1932,24 @@
       "breakdown": {
         "today": "Wealth today",
         "contributions": "Contributions",
-        "interest": "Compound interest"
-      }
+        "interest": "Compound interest",
+        "withdrawals": "Withdrawals"
+      },
+      "groups": {
+        "horizon": "Horizon",
+        "return": "Return",
+        "contributions": "Contributions",
+        "withdrawals": "Withdrawals"
+      },
+      "monthlyEnd": "Until",
+      "monthlyEndHint": "Contributions until {year} included.",
+      "monthlyEndEmpty": "End empty: until the target year.",
+      "withdrawal": "Per year ({currency})",
+      "withdrawalStart": "From",
+      "withdrawalGrowth": "Rise %",
+      "withdrawalEmpty": "An amount withdrawn every year, rising by {growth}% a year (for example to follow inflation). Empty: no withdrawal.",
+      "withdrawalAfter": "Withdrawals start in {start}, after {year}: they do not change the target amount.",
+      "withdrawalHint": "{first} withdrawn in {start}, then +{growth}% every year: {last} in {year}."
     },
     "compare": {
       "title": "Today and your target",
@@ -1950,7 +1966,7 @@
         "todayAmount": "Amount today",
         "targetAmount": "Target amount {year}"
       },
-      "moveHint": "Target amount: your target share × the final sum in {year}, that is your wealth today plus your contributions until then ({monthly} a month, i.e. {added}) and the compound interest. “To invest or sell”: target amount minus today's amount, + to invest, − to sell. The plan below spreads these moves year by year.",
+      "moveHint": "Target amount: your target share × the final sum of {year}, that is your wealth today plus your contributions until then ({monthly} a month, {added} in total) and the compound interest, minus your withdrawals. “To invest or sell”: target amount minus today's amount, + to invest, − to sell. The plan below spreads these moves year by year.",
       "total": "Total"
     },
     "plan": {
@@ -1964,10 +1980,12 @@
       "buyBack": "Buy {amount} of {name}",
       "sell": "Sell {amount} of {name}",
       "nothing": "No action needed.",
-      "assumption": "Simple assumptions: an average compound interest every year ({rate}% a year), no inflation, amounts in the display currency, contributions invested once a year. Recompute the plan after each sync.",
+      "assumption": "Simple assumptions: an average compound interest every year ({rate}% a year), no inflation, amounts in the display currency, contributions invested once a year, withdrawals taken from each category according to its weight. Recompute the plan after each sync.",
       "tableCaption": "Year-by-year action plan: amount to put in or buy (+) and to sell (−) by category",
       "year": "Year",
-      "legend": "+: to put in (or to buy back in the last year) · −: to sell. Hover over a cell for the full sentence."
+      "legend": "+: to put in (or to buy back in the last year) · −: to sell. Hover over a cell for the full sentence.",
+      "withdrawal": "Withdrawal",
+      "withdrawalText": "Withdrawal of {amount}, taken from each category according to its weight"
     },
     "growth": {
       "title": "Your wealth year by year until {year}",
@@ -1975,7 +1993,8 @@
       "contributions": "Cumulative contributions",
       "interest": "Cumulative interest",
       "total": "Total",
-      "summary": "Projected wealth until {year}: {total}, including {added} of contributions and {interest} of interest."
+      "summary": "Projected wealth until {year}: {total}, with {added} of contributions, {interest} of interest and {withdrawn} of withdrawals.",
+      "withdrawals": "Cumulative withdrawals"
     }
   },
   "performancePage": {
