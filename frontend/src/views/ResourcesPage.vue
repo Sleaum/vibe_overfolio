@@ -23,24 +23,24 @@
     <div class="mt-6 flex flex-wrap items-end gap-3" role="group" :aria-label="t('resources.filtersLabel')">
       <label class="flex flex-col gap-1 text-sm text-ink-2">
         {{ t('resources.format') }}
-        <select v-model="format" class="h-10 rounded-lg border border-line-strong bg-paper px-3 text-ink" data-testid="resources-format">
+        <AppSelect v-model="format" data-testid="resources-format">
           <option value="">{{ t('resources.allFormats') }}</option>
           <option v-for="key in availableFormats" :key="key" :value="key">{{ t(`resources.formats.${key}`) }}</option>
-        </select>
+        </AppSelect>
       </label>
       <label class="flex flex-col gap-1 text-sm text-ink-2">
         {{ t('resources.level') }}
-        <select v-model="level" class="h-10 rounded-lg border border-line-strong bg-paper px-3 text-ink" data-testid="resources-level">
+        <AppSelect v-model="level" data-testid="resources-level">
           <option value="">{{ t('resources.allLevels') }}</option>
           <option v-for="key in RESOURCE_LEVELS" :key="key" :value="key">{{ t(`resources.levels.${key}`) }}</option>
-        </select>
+        </AppSelect>
       </label>
       <label class="flex flex-col gap-1 text-sm text-ink-2">
         {{ t('resources.lang') }}
-        <select v-model="lang" class="h-10 rounded-lg border border-line-strong bg-paper px-3 text-ink" data-testid="resources-lang">
+        <AppSelect v-model="lang" data-testid="resources-lang">
           <option value="">{{ t('resources.allLangs') }}</option>
           <option v-for="key in RESOURCE_LANGS" :key="key" :value="key">{{ t(`resources.langs.${key}`) }}</option>
-        </select>
+        </AppSelect>
       </label>
       <button
         v-if="format || level || lang"
@@ -94,6 +94,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import AppSelect from '../components/ui/AppSelect.vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { formatNumber } from '../lib/format.js'

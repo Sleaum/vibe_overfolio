@@ -66,9 +66,9 @@
           </div>
           <div>
             <label for="st-detail" class="sr-only">{{ t('stressPage.detail.choose') }}</label>
-            <select id="st-detail" v-model="prefs.detail" :class="selectClass">
+            <AppSelect id="st-detail" v-model="prefs.detail">
               <option v-for="row in rows" :key="row.key" :value="row.key">{{ row.name }}</option>
-            </select>
+            </AppSelect>
           </div>
         </header>
         <div class="overflow-x-auto p-4 sm:p-6">
@@ -125,9 +125,9 @@
           <div class="flex flex-wrap items-end gap-2">
             <div>
               <label for="st-from" class="block text-sm font-medium text-ink">{{ t('stressPage.custom.startFrom') }}</label>
-              <select id="st-from" v-model="startFrom" :class="selectClass" class="mt-1">
+              <AppSelect id="st-from" v-model="startFrom" class="mt-1">
                 <option v-for="episode in EPISODES" :key="episode.key" :value="episode.key">{{ t(`stressPage.episodes.${episode.key}.name`) }}</option>
-              </select>
+              </AppSelect>
             </div>
             <AppButton variant="secondary" size="sm" @click="applyStart">{{ t('stressPage.custom.apply') }}</AppButton>
           </div>
@@ -197,6 +197,7 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
+import AppSelect from '../components/ui/AppSelect.vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../components/ui/AppButton.vue'
 import SegmentedControl from '../components/ui/SegmentedControl.vue'
@@ -229,8 +230,6 @@ const VIEWS = [
   { value: 'chart', label: t('chartUi.chart') },
   { value: 'table', label: t('chartUi.table') },
 ]
-const selectClass =
-  'rounded-lg border border-line-strong bg-paper px-3 py-2 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent'
 
 /** Fraction -> « -34,1 % », « +20,2 % » : le signe est toujours écrit. */
 const signed = (fraction) => (fraction > 0 ? `+${percent(fraction)}` : percent(fraction))

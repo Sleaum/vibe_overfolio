@@ -25,14 +25,14 @@
           <legend class="block text-sm font-medium text-ink">{{ t('backtestPage.period.label') }}</legend>
           <div class="mt-1 flex flex-wrap items-center gap-2">
             <label for="bt-from" class="sr-only">{{ t('backtestPage.period.from') }}</label>
-            <select id="bt-from" v-model.number="prefs.from" :class="selectClass">
+            <AppSelect id="bt-from" v-model="prefs.from">
               <option v-for="year in YEARS" :key="year" :value="year">{{ year }}</option>
-            </select>
+            </AppSelect>
             <span class="text-ink-2" aria-hidden="true">–</span>
             <label for="bt-to" class="sr-only">{{ t('backtestPage.period.to') }}</label>
-            <select id="bt-to" v-model.number="prefs.to" :class="selectClass">
+            <AppSelect id="bt-to" v-model="prefs.to">
               <option v-for="year in YEARS" :key="year" :value="year" :disabled="year < prefs.from">{{ year }}</option>
-            </select>
+            </AppSelect>
           </div>
           <div class="mt-2 flex flex-wrap gap-2">
             <button
@@ -175,6 +175,7 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
+import AppSelect from '../components/ui/AppSelect.vue'
 import { useI18n } from 'vue-i18n'
 import SegmentedControl from '../components/ui/SegmentedControl.vue'
 import BaseChart from '../components/charts/BaseChart.vue'
@@ -200,8 +201,6 @@ const VIEWS = [
   { value: 'chart', label: t('chartUi.chart') },
   { value: 'table', label: t('chartUi.table') },
 ]
-const selectClass =
-  'rounded-lg border border-line-strong bg-paper px-3 py-2 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent'
 const sourceDate = formatMonthYear(Date.parse(`${SOURCE.updated}-01T00:00:00Z`))
 
 /* ---------- Choix retenus par le navigateur ---------- */

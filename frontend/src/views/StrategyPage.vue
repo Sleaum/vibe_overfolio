@@ -27,27 +27,9 @@
       <!-- Choix de l'enveloppe : filtre tous les anneaux -->
       <div v-if="model.scopes.length" class="mt-10 max-w-sm">
         <label for="enveloppe" class="block text-sm font-medium text-ink">{{ t('strategyPage.envelope') }}</label>
-        <div class="relative mt-1.5">
-          <select
-            id="enveloppe"
-            v-model="scope"
-            class="h-11 w-full appearance-none rounded-lg border border-line-strong bg-paper pl-3.5 pr-10 text-[0.9375rem] text-ink"
-          >
-            <option v-for="option in model.scopes" :key="option.value" :value="option.value">{{ option.label }}</option>
-          </select>
-          <svg
-            viewBox="0 0 20 20"
-            class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-2"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M5 8l5 5 5-5" />
-          </svg>
-        </div>
+        <AppSelect id="enveloppe" v-model="scope" size="lg" display="block" class="mt-1.5">
+          <option v-for="option in model.scopes" :key="option.value" :value="option.value">{{ option.label }}</option>
+        </AppSelect>
       </div>
 
       <!-- Carte du monde en premier : pays de la colonne Area, même choix d'enveloppe que les anneaux -->
@@ -90,6 +72,7 @@
 
 <script setup>
 import { useI18n } from 'vue-i18n'
+import AppSelect from '../components/ui/AppSelect.vue'
 import { computed, ref } from 'vue'
 import PageState from '../components/PageState.vue'
 import StrategyCard from '../components/charts/StrategyCard.vue'

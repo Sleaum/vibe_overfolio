@@ -271,10 +271,10 @@
         <AppButton variant="secondary" size="sm" :disabled="!current" @click="startFromCurrent">{{ t('targetPage.settings.fromCurrent') }}</AppButton>
         <template v-if="target.basis === 'classes'">
           <label for="cible-modele" class="sr-only">{{ t('targetPage.settings.fromModel') }}</label>
-          <select id="cible-modele" :class="[field, 'w-auto py-1.5 text-sm']" @change="startFromModel($event)">
+          <AppSelect id="cible-modele" :key="modelPick" :model-value="''" size="sm" @update:model-value="startFromModel">
             <option value="">{{ t('targetPage.settings.fromModel') }}</option>
             <option v-for="model in MODELS" :key="model.key" :value="model.key">{{ model.name }}</option>
-          </select>
+          </AppSelect>
         </template>
         <button type="button" class="rounded-md px-2 py-1 text-sm text-ink-2 underline-offset-4 hover:text-ink hover:underline" @click="clearTarget">
           {{ t('targetPage.settings.clear') }}
@@ -381,7 +381,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import AppSelect from '../components/ui/AppSelect.vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../components/ui/AppButton.vue'
 import SegmentedControl from '../components/ui/SegmentedControl.vue'
@@ -492,9 +493,11 @@ function normalize() {
 function startFromCurrent() {
   if (current.value) updateTarget({ [basis.value]: toHundred(current.value.amounts) })
 }
-function startFromModel(event) {
-  const model = MODELS.find((m) => m.key === event.target.value)
-  event.target.value = ''
+// Liste « Partir d'un modèle » : toujours affichée sur son invite (valeur ''), le choix s'applique puis s'efface
+const modelPick = ref(0) // nouvelle clé : la liste revient sur son invite
+function startFromModel(key) {
+  const model = MODELS.find((m) => m.key === key)
+  modelPick.value += 1
   if (!model) return
   const values = {}
   for (const [cls, value] of model.allocation) values[cls] = (values[cls] ?? 0) + value
