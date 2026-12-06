@@ -6,7 +6,7 @@
 // (browserLocale de i18n/index.js), sinon le français. La langue active de vue-i18n suit la valeur.
 
 import { watch } from 'vue'
-import { browserLocale, isLanguage, locale } from '../i18n/index.js'
+import { applyLocale, browserLocale, isLanguage } from '../i18n/index.js'
 import { createProfileSetting } from './profileSetting.js'
 
 export const languageSetting = createProfileSetting({
@@ -18,8 +18,8 @@ export const languageSetting = createProfileSetting({
   onlyWhenSignedIn: true,
 })
 
-// La langue active suit le choix ; sans choix, celle du navigateur
-watch(languageSetting.value, (code) => (locale.value = code || browserLocale()), { flush: 'sync' })
+// La langue active suit le choix ; sans choix, celle du navigateur (textes chargés d'abord : i18n/index.js)
+watch(languageSetting.value, (code) => applyLocale(code || browserLocale()), { flush: 'sync' })
 
 /** Choix du menu du compte : appliqué tout de suite, enregistré sur le profil d'un compte connecté. */
 export const setLanguage = (code) => languageSetting.set(code)
