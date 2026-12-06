@@ -19,7 +19,13 @@
       </p>
     </header>
 
-    <SheetSettings @loaded="applyConfig" @saved="onConfigSaved" @synced="afterSync" />
+    <!-- Suivi des étapes : colonne de gauche, collée en haut au défilement ; au-dessus du formulaire sur mobile -->
+    <div class="mt-8 flex flex-col gap-8 lg:flex-row lg:items-start">
+      <aside class="lg:sticky lg:top-24 lg:w-72 lg:shrink-0">
+        <ConnectionSteps :model="stepsModel" />
+      </aside>
+      <div class="min-w-0 flex-1 [&>section:first-child]:mt-0">
+    <SheetSettings @loaded="applyConfig" @saved="onConfigSaved" @synced="afterSync" @method="method = $event" />
 
     <!-- Liste des onglets : chargement -->
     <p v-if="state === 'loading-list'" role="status" class="mt-10 text-ink-2">{{ t('sheetPage.loadingTabs') }}</p>
@@ -37,9 +43,9 @@
 
     <template v-else>
       <!-- Onglets à synchroniser (champ + onglets du document à cocher), juste au-dessus de Tout actualiser -->
-      <SyncTabs :key="docKey" class="mt-10" :tabs="knownTabs" :autoload="docChanged" @saved="onConfigSaved" />
+      <SyncTabs id="etape-onglets" :key="docKey" class="mt-10 scroll-mt-24" :tabs="knownTabs" :autoload="docChanged" @saved="onConfigSaved" />
       <!-- Barre d'outils : onglet, Tout actualiser, recherche -->
-      <div class="mt-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div id="etape-actualisation" class="mt-6 flex scroll-mt-24 flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end">
           <div>
             <label for="onglet" class="block text-sm font-medium text-ink">{{ t('sheetPage.tab') }}</label>
@@ -239,6 +245,8 @@
         </template>
       </div>
     </template>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -247,12 +255,14 @@ import { useI18n } from 'vue-i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
+import ConnectionSteps from '../components/ConnectionSteps.vue'
 import SheetSettings from '../components/SheetSettings.vue'
 import SyncTabs from '../components/SyncTabs.vue'
 import { useTable } from '../composables/useTable.js'
 import ConversionNote from '../components/ConversionNote.vue'
 import { MENU_NAMES } from '../i18n/menu.js'
 import { apiMessage, listTables, syncAll } from '../lib/api.js'
+import { connectionSteps } from '../lib/connectionSteps.js'
 import { loadPortfolioDate } from '../lib/portfolioDate.js'
 import { formatCell, formatDateTime, formatNumber } from '../lib/format.js'
 import { privacyMode } from '../lib/privacy.js'
@@ -332,7 +342,20 @@ onMounted(start)
 
 /* ---------- Paramètres de connexion ---------- */
 
-function applyConfig(config) {
+const config = ref(null) // dernière configuration lue ou enregistrée (suivi des étapes)
+const method = ref('') // mode choisi dans le formulaire, même pas encore enregistré
+
+// Suivi des étapes à gauche : mode, feuille ou fichier, onglets, actualisation (lib/connectionSteps.js)
+const stepsModel = computed(() =>
+  connectionSteps({ config: config.value, method: method.value, tabs: knownTabs.value, tables: tables.value }),
+)
+
+function applyConfig(next) {
+  if (next) config.value = next
+  applySettings(next)
+}
+
+function applySettings(config) {
   const tabs = (config?.values?.sync_tabs || '')
     .split(',')
     .map((name) => name.trim())

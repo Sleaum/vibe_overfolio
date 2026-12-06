@@ -11,7 +11,9 @@
   - Mode Excel : choisir un fichier .xlsx, puis Importer (POST /api/sheet-config/excel/) : le serveur le garde à la
     place du précédent et lit aussitôt ses onglets, comme Tout actualiser.
   - Événements : `loaded` et `saved` avec la configuration ({ scope, source, mode, values, google, excel, … }) ;
-    `synced` avec le résultat de la lecture des onglets après un import (même forme que Tout actualiser).
+    `synced` avec le résultat de la lecture des onglets après un import (même forme que Tout actualiser) ; `method` avec
+    le mode choisi dans les cartes, même pas encore enregistré (suivi des étapes, ConnectionSteps.vue).
+  - Ancres du suivi des étapes : `etape-mode` (cartes des modes) et `etape-fichier` (bloc du mode choisi).
 -->
 <template>
   <section class="mt-10 rounded-xl border border-line bg-paper shadow-soft" aria-labelledby="sheet-settings-title">
@@ -50,7 +52,7 @@
       @submit.prevent="save"
     >
       <!-- Mode de connexion : 1 lien public, 2 compte Google (Drive), 3 fichier Excel de l'ordinateur -->
-      <fieldset>
+      <fieldset id="etape-mode" class="scroll-mt-24">
         <legend class="text-sm font-semibold uppercase tracking-wide text-ink-2">{{ t('sheetSettings.method.legend') }}</legend>
         <div class="mt-3 grid gap-3 lg:grid-cols-3">
           <label
@@ -69,7 +71,7 @@
       </fieldset>
 
       <!-- Document (lien public) -->
-      <fieldset v-if="method === 'public_link'" class="mt-8">
+      <fieldset v-if="method === 'public_link'" id="etape-fichier" class="mt-8 scroll-mt-24">
         <legend class="text-sm font-semibold uppercase tracking-wide text-ink-2">{{ t('sheetSettings.document') }}</legend>
         <div class="mt-4 grid gap-5 md:grid-cols-2">
           <div v-for="field in DOC_FIELDS" :key="field.name" class="md:col-span-2">
@@ -93,7 +95,7 @@
       </fieldset>
 
       <!-- Compte Google (mode 2) : connexion, accord d'accès, puis choix de la feuille dans le sélecteur de Google -->
-      <section v-if="method === 'google'" class="mt-8 rounded-lg border border-line p-5" aria-labelledby="sheet-google-title" data-testid="sheet-google">
+      <section v-if="method === 'google'" id="etape-fichier" class="mt-8 scroll-mt-24 rounded-lg border border-line p-5" aria-labelledby="sheet-google-title" data-testid="sheet-google">
         <h3 id="sheet-google-title" class="font-semibold text-ink">{{ t('sheetSettings.google.title') }}</h3>
         <p class="mt-2 max-w-2xl text-sm text-ink-2">{{ t('sheetSettings.google.text') }}</p>
 
@@ -131,7 +133,7 @@
       </section>
 
       <!-- Fichier Excel (mode 3) : choisir le fichier sur l'ordinateur, puis l'importer -->
-      <section v-if="method === 'excel'" class="mt-8 rounded-lg border border-line p-5" aria-labelledby="sheet-excel-title" data-testid="sheet-excel">
+      <section v-if="method === 'excel'" id="etape-fichier" class="mt-8 scroll-mt-24 rounded-lg border border-line p-5" aria-labelledby="sheet-excel-title" data-testid="sheet-excel">
         <h3 id="sheet-excel-title" class="font-semibold text-ink">{{ t('sheetSettings.excel.title') }}</h3>
         <p class="mt-2 max-w-2xl text-sm text-ink-2">{{ t('sheetSettings.excel.text') }}</p>
         <p v-if="config?.mode === 'excel' && config.excel" class="mt-4 text-sm text-ink" data-testid="sheet-excel-current">
@@ -205,7 +207,7 @@
 
 <script setup>
 import { useI18n } from 'vue-i18n'
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import AppButton from './ui/AppButton.vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -226,7 +228,7 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const emit = defineEmits(['loaded', 'saved', 'synced'])
+const emit = defineEmits(['loaded', 'saved', 'synced', 'method'])
 
 // Noms et aides des champs : rubrique sheetSettings.fields / sheetSettings.help de i18n/*.json
 const DOC_FIELDS = [
@@ -241,6 +243,8 @@ const DOC_FIELDS = [
 // Modes de connexion (cartes à choix unique en haut du formulaire)
 const METHODS = ['public_link', 'google', 'excel']
 const method = ref('public_link')
+// Mode choisi, même pas encore enregistré : suivi des étapes de la page (ConnectionSteps.vue)
+watch(method, (value) => emit('method', value), { immediate: true })
 
 const FIELD_NAMES = DOC_FIELDS.map((field) => field.name)
 

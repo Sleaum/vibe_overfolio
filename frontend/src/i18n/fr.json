@@ -2536,5 +2536,51 @@
     "bitcoinIncluded": "Sur cette période, le bitcoin a un historique (rendements annuels de ChartRow, {from}-{to}) : l’onglet Bitcoin s’en sert, et tes cryptos comptent comme du bitcoin au lieu d’être mises de côté. Il est compté en rendements logarithmiques : sa moyenne arithmétique, tirée par 2017 (+1 328 %), dépasserait 200 % par an.",
     "bitcoinAssumedHint": "Le site n’a l’historique du bitcoin que depuis 2014 : choisis « 10 dernières années » pour l’utiliser.",
     "fromHistoryBitcoin": "Préremplis avec l’historique de {from} à {to} (bitcoin : ChartRow ; tes autres actifs : séries de Damodaran) : rendement moyen, volatilité et corrélation avec chacun de tes actifs. Tu peux les modifier."
+  },
+  "connectionSteps": {
+    "label": "Étapes de la connexion",
+    "kicker": "Ta feuille vers Overfolio",
+    "progress": "Étape {step} sur {total}",
+    "allDone": "Tout est prêt",
+    "doneLabel": "Étapes terminées",
+    "inProgress": "En cours · {text}",
+    "next": "Prochaine étape :",
+    "ready": "Tes données sont en base : Charts, Simulation et Models les utilisent.",
+    "status": {
+      "done": "Fait",
+      "current": "En cours",
+      "todo": "À venir"
+    },
+    "methods": {
+      "public_link": "Lien vers ton Google Sheet",
+      "google": "Ton Drive, avec ton compte Google",
+      "excel": "Fichier Excel de ton ordinateur"
+    },
+    "steps": {
+      "mode": {
+        "title": "Mode de connexion",
+        "todo": "Lien, Drive ou fichier Excel"
+      },
+      "file": {
+        "title": "Feuille choisie",
+        "todo": "Indique la feuille à lire",
+        "done": "« {name} »"
+      },
+      "fileExcel": {
+        "title": "Fichier importé",
+        "todo": "Choisis ton fichier .xlsx et importe-le",
+        "done": "« {name} » importé"
+      },
+      "tabs": {
+        "title": "Onglets",
+        "todo": "Coche les onglets à charger",
+        "done": "{count} onglet à charger | {count} onglets à charger"
+      },
+      "refresh": {
+        "title": "Actualisation",
+        "todo": "Tout actualiser pour charger tes onglets en base",
+        "done": "Chargé le {date} · {count} onglet en base | Chargé le {date} · {count} onglets en base"
+      }
+    }
   }
 }
