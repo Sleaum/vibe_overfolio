@@ -97,9 +97,11 @@
       <div class="border-b border-line p-4 sm:p-6">
         <h3 class="text-sm font-semibold uppercase tracking-wide text-ink-3">{{ t('targetPage.settings.projection') }}</h3>
         <div class="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
-          <div class="grid gap-5 sm:grid-cols-3">
-            <div>
-              <label for="cible-annee" class="block text-sm font-medium text-ink">{{ t('targetPage.settings.year') }}</label>
+          <!-- Quatre groupes : horizon, rendement, versements (montant, fin), retraits (montant, début, hausse) -->
+          <div class="grid gap-4 sm:grid-cols-2">
+            <fieldset class="rounded-lg border border-line p-4">
+              <legend class="px-1 text-sm font-semibold text-ink">{{ t('targetPage.settings.groups.horizon') }}</legend>
+              <label for="cible-annee" class="block text-sm text-ink-2">{{ t('targetPage.settings.year') }}</label>
               <input
                 id="cible-annee"
                 type="number"
@@ -112,27 +114,12 @@
                 @change="setYear($event.target.value)"
               />
               <p id="cible-annee-aide" class="mt-1.5 text-xs text-ink-3">{{ t('targetPage.settings.yearHint', { years: target.year - thisYear }, target.year - thisYear) }}</p>
-            </div>
-            <div>
-              <label for="cible-versement" class="block text-sm font-medium text-ink">{{ t('targetPage.settings.monthly', { currency: currencyLabel() }) }}</label>
-              <input
-                id="cible-versement"
-                type="number"
-                min="0"
-                step="50"
-                :value="target.monthly ?? ''"
-                :placeholder="suggested != null ? String(Math.round(suggested)) : '0'"
-                :class="[field, 'mt-1 w-full tabular-nums']"
-                aria-describedby="cible-versement-aide"
-                @change="setMonthly($event.target.value)"
-              />
-              <p id="cible-versement-aide" class="mt-1.5 text-xs text-ink-3">
-                {{ suggested != null ? t('targetPage.settings.monthlyHint', { amount: formatAmount(suggested) }) : t('targetPage.settings.monthlyNone') }}
-              </p>
-            </div>
+            </fieldset>
+
             <!-- Intérêt composé moyen : rendement annuel moyen supposé (en %), appliqué chaque année au patrimoine -->
-            <div>
-              <label for="cible-rendement" class="block text-sm font-medium text-ink">{{ t('targetPage.settings.rate') }}</label>
+            <fieldset class="rounded-lg border border-line p-4">
+              <legend class="px-1 text-sm font-semibold text-ink">{{ t('targetPage.settings.groups.return') }}</legend>
+              <label for="cible-rendement" class="block text-sm text-ink-2">{{ t('targetPage.settings.rate') }}</label>
               <div class="relative mt-1">
                 <input
                   id="cible-rendement"
@@ -144,12 +131,100 @@
                   placeholder="0"
                   :class="[field, 'w-full pr-20 tabular-nums']"
                   aria-describedby="cible-rendement-aide"
-                  @change="setRate($event.target.value)"
+                  @change="setNumber('rate', $event.target.value, { min: -20, max: 50, step: 0.1 })"
                 />
                 <span class="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 text-sm text-ink-3" aria-hidden="true">{{ t('targetPage.settings.ratePerYear') }}</span>
               </div>
               <p id="cible-rendement-aide" class="mt-1.5 text-xs text-ink-3">{{ t('targetPage.settings.rateHint') }}</p>
-            </div>
+            </fieldset>
+
+            <fieldset class="rounded-lg border border-line p-4">
+              <legend class="px-1 text-sm font-semibold text-ink">{{ t('targetPage.settings.groups.contributions') }}</legend>
+              <div class="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_7rem]">
+                <div>
+                  <label for="cible-versement" class="block text-sm text-ink-2">{{ t('targetPage.settings.monthly', { currency: currencyLabel() }) }}</label>
+                  <input
+                    id="cible-versement"
+                    type="number"
+                    min="0"
+                    step="50"
+                    :value="target.monthly ?? ''"
+                    :placeholder="suggested != null ? String(Math.round(suggested)) : '0'"
+                    :class="[field, 'mt-1 w-full tabular-nums']"
+                    aria-describedby="cible-versement-aide"
+                    @change="setMonthly($event.target.value)"
+                  />
+                </div>
+                <div>
+                  <label for="cible-versement-fin" class="block text-sm text-ink-2">{{ t('targetPage.settings.monthlyEnd') }}</label>
+                  <input
+                    id="cible-versement-fin"
+                    type="number"
+                    :min="thisYear"
+                    max="2200"
+                    step="1"
+                    :value="target.monthlyEnd ?? ''"
+                    :placeholder="String(target.year)"
+                    :class="[field, 'mt-1 w-full tabular-nums']"
+                    aria-describedby="cible-versement-aide"
+                    @change="setYearField('monthlyEnd', $event.target.value)"
+                  />
+                </div>
+              </div>
+              <p id="cible-versement-aide" class="mt-1.5 text-xs text-ink-3">{{ contributionHint }}</p>
+            </fieldset>
+
+            <!-- Retraits : un montant par an à partir d'une année, qui augmente chaque année (3 % par défaut) -->
+            <fieldset class="rounded-lg border border-line p-4">
+              <legend class="px-1 text-sm font-semibold text-ink">{{ t('targetPage.settings.groups.withdrawals') }}</legend>
+              <div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_5.5rem_5rem]">
+                <div class="col-span-2 sm:col-span-1">
+                  <label for="cible-retrait" class="block text-sm text-ink-2">{{ t('targetPage.settings.withdrawal', { currency: currencyLabel() }) }}</label>
+                  <input
+                    id="cible-retrait"
+                    type="number"
+                    min="0"
+                    step="500"
+                    :value="target.withdrawal ?? ''"
+                    placeholder="0"
+                    :class="[field, 'mt-1 w-full tabular-nums']"
+                    aria-describedby="cible-retrait-aide"
+                    @change="setNumber('withdrawal', $event.target.value, { min: 0, max: 1e9, step: 1 })"
+                  />
+                </div>
+                <div>
+                  <label for="cible-retrait-debut" class="block text-sm text-ink-2">{{ t('targetPage.settings.withdrawalStart') }}</label>
+                  <input
+                    id="cible-retrait-debut"
+                    type="number"
+                    :min="thisYear + 1"
+                    max="2200"
+                    step="1"
+                    :value="target.withdrawalStart ?? ''"
+                    :placeholder="String(thisYear + 1)"
+                    :class="[field, 'mt-1 w-full tabular-nums']"
+                    aria-describedby="cible-retrait-aide"
+                    @change="setYearField('withdrawalStart', $event.target.value)"
+                  />
+                </div>
+                <div>
+                  <label for="cible-retrait-hausse" class="block text-sm text-ink-2">{{ t('targetPage.settings.withdrawalGrowth') }}</label>
+                  <input
+                    id="cible-retrait-hausse"
+                    type="number"
+                    min="-10"
+                    max="20"
+                    step="0.5"
+                    :value="target.withdrawalGrowth ?? ''"
+                    :placeholder="String(WITHDRAWAL_GROWTH)"
+                    :class="[field, 'mt-1 w-full tabular-nums']"
+                    aria-describedby="cible-retrait-aide"
+                    @change="setNumber('withdrawalGrowth', $event.target.value, { min: -10, max: 20, step: 0.1 })"
+                  />
+                </div>
+              </div>
+              <p id="cible-retrait-aide" class="mt-1.5 text-xs text-ink-3">{{ withdrawalHint }}</p>
+            </fieldset>
           </div>
 
           <!-- Montant visé à l'année visée : aujourd'hui + versements + intérêts composés, lib/target.js targetAmounts -->
@@ -168,6 +243,10 @@
               <div class="flex justify-between gap-4">
                 <dt class="text-ink-2">{{ t('targetPage.settings.breakdown.interest') }}</dt>
                 <dd class="tabular-nums text-ink">{{ finalAmounts.interest < 0 ? '−' : '+' }} {{ formatAmount(Math.abs(finalAmounts.interest)) }}</dd>
+              </div>
+              <div v-if="finalAmounts.withdrawn > 0" class="flex justify-between gap-4">
+                <dt class="text-ink-2">{{ t('targetPage.settings.breakdown.withdrawals') }}</dt>
+                <dd class="tabular-nums text-danger">− {{ formatAmount(finalAmounts.withdrawn) }}</dd>
               </div>
             </dl>
           </div>
@@ -315,10 +394,10 @@ import { targetPieOption } from '../lib/charts/targetPie.js'
 import { capitalize, currencyLabel, formatAmount, formatDecimal } from '../lib/format.js'
 import { MODELS, modelColors } from '../lib/models.js'
 import { clearTarget, modelTarget, targetError, updateTarget } from '../lib/modelTarget.js'
-import { CONTEXT, assignAssetColors, chartInk } from '../lib/palette.js'
+import { CONTEXT, NEGATIVE, assignAssetColors, chartInk } from '../lib/palette.js'
 import { useTheme } from '../composables/useTheme.js'
 import { averageContribution } from '../lib/simulation.js'
-import { BASES, OTHER, TOLERANCE, buildPlan, categories, currentAmounts, targetAmounts, targetSum } from '../lib/target.js'
+import { BASES, OTHER, TOLERANCE, WITHDRAWAL_GROWTH, buildPlan, categories, currentAmounts, targetAmounts, targetSum, yearFlows } from '../lib/target.js'
 
 const { t } = useI18n()
 const theme = useTheme()
@@ -381,10 +460,17 @@ function setYear(raw) {
   const year = Math.round(Number(raw))
   if (Number.isFinite(year)) updateTarget({ year: clamp(year, thisYear + 1, 2100) })
 }
-function setRate(raw) {
+/** Champ numérique de la projection : vide = rien de réglé (null), sinon arrondi au pas et borné. */
+function setNumber(name, raw, { min, max, step }) {
   const text = String(raw).trim()
   const value = Number(text.replace(',', '.'))
-  updateTarget({ rate: text === '' || !Number.isFinite(value) ? null : clamp(Math.round(value * 10) / 10, -20, 50) })
+  updateTarget({ [name]: text === '' || !Number.isFinite(value) ? null : clamp(Math.round(value / step) * step, min, max) })
+}
+/** Champ d'année (fin des versements, début des retraits) : vide = rien de réglé. */
+function setYearField(name, raw) {
+  const text = String(raw).trim()
+  const year = Math.round(Number(text))
+  updateTarget({ [name]: text === '' || !Number.isFinite(year) ? null : clamp(year, thisYear, 2200) })
 }
 function setMonthly(raw) {
   const text = String(raw).trim()
@@ -426,6 +512,29 @@ const suggested = computed(() => {
 const monthly = computed(() => Math.max(0, target.value.monthly ?? suggested.value ?? 0))
 // Intérêt composé moyen (en % par an) ; vide : sans rendement
 const rate = computed(() => target.value.rate ?? 0)
+// Tout ce qui fait bouger le total chaque année (lib/target.js, yearFlows) : versements, leur fin, rendement, retraits
+const flows = computed(() => ({
+  monthly: monthly.value,
+  monthlyEnd: target.value.monthlyEnd,
+  rate: rate.value,
+  withdrawal: target.value.withdrawal ?? 0,
+  withdrawalStart: target.value.withdrawalStart,
+  withdrawalGrowth: target.value.withdrawalGrowth,
+}))
+const contributionHint = computed(() => {
+  const base = suggested.value != null ? t('targetPage.settings.monthlyHint', { amount: formatAmount(suggested.value) }) : t('targetPage.settings.monthlyNone')
+  const end = target.value.monthlyEnd
+  return `${base} ${end != null ? t('targetPage.settings.monthlyEndHint', { year: end }) : t('targetPage.settings.monthlyEndEmpty')}`
+})
+const withdrawalHint = computed(() => {
+  const amount = target.value.withdrawal ?? 0
+  if (!(amount > 0)) return t('targetPage.settings.withdrawalEmpty', { growth: formatDecimal(WITHDRAWAL_GROWTH) })
+  const start = target.value.withdrawalStart ?? thisYear + 1
+  const growth = target.value.withdrawalGrowth ?? WITHDRAWAL_GROWTH
+  if (start > target.value.year) return t('targetPage.settings.withdrawalAfter', { start, year: target.value.year })
+  const last = yearFlows({ ...flows.value, fromYear: thisYear }, target.value.year).withdrawal
+  return t('targetPage.settings.withdrawalHint', { first: formatAmount(amount), start, growth: formatDecimal(growth), last: formatAmount(last), year: target.value.year })
+})
 
 // 2. Camemberts et écarts
 const todaySlices = computed(() =>
@@ -453,7 +562,7 @@ const pieLabel = (slices) =>
 // cible % × somme finale ; « À investir ou vendre » = montant visé − montant d'aujourd'hui (lib/target.js)
 const finalAmounts = computed(() =>
   current.value
-    ? targetAmounts({ amounts: current.value.amounts, target: shares.value, monthly: monthly.value, rate: rate.value, fromYear: thisYear, toYear: target.value.year })
+    ? targetAmounts({ amounts: current.value.amounts, target: shares.value, ...flows.value, fromYear: thisYear, toYear: target.value.year })
     : null,
 )
 const targetTotal = computed(() => targetSum(shares.value))
@@ -469,6 +578,7 @@ const growthSummary = computed(() =>
         total: formatAmount(finalAmounts.value.finalTotal),
         added: formatAmount(finalAmounts.value.added),
         interest: formatAmount(finalAmounts.value.interest),
+        withdrawn: formatAmount(finalAmounts.value.withdrawn),
       })
     : '',
 )
@@ -491,10 +601,11 @@ const signedAmount = (value) => (Math.abs(value) < 0.5 ? '–' : `${value > 0 ? 
 // 3. Plan d'actions
 const plan = computed(() => {
   if (!current.value || !balanced.value) return null
-  return buildPlan({ amounts: current.value.amounts, target: shares.value, monthly: monthly.value, rate: rate.value, fromYear: thisYear, toYear: target.value.year })
+  return buildPlan({ amounts: current.value.amounts, target: shares.value, ...flows.value, fromYear: thisYear, toYear: target.value.year })
 })
 
-// Une ligne par année où il y a quelque chose à faire ; dans chaque case, + (verser, acheter) ou − (vendre)
+// Une ligne par année où il y a quelque chose à faire ; dans chaque case, + (verser, acheter) ou − (vendre, retirer)
+const OUT = '__retrait'
 const planSteps = computed(() =>
   (plan.value?.steps ?? [])
     .map((step) => {
@@ -512,13 +623,18 @@ const planSteps = computed(() =>
         if (amount < 1) continue
         cells[key] = { sell: true, short: `−${formatAmount(amount)}`, text: t('targetPage.plan.sell', { amount: formatAmount(amount), name: labelOf(key) }) }
       }
+      // Retrait de l'année : sa propre colonne, à la fin
+      if (step.withdrawn >= 1) {
+        cells[OUT] = { sell: true, short: `−${formatAmount(step.withdrawn)}`, text: t('targetPage.plan.withdrawalText', { amount: formatAmount(step.withdrawn) }) }
+      }
       return { year: step.year, cells }
     })
     .filter((step) => Object.keys(step.cells).length),
 )
 const planColumns = computed(() => {
   const used = new Set(planSteps.value.flatMap((step) => Object.keys(step.cells)))
-  return keys.value.filter((key) => used.has(key)).map((key) => ({ key, label: labelOf(key), color: colors.value[key] ?? CONTEXT }))
+  const columns = keys.value.filter((key) => used.has(key)).map((key) => ({ key, label: labelOf(key), color: colors.value[key] ?? CONTEXT }))
+  return used.has(OUT) ? [{ key: OUT, label: t('targetPage.plan.withdrawal'), color: NEGATIVE }, ...columns] : columns
 })
 
 const planSummary = computed(() => {

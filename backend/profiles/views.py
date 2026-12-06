@@ -91,8 +91,11 @@ def _clean_shares(value):
 
 def _clean_target(value):
     """
-    Cible reçue -> {year, basis, types, classes, monthly, rate} ; {} pour l'effacer ; None si non valable.
-    `rate` : rendement annuel moyen en % (intérêts composés de Models > Target), de -20 à 50, ou None.
+    Cible reçue -> {year, basis, types, classes, monthly, rate, monthlyEnd, withdrawal, withdrawalStart,
+    withdrawalGrowth} ; {} pour l'effacer ; None si non valable. `rate` : rendement annuel moyen en % (intérêts composés
+    de Models > Target), de -20 à 50 ; `monthlyEnd` : dernière année de versements ; `withdrawal` : retrait par an (0 à
+    1e9) ; `withdrawalStart` : première année de retrait ; `withdrawalGrowth` : hausse annuelle du retrait en %, de -10
+    à 20. Chacun peut être None.
     """
     if not isinstance(value, dict):
         return None
@@ -107,7 +110,17 @@ def _clean_target(value):
         return None
     if not (rate is None or _number(rate, -20, 50)):
         return None
-    return {"year": year, "basis": basis, "types": types, "classes": classes, "monthly": monthly, "rate": rate}
+    # Fin des versements, retrait annuel, première année de retrait, hausse annuelle du retrait
+    flows = {
+        "monthlyEnd": (value.get("monthlyEnd"), lambda v: isinstance(v, int) and _number(v, *TARGET_YEARS)),
+        "withdrawal": (value.get("withdrawal"), lambda v: _number(v, 0, 1e9)),
+        "withdrawalStart": (value.get("withdrawalStart"), lambda v: isinstance(v, int) and _number(v, *TARGET_YEARS)),
+        "withdrawalGrowth": (value.get("withdrawalGrowth"), lambda v: _number(v, -10, 20)),
+    }
+    if any(v is not None and not ok(v) for v, ok in flows.values()):
+        return None
+    cleaned = {"year": year, "basis": basis, "types": types, "classes": classes, "monthly": monthly, "rate": rate}
+    return {**cleaned, **{key: v for key, (v, _) in flows.items()}}
 
 
 CURRENCY_CODE = re.compile(r"^[A-Z]{3}$")

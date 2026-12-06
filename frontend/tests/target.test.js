@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CLASSES } from '../src/lib/models.js'
-import { OTHER, TOLERANCE, buildPlan, categories, classOfRow, currentAmounts, maxGap, projectTotals, targetAmounts, targetSum } from '../src/lib/target.js'
+import { OTHER, TOLERANCE, buildPlan, categories, classOfRow, currentAmounts, maxGap, projectTotals, targetAmounts, targetSum, yearFlows } from '../src/lib/target.js'
 import { portfolioCleanTable } from './fixtures/index.js'
 
 describe('buildPlan : versements puis ventes', () => {
@@ -221,5 +221,50 @@ describe('intérêt composé moyen', () => {
     expect(result.finalTotal).toBeCloseTo(result.path.at(-1).total)
     expect(Object.values(result.rows).reduce((s, row) => s + row.diff, 0)).toBeCloseTo(result.added + result.interest)
     expect(result.interest).toBeGreaterThan(0)
+  })
+})
+
+describe('fin des versements et retraits', () => {
+  const base = { monthly: 100, fromYear: 2026 }
+
+  it('versements jusqu’à l’année de fin incluse, puis plus rien', () => {
+    expect(yearFlows({ ...base, monthlyEnd: 2028 }, 2028).contribution).toBe(1200)
+    expect(yearFlows({ ...base, monthlyEnd: 2028 }, 2029).contribution).toBe(0)
+    expect(yearFlows(base, 2050).contribution).toBe(1200) // sans fin
+  })
+
+  it('retrait à partir de son année, +3 % par an par défaut', () => {
+    const flows = { ...base, withdrawal: 10000, withdrawalStart: 2030 }
+    expect(yearFlows(flows, 2029).withdrawal).toBe(0)
+    expect(yearFlows(flows, 2030).withdrawal).toBe(10000)
+    expect(yearFlows(flows, 2032).withdrawal).toBeCloseTo(10000 * 1.03 ** 2)
+    expect(yearFlows({ ...flows, withdrawalGrowth: 0 }, 2032).withdrawal).toBe(10000)
+    // Début vide : l'année prochaine
+    expect(yearFlows({ ...base, withdrawal: 500 }, 2027).withdrawal).toBe(500)
+  })
+
+  it('projection : rendement, puis retrait, puis versements ; total = aujourd’hui + versements − retraits + intérêts', () => {
+    const path = projectTotals({ today: 100000, monthly: 1000, monthlyEnd: 2027, rate: 5, withdrawal: 6000, withdrawalStart: 2028, fromYear: 2026, toYear: 2029 })
+    expect(path[1].total).toBeCloseTo(100000 * 1.05 + 12000)
+    expect(path[2].total).toBeCloseTo(path[1].total * 1.05 - 6000) // plus de versements, premier retrait
+    expect(path[3].total).toBeCloseTo(path[2].total * 1.05 - 6000 * 1.03)
+    const last = path.at(-1)
+    expect(last.total).toBeCloseTo(100000 + last.contributions - last.withdrawals + last.interest)
+  })
+
+  it('un retrait ne fait jamais passer le total sous zéro', () => {
+    const path = projectTotals({ today: 1000, monthly: 0, withdrawal: 5000, withdrawalStart: 2027, fromYear: 2026, toYear: 2028 })
+    expect(path.at(-1).total).toBe(0)
+    expect(path.at(-1).withdrawals).toBe(1000)
+  })
+
+  it('plan et montant visé : même somme finale, retraits pris selon le poids de chaque catégorie', () => {
+    const args = { amounts: { equity: 60000, bonds: 40000 }, target: { equity: 70, bonds: 30 }, monthly: 500, monthlyEnd: 2030, rate: 4, withdrawal: 3000, withdrawalStart: 2029, fromYear: 2026, toYear: 2035 }
+    const plan = buildPlan(args)
+    const result = targetAmounts(args)
+    expect(Object.values(plan.final).reduce((s, v) => s + v, 0)).toBeCloseTo(result.finalTotal)
+    expect(plan.steps.find((step) => step.year === 2029).withdrawn).toBeCloseTo(3000)
+    expect(plan.steps.find((step) => step.year === 2028).withdrawn).toBe(0)
+    expect(Object.values(result.rows).reduce((s, row) => s + row.diff, 0)).toBeCloseTo(result.added - result.withdrawn + result.interest)
   })
 })
