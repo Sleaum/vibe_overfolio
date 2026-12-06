@@ -7,6 +7,7 @@ import { use } from 'echarts/core'
 import router from './router'
 import { i18n } from './i18n/index.js'
 import { startSession } from './lib/profile.js'
+import { reloadOnStaleBuild } from './lib/staleBuild.js'
 
 import {
   CanvasRenderer
@@ -29,6 +30,9 @@ use([
   TooltipComponent,
   LegendComponent
 ])
+
+// Onglet ouvert pendant une mise en ligne : recharge au lieu d'une page qui ne se charge plus
+reloadOnStaleBuild(router)
 
 const app = createApp(App)
 app.component('v-chart', VChart)
