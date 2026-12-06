@@ -131,7 +131,8 @@ export const CUSTOM_MAX = 300
 
 /** Choc sur mesure de départ : celui d'une crise, en % entiers, pour chaque classe d'actifs. */
 export function customFrom(episodeKey) {
-  return Object.fromEntries(Object.keys(CLASSES).map((cls) => [cls, Math.round(classShock(cls, episodeKey) * 100)]))
+  // Classes avec une série : la crypto n'a pas d'historique, elle est écartée des chocs
+  return Object.fromEntries(Object.keys(CLASSES).filter((cls) => CLASS_STRESS[cls]).map((cls) => [cls, Math.round(classShock(cls, episodeKey) * 100)]))
 }
 
 /** Choc réglé pour une classe, en % borné ; `fallback` si la valeur est absente ou illisible. */

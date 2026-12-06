@@ -4,7 +4,7 @@
 // Méthode :
 // - la répartition testée est exprimée dans les classes des modèles (lib/models.js : actions, obligations longues, or…) ;
 //   chaque classe prend la série historique la plus proche (CLASS_SERIES), une approximation quand il n'y en a pas
-//   de dédiée (actions internationales -> S&P 500, matières premières -> or…) ;
+//   de dédiée (actions internationales -> S&P 500, matières premières -> or, private equity -> petites cap.…) ;
 // - ce qui n'a pas d'historique assez long (crypto, objets, catégorie « autres » de Models > Target) est écarté, et le
 //   reste ramené à 100 % ;
 // - rééquilibrage chaque année : au 1er janvier, le portefeuille revient à sa répartition ; son rendement de l'année
@@ -20,6 +20,7 @@ export const CLASS_SERIES = {
   equity: { series: 'stocks' },
   equityValue: { series: 'stocks', proxy: true },
   smallValue: { series: 'smallCaps', proxy: true },
+  privateEquity: { series: 'smallCaps', proxy: true },
   equityIntl: { series: 'stocks', proxy: true },
   emerging: { series: 'stocks', proxy: true },
   bondsLong: { series: 'bonds', proxy: true },
@@ -32,6 +33,9 @@ export const CLASS_SERIES = {
   trend: { series: 'bills', proxy: true },
   longVol: { series: 'bills', proxy: true },
 }
+
+/** Classes sans historique assez long : écartées du test (crypto ; « autres » de Models > Target aussi). */
+export const NO_HISTORY = ['crypto']
 
 /** Portefeuilles de comparaison, en séries : 100 % actions et 60 % actions / 40 % obligations. */
 export const BENCHMARKS = {

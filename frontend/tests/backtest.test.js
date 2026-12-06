@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FIRST_YEAR, LAST_YEAR, RETURNS, SERIES, YEARS } from '../src/lib/backtestData.js'
 import {
   CLASS_SERIES,
+  NO_HISTORY,
   MODEL_CHOICES,
   clampPeriod,
   growth,
@@ -46,7 +47,7 @@ describe('backtestData : rendements de Damodaran', () => {
 
 describe('répartitions testées', () => {
   it('chaque classe des modèles a une série historique', () => {
-    for (const cls of Object.keys(CLASSES)) expect(SERIES, cls).toContain(CLASS_SERIES[cls]?.series)
+    for (const cls of Object.keys(CLASSES)) if (!NO_HISTORY.includes(cls)) expect(SERIES, cls).toContain(CLASS_SERIES[cls]?.series)
   })
 
   it('un modèle additionne les classes présentes deux fois', () => {
@@ -78,7 +79,7 @@ describe('répartitions testées', () => {
     expect(targetClasses({ basis: 'types', types: { 'public equity': 70, fiat: 20, crypto: 10 }, classes: {} })).toEqual({
       equity: 70,
       cash: 20,
-      other: 10,
+      crypto: 10,
     })
     expect(targetClasses({ basis: 'classes', types: {}, classes: { gold: 30, equity: 70 } })).toEqual({ gold: 30, equity: 70 })
     expect(targetClasses({ basis: 'classes', types: {}, classes: { gold: 30 } })).toBeNull()
@@ -173,5 +174,20 @@ describe('calcul', () => {
   it('période ramenée dans les données', () => {
     expect(clampPeriod(1900, 3000)).toEqual({ from: FIRST_YEAR, to: LAST_YEAR })
     expect(clampPeriod(2010, 2005)).toEqual({ from: 2010, to: 2010 })
+  })
+})
+
+describe('portefeuilles modèles', () => {
+  it('chaque modèle fait 100 % et n’utilise que des classes connues', () => {
+    for (const model of MODELS) {
+      expect(model.allocation.reduce((sum, [, value]) => sum + value, 0), model.key).toBeCloseTo(100)
+      for (const [cls] of model.allocation) expect(CLASSES, `${model.key} : ${cls}`).toHaveProperty(cls)
+    }
+  })
+
+  it('le bitcoin est écarté du test, faute d’historique assez long', () => {
+    const tested = testable(modelClasses(MODELS.find((model) => model.key === 'sixtyFortyBitcoin')))
+    expect(tested.excluded).toBeCloseTo(0.02)
+    expect(tested.classes.some((row) => row.cls === 'crypto')).toBe(false)
   })
 })

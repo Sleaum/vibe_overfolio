@@ -1657,8 +1657,8 @@
       "yours": "Ta répartition par type d'actif",
       "closest": "Les modèles les plus proches",
       "gap": "Écart de {points} points",
-      "how": "Comparaison par grande famille : actions, obligations et liquidités, or et matières premières, immobilier, stratégies alternatives. L'écart est la part qu'il faudrait déplacer pour avoir la même répartition.",
-      "other": "{share} de ton patrimoine (crypto, objets…) n'entre dans aucune famille des modèles."
+      "how": "Comparaison par grande famille : actions, obligations et liquidités, or et matières premières, immobilier, stratégies alternatives, crypto. L'écart est la part qu'il faudrait déplacer pour avoir la même répartition.",
+      "other": "{share} de ton patrimoine (objets, actifs exotiques…) n'entre dans aucune famille des modèles."
     },
     "listTitle": "Les portefeuilles",
     "filterLabel": "Filtrer par famille",
@@ -1687,7 +1687,10 @@
     },
     "groups": {
       "seasons": "Portefeuilles 4 saisons et macroéconomiques",
-      "classic": "Portefeuilles classiques et indiciels"
+      "classic": "Portefeuilles classiques et indiciels",
+      "nobel": "Portefeuilles de prix Nobel d'économie",
+      "bitcoin": "Portefeuilles avec du bitcoin",
+      "institutions": "Family offices et fonds souverains"
     },
     "classes": {
       "equity": "Actions US / monde",
@@ -1703,7 +1706,9 @@
       "commodities": "Matières premières",
       "realEstate": "Immobilier coté",
       "trend": "Suivi de tendance",
-      "longVol": "Volatilité longue"
+      "longVol": "Volatilité longue",
+      "privateEquity": "Private equity",
+      "crypto": "Bitcoin et crypto"
     },
     "slices": {
       "shortBonds": "Oblig. courtes",
@@ -1717,7 +1722,15 @@
       "smallCap": "Petites cap.",
       "usSmallValue": "Small cap value US",
       "intlSmallValue": "Small cap value internationales",
-      "emergingValue": "Émergents value"
+      "emergingValue": "Émergents value",
+      "globalEquity": "Actions monde",
+      "credit": "Oblig. d'entreprises",
+      "realEstateAll": "Immobilier",
+      "bitcoin": "Bitcoin",
+      "privateDebt": "Dette privée",
+      "infrastructure": "Infrastructures",
+      "hedgeFunds": "Hedge funds",
+      "art": "Art et antiquités"
     },
     "short": {
       "equity": "Actions",
@@ -1733,14 +1746,17 @@
       "commodities": "Matières premières",
       "realEstate": "Immobilier",
       "trend": "Tendance",
-      "longVol": "Volatilité"
+      "longVol": "Volatilité",
+      "privateEquity": "Private equity",
+      "crypto": "Crypto"
     },
     "families": {
       "equity": "Actions",
       "defensive": "Obligations et liquidités",
       "real": "Or et matières premières",
       "realEstate": "Immobilier",
-      "alternative": "Stratégies alternatives"
+      "alternative": "Stratégies alternatives",
+      "crypto": "Crypto"
     },
     "pie": {
       "share": "Part",
@@ -1813,6 +1829,42 @@
         "detail": "Peu d'actions, mais les plus rémunératrices historiquement (small cap value) ; 70 % d'obligations d'État pour amortir.",
         "note": "Buckingham",
         "icon": "Bouclier avec une flèche montante"
+      },
+      "markowitz": {
+        "goal": "Limiter les regrets",
+        "detail": "Le père de la diversification moderne a d'abord partagé ses versements à parts égales, pour ne pas regretter une hausse manquée ni une baisse subie. Plus tard, sa part actions penchait vers les petites capitalisations et les émergents.",
+        "note": "Prix Nobel 1990, son partage de départ (années 1950)",
+        "icon": "Cercle en deux moitiés égales"
+      },
+      "marketPortfolio": {
+        "goal": "Détenir le marché tel qu'il est",
+        "detail": "Tout ce que les investisseurs détiennent dans le monde, chaque classe d'actifs à son poids. Pour Sharpe (CAPM), c'est le meilleur portefeuille risqué ; on règle ensuite son risque avec plus ou moins de liquidités.",
+        "note": "Prix Nobel 1990 (CAPM), poids de Doeswijk, Lam et Swinkels, fin 2023",
+        "icon": "Globe terrestre"
+      },
+      "sixtyFortyBitcoin": {
+        "goal": "Un peu de bitcoin, risque mesuré",
+        "detail": "Le 60/40 avec 2 % de bitcoin, le haut de la fourchette de BlackRock : au-delà, le bitcoin pèserait plus dans le risque total qu'une des « 7 Magnifiques ». Fidelity, Bank of America et Morgan Stanley vont jusqu'à 4 ou 5 %.",
+        "note": "BlackRock, Sizing Bitcoin in Portfolios, 2024",
+        "icon": "Balance et pièce de bitcoin"
+      },
+      "allWeatherBitcoin": {
+        "goal": "Résilience, contre la baisse des monnaies",
+        "detail": "Dalio voit l'or et le bitcoin comme la même protection contre la dépréciation des monnaies, jusqu'à 15 % à eux deux, en préférant nettement l'or. Ici, 2 % de bitcoin pris sur la part d'or d'All Weather.",
+        "note": "Variante du site, d'après Dalio (2025)",
+        "icon": "Parapluie et pièce de bitcoin"
+      },
+      "familyOffice": {
+        "goal": "Préserver et transmettre",
+        "detail": "La répartition moyenne de 317 family offices (2,7 milliards de dollars de patrimoine en moyenne) : 44 % en actifs alternatifs, surtout du private equity et de l'immobilier, peu d'or et presque pas de matières premières. Pas de chiffre publié pour la crypto.",
+        "note": "UBS Global Family Office Report 2025, répartition de 2024",
+        "icon": "Maison"
+      },
+      "norway": {
+        "goal": "Financer des retraites sans date de fin",
+        "detail": "Le plus grand fonds souverain du monde : 70 % d'actions et 30 % d'obligations du monde entier, rééquilibrées. Fin 2025 : 71,3 % d'actions, 26,5 % d'obligations, 2,1 % d'immobilier et d'infrastructures non cotés.",
+        "note": "Mandat du ministère des Finances de Norvège",
+        "icon": "Montagnes au bord d'un fjord"
       }
     },
     "france": {
@@ -1883,6 +1935,14 @@
         "bondsIndexed": {
           "where": "CTO ou assurance-vie",
           "examples": "ETF obligations indexées sur l'inflation de la zone euro"
+        },
+        "privateEquity": {
+          "where": "Assurance-vie, PER, ou CTO",
+          "examples": "Fonds de private equity (FCPR) en assurance-vie ou PER selon le contrat ; ETF de sociétés de capital-investissement cotées"
+        },
+        "crypto": {
+          "where": "Plateforme agréée, ou CTO",
+          "examples": "Bitcoin acheté sur une plateforme agréée (MiCA), ou ETN bitcoin en CTO ; ni PEA ni assurance-vie en général"
         }
       },
       "tips": [

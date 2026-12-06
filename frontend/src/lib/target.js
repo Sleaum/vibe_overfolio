@@ -19,7 +19,7 @@ import { ASSET_ORDER } from './palette.js'
 export const DEFAULT_YEAR = 2040
 export const BASES = ['types', 'classes']
 
-/** Catégorie « autres » du mode classes : ce qui n'entre dans aucune classe (crypto, objets…). */
+/** Catégorie « autres » du mode classes : ce qui n'entre dans aucune classe (objets, exotiques…). */
 export const OTHER = 'other'
 
 /** Écart toléré, en points de pourcentage, pour dire qu'une cible est atteinte. */
@@ -37,6 +37,8 @@ export function classOfRow(type, subType = '') {
   if (key === 'commodity' || key === 'gold' || key === 'or') return key === 'commodity' && !/gold|\bor\b/.test(sub) ? 'commodities' : 'gold'
   if (key === 'real estate' || key === 'immobilier') return 'realEstate'
   if (key === 'managed futures') return 'trend'
+  if (key === 'private equity') return 'privateEquity'
+  if (key === 'crypto' || key === 'bitcoin' || key === 'btc') return 'crypto'
   return OTHER
 }
 

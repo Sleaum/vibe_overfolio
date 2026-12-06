@@ -241,14 +241,13 @@ import { collectDropped } from '../lib/aggregate.js'
 import { amountMode, amountNote, droppedNote } from '../lib/amounts.js'
 import { tList } from '../i18n/index.js'
 import { capitalize, formatDecimal, percent } from '../lib/format.js'
-import { GROUPS, LEGEND, MODELS, STYLES, closestModels, modelColors, personUrl, userAllocation } from '../lib/models.js'
+import { BRICKS, GROUPS, LEGEND, MODELS, STYLES, closestModels, modelColors, personUrl, userAllocation } from '../lib/models.js'
 import { modelPieOption } from '../lib/charts/modelPie.js'
 import { assignAssetColors } from '../lib/palette.js'
 
 const { t, locale } = useI18n()
 
 const ENVELOPES = ['pea', 'cto', 'lifeInsurance']
-const BRICKS = ['equity', 'smallValue', 'bondsLong', 'bondsMid', 'cash', 'gold', 'commodities', 'trend', 'longVol', 'realEstate', 'bondsIndexed']
 
 // Couleurs des classes : celles des types d'actifs (réactif : suit les couleurs choisies dans le menu de Charts)
 const colors = computed(() => modelColors())

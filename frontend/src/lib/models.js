@@ -4,14 +4,14 @@
 // Couleurs : chaque classe d'actifs prend la couleur d'un type d'actif du site (menu « Couleurs des actifs » de Charts),
 // en nuances plus foncées ou plus claires pour les sous-classes :
 //   actions = public equity · obligations et liquidités = fiat · or et matières premières = commodity ·
-//   immobilier = real estate · suivi de tendance et volatilité longue = managed futures.
+//   immobilier = real estate · suivi de tendance et volatilité longue = managed futures · bitcoin = crypto.
 
 import { findColumn, rowsOf, splitBy } from './aggregate.js'
 import { amountTable } from './amounts.js'
 import { ASSET_ORDER, CONTEXT, assignAssetColors, shade } from './palette.js'
 
 /** Familles comparées entre ton portefeuille et les modèles, dans l'ordre d'affichage. */
-export const FAMILIES = ['equity', 'defensive', 'real', 'realEstate', 'alternative', 'other']
+export const FAMILIES = ['equity', 'defensive', 'real', 'realEstate', 'alternative', 'crypto', 'other']
 
 /** Type d'actif du site qui donne sa couleur à chaque famille (« other » : gris des séries de contexte). */
 const FAMILY_TYPE = {
@@ -20,6 +20,7 @@ const FAMILY_TYPE = {
   real: 'commodity',
   realEstate: 'real estate',
   alternative: 'managed futures',
+  crypto: 'crypto',
 }
 
 /** Classes d'actifs des modèles : famille et nuance de la couleur du type (négatif = plus foncé, positif = plus clair). */
@@ -27,6 +28,7 @@ export const CLASSES = {
   equity: { family: 'equity', shade: 0 },
   equityValue: { family: 'equity', shade: -0.25 },
   smallValue: { family: 'equity', shade: -0.5 },
+  privateEquity: { family: 'equity', shade: -0.7 },
   equityIntl: { family: 'equity', shade: 0.4 },
   emerging: { family: 'equity', shade: 0.65 },
   bondsLong: { family: 'defensive', shade: -0.5 },
@@ -38,6 +40,7 @@ export const CLASSES = {
   realEstate: { family: 'realEstate', shade: 0 },
   trend: { family: 'alternative', shade: 0 },
   longVol: { family: 'alternative', shade: 0.45 },
+  crypto: { family: 'crypto', shade: 0 },
 }
 
 /**
@@ -46,13 +49,16 @@ export const CLASSES = {
  * et émergents comme les actions du PEA).
  */
 const BRICK = { equityValue: 'smallValue', equityIntl: 'equity', emerging: 'equity' }
+
+/** Briques du tableau « Les répliquer en France », dans l'ordre. */
+export const BRICKS = ['equity', 'smallValue', 'privateEquity', 'bondsLong', 'bondsMid', 'cash', 'gold', 'commodities', 'trend', 'longVol', 'realEstate', 'bondsIndexed', 'crypto']
 export const brickOf = (cls) => BRICK[cls] ?? cls
 
 /** Ordre de la légende : classes regroupées par famille. */
 export const LEGEND = [
-  { family: 'equity', classes: ['equity', 'equityValue', 'smallValue', 'equityIntl', 'emerging'] },
+  { family: 'equity', classes: ['equity', 'equityValue', 'smallValue', 'privateEquity', 'equityIntl', 'emerging'] },
   { family: 'defensive', classes: ['bondsLong', 'bondsMid', 'bondsIndexed', 'cash'] },
-  { family: 'real', classes: ['gold', 'commodities', 'realEstate', 'trend', 'longVol'] },
+  { family: 'real', classes: ['gold', 'commodities', 'realEstate', 'trend', 'longVol', 'crypto'] },
 ]
 
 /** Familles des filtres de la page (colonnes à droite du tableau). */
@@ -172,10 +178,83 @@ export const MODELS = [
     people: [{ name: 'Larry Swedroe' }],
     allocation: [['smallValue', 15, 'usSmallValue'], ['smallValue', 7.5, 'intlSmallValue'], ['emerging', 7.5, 'emergingValue'], ['bondsMid', 70, 'treasuries']],
   },
+  // Prix Nobel d'économie
+  {
+    key: 'markowitz',
+    name: 'Markowitz 50/50',
+    group: 'nobel',
+    styles: ['balanced', 'index'],
+    people: [{ name: 'Harry Markowitz', url: wiki('Harry_Markowitz', 'Harry_Markowitz') }],
+    allocation: [['equity', 50], ['bondsMid', 50, 'bonds']],
+  },
+  {
+    // Portefeuille de marché de Sharpe (CAPM) : poids de Doeswijk, Lam et Swinkels, mise à jour de fin 2023
+    key: 'marketPortfolio',
+    name: 'Global Market Portfolio',
+    group: 'nobel',
+    styles: ['index'],
+    people: [{ name: 'William F. Sharpe', url: wiki('William_F._Sharpe') }],
+    allocation: [
+      ['equity', 43, 'globalEquity'],
+      ['privateEquity', 7.8],
+      ['bondsMid', 27.8, 'treasuries'],
+      ['bondsMid', 15.8, 'credit'],
+      ['bondsIndexed', 1.6],
+      ['realEstate', 4, 'realEstateAll'],
+    ],
+  },
+  // Avec du bitcoin
+  {
+    key: 'sixtyFortyBitcoin',
+    name: '60/40 + Bitcoin',
+    group: 'bitcoin',
+    styles: ['balanced', 'index'],
+    people: [],
+    allocation: [['equity', 59], ['bondsMid', 39, 'bonds'], ['crypto', 2, 'bitcoin']],
+  },
+  {
+    key: 'allWeatherBitcoin',
+    name: 'All Weather + Bitcoin',
+    group: 'bitcoin',
+    styles: ['seasons', 'index'],
+    people: [{ name: 'Ray Dalio', url: wiki('Ray_Dalio', 'Ray_Dalio') }],
+    allocation: [['equity', 30], ['bondsLong', 40], ['bondsMid', 15], ['gold', 5.5], ['crypto', 2, 'bitcoin'], ['commodities', 7.5]],
+  },
+  // Family offices et fonds souverains
+  {
+    // Moyenne du UBS Global Family Office Report 2025 (répartition de 2024)
+    key: 'familyOffice',
+    name: 'Family Office',
+    group: 'institutions',
+    styles: ['balanced', 'active'],
+    people: [],
+    allocation: [
+      ['equity', 26, 'developed'],
+      ['emerging', 4],
+      ['privateEquity', 21],
+      ['bondsMid', 18, 'bonds'],
+      ['bondsMid', 4, 'privateDebt'],
+      ['cash', 8],
+      ['realEstate', 11, 'realEstateAll'],
+      ['realEstate', 1, 'infrastructure'],
+      ['trend', 4, 'hedgeFunds'],
+      ['gold', 2],
+      ['commodities', 1, 'art'],
+    ],
+  },
+  {
+    // Indice de référence stratégique du mandat (70 % actions, 30 % obligations)
+    key: 'norway',
+    name: 'Norway GPFG',
+    group: 'institutions',
+    styles: ['balanced', 'index'],
+    people: [],
+    allocation: [['equity', 70, 'globalEquity'], ['bondsMid', 30, 'bonds']],
+  },
 ]
 
 /** Groupes de la page, dans l'ordre. */
-export const GROUPS = ['seasons', 'classic']
+export const GROUPS = ['seasons', 'classic', 'nobel', 'bitcoin', 'institutions']
 
 /** Lien d'une personne dans la langue du site : page française si elle existe, sinon anglaise ; null sans page. */
 export function personUrl(person, locale) {
@@ -211,6 +290,8 @@ export function familyOfType(name) {
   if (key === 'commodity' || key === 'gold' || key === 'or') return 'real'
   if (key === 'real estate' || key === 'immobilier') return 'realEstate'
   if (key === 'managed futures') return 'alternative'
+  if (key === 'private equity') return 'equity'
+  if (key === 'crypto' || key === 'bitcoin' || key === 'btc') return 'crypto'
   return 'other'
 }
 

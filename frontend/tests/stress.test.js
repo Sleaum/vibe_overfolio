@@ -71,7 +71,7 @@ describe('autres séries : rendement annuel réparti sur la période', () => {
 
 describe('classes d’actifs', () => {
   it('chaque classe des modèles a une série de choc ; les petites capitalisations suivent les actions', () => {
-    for (const cls of Object.keys(CLASSES)) expect(STRESS_SERIES, cls).toContain(CLASS_STRESS[cls].series)
+    for (const cls of Object.keys(CLASSES)) if (cls !== 'crypto') expect(STRESS_SERIES, cls).toContain(CLASS_STRESS[cls].series)
     expect(CLASS_STRESS.smallValue).toEqual({ series: 'stocks', proxy: true })
     expect(CLASS_STRESS.equity).toEqual({ series: 'stocks', proxy: false })
     expect(classShock('emerging', 'gfc2008')).toBe(EPISODE_SHOCKS.gfc2008.stocks)
@@ -120,7 +120,7 @@ describe('effet sur un portefeuille', () => {
 describe('choc sur mesure', () => {
   it('départ : le choc d’une crise en % entiers, pour chaque classe', () => {
     const start = customFrom('gfc2008')
-    expect(Object.keys(start)).toEqual(Object.keys(CLASSES))
+    expect(Object.keys(start)).toEqual(Object.keys(CLASSES).filter((cls) => cls !== 'crypto'))
     expect(start.equity).toBe(Math.round(EPISODE_SHOCKS.gfc2008.stocks * 100))
     expect(start.bondsMid).toBe(Math.round(EPISODE_SHOCKS.gfc2008.bonds * 100))
   })
