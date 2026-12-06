@@ -1923,7 +1923,10 @@
       "sliderA11y": "Target share for {name}",
       "inputA11y": "Target share for {name}, in percent",
       "finalAmount": "Target amount in {year}",
-      "finalAmountHint": "Your wealth today ({today}) plus your contributions until then ({added}), no returns."
+      "finalAmountHint": "Your wealth today ({today}) plus your contributions until then ({added}) and the compound interest ({interest}).",
+      "rate": "Average compound interest",
+      "ratePerYear": "% a year",
+      "rateHint": "Assumed average annual return, applied every year to the whole wealth. Empty: no return."
     },
     "compare": {
       "title": "Today and your target",
@@ -1940,7 +1943,7 @@
         "todayAmount": "Amount today",
         "targetAmount": "Target amount {year}"
       },
-      "moveHint": "Target amount: your target share × the final sum in {year}, that is your wealth today plus your contributions until then ({monthly} a month, i.e. {added}; no returns). “To invest or sell”: target amount minus today's amount, + to invest, − to sell. The plan below spreads these moves year by year.",
+      "moveHint": "Target amount: your target share × the final sum in {year}, that is your wealth today plus your contributions until then ({monthly} a month, i.e. {added}) and the compound interest. “To invest or sell”: target amount minus today's amount, + to invest, − to sell. The plan below spreads these moves year by year.",
       "total": "Total"
     },
     "plan": {
@@ -1954,10 +1957,19 @@
       "buyBack": "Buy {amount} of {name}",
       "sell": "Sell {amount} of {name}",
       "nothing": "No action needed.",
-      "assumption": "Simple assumptions: no returns or inflation, today's amounts in the display currency, contributions invested once a year. Recalculate the plan after each sync.",
+      "assumption": "Simple assumptions: an average compound interest every year ({rate}% a year), no inflation, amounts in the display currency, contributions invested once a year. Recompute the plan after each sync.",
       "tableCaption": "Year-by-year action plan: amount to put in or buy (+) and to sell (−) by category",
       "year": "Year",
       "legend": "+: to put in (or to buy back in the last year) · −: to sell. Hover over a cell for the full sentence."
+    },
+    "growth": {
+      "title": "Your wealth year by year until {year}",
+      "lead": "With {monthly} contributed every month and an average compound interest of {rate}% a year.",
+      "today": "Today",
+      "contributions": "Cumulative contributions",
+      "interest": "Cumulative interest",
+      "total": "Total",
+      "summary": "Projected wealth until {year}: {total}, including {added} of contributions and {interest} of interest."
     }
   },
   "performancePage": {

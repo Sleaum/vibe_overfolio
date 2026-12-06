@@ -93,23 +93,45 @@ export function maxGap(amounts, target, keys) {
 }
 
 /**
- * Somme finale et montants visés à la date cible : le total d'aujourd'hui plus les versements mensuels jusqu'à
- * `toYear` (12 par année, de `fromYear` + 1 à `toYear`, comme buildPlan, sans rendement), puis pour chaque catégorie
- * cible % × somme finale, et la différence avec le montant d'aujourd'hui (+ à investir, − à vendre).
- * Renvoie { finalTotal, added, rows: { catégorie: { today, wanted, diff } } } ; la somme des `diff` vaut `added`.
+ * Patrimoine total année par année, d'aujourd'hui (`fromYear`) à `toYear` : chaque année, le total grandit du
+ * rendement annuel moyen `rate` (en %, intérêts composés ; 0 ou vide : sans rendement), puis reçoit les versements
+ * de l'année (12 × `monthly`). Renvoie [{ year, total, contributions, interest }] : `contributions` et `interest`
+ * cumulés depuis aujourd'hui (total = aujourd'hui + versements + intérêts).
  */
-export function targetAmounts({ amounts, target, monthly, fromYear, toYear }) {
+export function projectTotals({ today, monthly, rate = 0, fromYear, toYear }) {
+  const yearly = Math.max(0, Number(monthly) || 0) * 12
+  const growth = 1 + (Number(rate) || 0) / 100
+  const points = [{ year: fromYear, total: today, contributions: 0, interest: 0 }]
+  let total = today
+  let contributions = 0
+  for (let year = fromYear + 1; year <= toYear; year++) {
+    total = total * growth + yearly
+    contributions += yearly
+    points.push({ year, total, contributions, interest: total - today - contributions })
+  }
+  return points
+}
+
+/**
+ * Somme finale et montants visés à la date cible : le total d'aujourd'hui projeté jusqu'à `toYear` (versements
+ * mensuels et rendement annuel moyen `rate`, comme buildPlan ; projectTotals), puis pour chaque catégorie
+ * cible % × somme finale, et la différence avec le montant d'aujourd'hui (+ à investir, − à vendre).
+ * Renvoie { finalTotal, added, interest, path, rows: { catégorie: { today, wanted, diff } } } ; `path` : projectTotals ;
+ * la somme des `diff` vaut `added` + `interest`.
+ */
+export function targetAmounts({ amounts, target, monthly, rate = 0, fromYear, toYear }) {
   const keys = [...new Set([...Object.keys(amounts), ...Object.keys(target)])]
   const today = keys.reduce((sum, key) => sum + (amounts[key] ?? 0), 0)
-  const added = Math.max(0, Number(monthly) || 0) * 12 * Math.max(0, toYear - fromYear)
-  const finalTotal = today + added
+  const path = projectTotals({ today, monthly, rate, fromYear, toYear: Math.max(fromYear, toYear) })
+  const last = path[path.length - 1]
+  const finalTotal = last.total
   const rows = Object.fromEntries(
     keys.map((key) => {
       const wanted = ((Number(target[key]) || 0) / 100) * finalTotal
       return [key, { today: amounts[key] ?? 0, wanted, diff: wanted - (amounts[key] ?? 0) }]
     }),
   )
-  return { finalTotal, added, rows }
+  return { finalTotal, added: last.contributions, interest: last.interest, path, rows }
 }
 
 /**
@@ -117,20 +139,24 @@ export function targetAmounts({ amounts, target, monthly, fromYear, toYear }) {
  * @param amounts  montants d'aujourd'hui par catégorie
  * @param target   pourcentages visés par catégorie (somme = 100)
  * @param monthly  versement mensuel (0 ou plus)
+ * @param rate     rendement annuel moyen en % (intérêts composés : chaque catégorie grandit d'autant en début d'année)
  * Renvoie { steps: [{ year, buys, sells, total, gap }], reachedYear, final } : achats et ventes par catégorie,
  * total après l'année, plus grand écart à la cible ; `reachedYear` : première année où la cible est atteinte
  * (à TOLERANCE près) grâce aux seuls versements, sinon null ; `final` : montants à la date cible.
  */
-export function buildPlan({ amounts, target, monthly, fromYear, toYear }) {
+export function buildPlan({ amounts, target, monthly, rate = 0, fromYear, toYear }) {
   const keys = [...new Set([...Object.keys(amounts), ...Object.keys(target)])]
   const current = Object.fromEntries(keys.map((key) => [key, amounts[key] ?? 0]))
   const steps = []
   let reachedYear = maxGap(current, target, keys) <= TOLERANCE ? fromYear : null
   const yearly = Math.max(0, Number(monthly) || 0) * 12
+  const growth = 1 + (Number(rate) || 0) / 100
 
   for (let year = fromYear + 1; year <= toYear; year++) {
     const buys = {}
     const sells = {}
+    // Rendement de l'année : chaque catégorie grandit d'autant (la répartition ne bouge pas)
+    for (const key of keys) current[key] *= growth
     const total = keys.reduce((sum, key) => sum + current[key], 0) + yearly
     const wanted = (key) => ((target[key] ?? 0) / 100) * total
 

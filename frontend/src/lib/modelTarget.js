@@ -1,12 +1,13 @@
 // Cible de la page Models > Target, gardée sur le profil (PUT /api/profile/ {"model_target": …}) : celui du compte
 // connecté, sinon celui du site. Chargée avec le profil (lib/profile.js), enregistrée à chaque changement ;
 // enregistrement et retour en arrière : lib/profileSetting.js.
-// Forme : { year, basis: 'types' | 'classes', types: { type: % }, classes: { classe: % }, monthly: nombre | null }.
+// Forme : { year, basis: 'types' | 'classes', types: { type: % }, classes: { classe: % }, monthly: nombre | null,
+//          rate: rendement annuel moyen en % (intérêts composés) | null }.
 
 import { createProfileSetting } from './profileSetting.js'
 import { BASES, DEFAULT_YEAR } from './target.js'
 
-const EMPTY = () => ({ year: DEFAULT_YEAR, basis: 'types', types: {}, classes: {}, monthly: null })
+const EMPTY = () => ({ year: DEFAULT_YEAR, basis: 'types', types: {}, classes: {}, monthly: null, rate: null })
 
 function normalize(value) {
   const base = EMPTY()
@@ -17,6 +18,7 @@ function normalize(value) {
     types: { ...(value.types ?? {}) },
     classes: { ...(value.classes ?? {}) },
     monthly: typeof value.monthly === 'number' ? value.monthly : null,
+    rate: typeof value.rate === 'number' ? value.rate : null,
   }
 }
 

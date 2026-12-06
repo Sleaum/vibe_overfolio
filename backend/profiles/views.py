@@ -90,7 +90,10 @@ def _clean_shares(value):
 
 
 def _clean_target(value):
-    """Cible reçue -> {year, basis, types, classes, monthly} ; {} pour l'effacer ; None si non valable."""
+    """
+    Cible reçue -> {year, basis, types, classes, monthly, rate} ; {} pour l'effacer ; None si non valable.
+    `rate` : rendement annuel moyen en % (intérêts composés de Models > Target), de -20 à 50, ou None.
+    """
     if not isinstance(value, dict):
         return None
     if not value:
@@ -99,9 +102,12 @@ def _clean_target(value):
     types, classes = _clean_shares(value.get("types", {})), _clean_shares(value.get("classes", {}))
     if not (isinstance(year, int) and _number(year, *TARGET_YEARS)) or basis not in TARGET_BASES:
         return None
+    rate = value.get("rate")
     if types is None or classes is None or not (monthly is None or _number(monthly, 0, 1e9)):
         return None
-    return {"year": year, "basis": basis, "types": types, "classes": classes, "monthly": monthly}
+    if not (rate is None or _number(rate, -20, 50)):
+        return None
+    return {"year": year, "basis": basis, "types": types, "classes": classes, "monthly": monthly, "rate": rate}
 
 
 CURRENCY_CODE = re.compile(r"^[A-Z]{3}$")

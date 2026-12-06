@@ -91,7 +91,7 @@
         <p class="mt-1 text-sm text-ink-2">{{ t('targetPage.settings.lead') }}</p>
       </div>
 
-      <div class="grid gap-5 border-b border-line p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-[auto_auto_auto_minmax(0,1fr)]">
+      <div class="grid gap-5 border-b border-line p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3 2xl:grid-cols-[auto_auto_auto_auto_minmax(0,1fr)]">
         <div>
           <label for="cible-annee" class="block text-sm font-medium text-ink">{{ t('targetPage.settings.year') }}</label>
           <input
@@ -125,12 +125,32 @@
             {{ suggested != null ? t('targetPage.settings.monthlyHint', { amount: formatAmount(suggested) }) : t('targetPage.settings.monthlyNone') }}
           </p>
         </div>
-        <!-- Montant visé à l'année visée : aujourd'hui + versements jusque-là (sans rendement), lib/target.js targetAmounts -->
+        <!-- Intérêt composé moyen : rendement annuel moyen supposé (en %), appliqué chaque année au patrimoine -->
+        <div>
+          <label for="cible-rendement" class="block text-sm font-medium text-ink">{{ t('targetPage.settings.rate') }}</label>
+          <span class="mt-1 flex items-center gap-2">
+            <input
+              id="cible-rendement"
+              type="number"
+              min="-20"
+              max="50"
+              step="0.5"
+              :value="target.rate ?? ''"
+              placeholder="0"
+              :class="[field, 'w-24 text-right tabular-nums']"
+              aria-describedby="cible-rendement-aide"
+              @change="setRate($event.target.value)"
+            />
+            <span class="text-ink-2">{{ t('targetPage.settings.ratePerYear') }}</span>
+          </span>
+          <p id="cible-rendement-aide" class="mt-1 text-xs text-ink-3">{{ t('targetPage.settings.rateHint') }}</p>
+        </div>
+        <!-- Montant visé à l'année visée : aujourd'hui + versements + intérêts composés, lib/target.js targetAmounts -->
         <div v-if="finalAmounts" class="sm:col-span-2 lg:col-span-1" aria-live="polite">
           <p class="text-sm font-medium text-ink">{{ t('targetPage.settings.finalAmount', { year: target.year }) }}</p>
           <p class="mt-1 text-2xl font-bold tabular-nums text-ink" data-testid="target-final-amount">{{ formatAmount(finalAmounts.finalTotal) }}</p>
           <p class="mt-1 text-xs text-ink-3">
-            {{ t('targetPage.settings.finalAmountHint', { today: formatAmount(current.total), added: formatAmount(finalAmounts.added) }) }}
+            {{ t('targetPage.settings.finalAmountHint', { today: formatAmount(current.total), added: formatAmount(finalAmounts.added), interest: formatAmount(finalAmounts.interest) }) }}
           </p>
         </div>
       </div>
@@ -198,6 +218,13 @@
         <AppButton v-if="!balanced && sum > 0" variant="secondary" size="sm" @click="normalize">{{ t('targetPage.normalize') }}</AppButton>
         <p v-if="targetError" class="text-sm text-danger">{{ t('targetPage.saveError', { message: targetError }) }}</p>
       </div>
+
+      <!-- Année / montant : patrimoine total chaque année jusqu'à l'année visée (aujourd'hui, versements, intérêts) -->
+      <div v-if="finalAmounts" class="border-t border-line px-4 py-4 sm:px-6">
+        <h3 class="font-semibold text-ink">{{ t('targetPage.growth.title', { year: target.year }) }}</h3>
+        <p class="mt-1 text-sm text-ink-2">{{ t('targetPage.growth.lead', { rate: formatDecimal(rate), monthly: formatAmount(monthly) }) }}</p>
+        <BaseChart class="mt-3" :option="growthChart" :height="300" :label="growthSummary" />
+      </div>
     </section>
 
     <!-- 3. Plan d'actions -->
@@ -238,7 +265,7 @@
           <p class="px-4 pt-3 text-xs text-ink-3 sm:px-6">{{ t('targetPage.plan.legend') }}</p>
         </div>
         <p v-if="!planSteps.length" class="px-4 py-4 text-ink-2 sm:px-6">{{ t('targetPage.plan.nothing') }}</p>
-        <p class="border-t border-line px-4 py-3 text-xs text-ink-3 sm:px-6">{{ t('targetPage.plan.assumption') }}</p>
+        <p class="border-t border-line px-4 py-3 text-xs text-ink-3 sm:px-6">{{ t('targetPage.plan.assumption', { rate: formatDecimal(rate) }) }}</p>
       </template>
     </section>
 
@@ -256,15 +283,18 @@ import BaseChart from '../components/charts/BaseChart.vue'
 import DiversifierFrontier from '../components/models/DiversifierFrontier.vue'
 import { useTable } from '../composables/useTable.js'
 import { amountMode, amountNote } from '../lib/amounts.js'
+import { targetGrowthOption } from '../lib/charts/targetGrowth.js'
 import { targetPieOption } from '../lib/charts/targetPie.js'
 import { capitalize, currencyLabel, formatAmount, formatDecimal } from '../lib/format.js'
 import { MODELS, modelColors } from '../lib/models.js'
 import { clearTarget, modelTarget, targetError, updateTarget } from '../lib/modelTarget.js'
-import { CONTEXT, assignAssetColors } from '../lib/palette.js'
+import { CONTEXT, assignAssetColors, chartInk } from '../lib/palette.js'
+import { useTheme } from '../composables/useTheme.js'
 import { averageContribution } from '../lib/simulation.js'
 import { BASES, OTHER, TOLERANCE, buildPlan, categories, currentAmounts, targetAmounts, targetSum } from '../lib/target.js'
 
 const { t } = useI18n()
+const theme = useTheme()
 
 const field =
   'rounded-lg border border-line-strong bg-paper px-3 py-2 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent'
@@ -324,6 +354,11 @@ function setYear(raw) {
   const year = Math.round(Number(raw))
   if (Number.isFinite(year)) updateTarget({ year: clamp(year, thisYear + 1, 2100) })
 }
+function setRate(raw) {
+  const text = String(raw).trim()
+  const value = Number(text.replace(',', '.'))
+  updateTarget({ rate: text === '' || !Number.isFinite(value) ? null : clamp(Math.round(value * 10) / 10, -20, 50) })
+}
 function setMonthly(raw) {
   const text = String(raw).trim()
   updateTarget({ monthly: text === '' ? null : Math.max(0, Math.round(Number(text) || 0)) })
@@ -362,6 +397,8 @@ const suggested = computed(() => {
   }
 })
 const monthly = computed(() => Math.max(0, target.value.monthly ?? suggested.value ?? 0))
+// Intérêt composé moyen (en % par an) ; vide : sans rendement
+const rate = computed(() => target.value.rate ?? 0)
 
 // 2. Camemberts et écarts
 const todaySlices = computed(() =>
@@ -389,10 +426,25 @@ const pieLabel = (slices) =>
 // cible % × somme finale ; « À investir ou vendre » = montant visé − montant d'aujourd'hui (lib/target.js)
 const finalAmounts = computed(() =>
   current.value
-    ? targetAmounts({ amounts: current.value.amounts, target: shares.value, monthly: monthly.value, fromYear: thisYear, toYear: target.value.year })
+    ? targetAmounts({ amounts: current.value.amounts, target: shares.value, monthly: monthly.value, rate: rate.value, fromYear: thisYear, toYear: target.value.year })
     : null,
 )
 const targetTotal = computed(() => targetSum(shares.value))
+
+// Graphique année / montant (lib/charts/targetGrowth.js), aux couleurs du mode clair ou sombre
+const growthChart = computed(() =>
+  finalAmounts.value ? targetGrowthOption(finalAmounts.value.path, current.value.total, chartInk(theme.isDark.value ? 'dark' : 'light')) : {},
+)
+const growthSummary = computed(() =>
+  finalAmounts.value
+    ? t('targetPage.growth.summary', {
+        year: target.value.year,
+        total: formatAmount(finalAmounts.value.finalTotal),
+        added: formatAmount(finalAmounts.value.added),
+        interest: formatAmount(finalAmounts.value.interest),
+      })
+    : '',
+)
 
 const gapRows = computed(() =>
   rows.value
@@ -412,7 +464,7 @@ const signedAmount = (value) => (Math.abs(value) < 0.5 ? '–' : `${value > 0 ? 
 // 3. Plan d'actions
 const plan = computed(() => {
   if (!current.value || !balanced.value) return null
-  return buildPlan({ amounts: current.value.amounts, target: shares.value, monthly: monthly.value, fromYear: thisYear, toYear: target.value.year })
+  return buildPlan({ amounts: current.value.amounts, target: shares.value, monthly: monthly.value, rate: rate.value, fromYear: thisYear, toYear: target.value.year })
 })
 
 // Une ligne par année où il y a quelque chose à faire ; dans chaque case, + (verser, acheter) ou − (vendre)
