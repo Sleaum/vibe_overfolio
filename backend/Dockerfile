@@ -1,20 +1,21 @@
 FROM python:3.11-slim
 
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# Installation des dépendances système
-RUN apt-get update && apt-get install -y \
-    gcc \
-    libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
-
+# Pas d'outils de compilation : toutes les dépendances ont des paquets précompilés (psycopg2-binary, cryptography…)
 COPY requirements.txt .
-RUN pip install --upgrade pip && pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -r requirements.txt
 
-COPY . .
+# Compte sans droits root pour le site. staticfiles/ lui appartient : un volume neuf monté là reprend ces droits
+# (volume static_files de docker-compose.yml), et collectstatic peut y écrire au démarrage.
+RUN useradd --create-home --uid 1000 app && mkdir -p /app/staticfiles && chown app:app /app/staticfiles
+
+COPY --chown=app:app . .
+
+USER app
 
 # collectstatic est lancé au démarrage du conteneur (commande du service backend dans docker-compose.yml)
 

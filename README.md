@@ -147,18 +147,19 @@ overfolio/
 │       │   ├── AccountSettings.vue # réglages du menu du compte : devise, langue, mode sombre, Privacy, PDF de tout le site
 │       │   ├── PdfProgress.vue     # bandeau de progression de l'export PDF (absent du PDF)
 │       │   ├── SettingErrors.vue   # mode clair / sombre, devise ou Privacy refusé par le serveur : message en bas à gauche
+│       │   ├── PeriodPicker.vue    # choix de la période (année, mois de début et de fin) de Flow et Performance
 │       │   ├── ConnectionSteps.vue # suivi des étapes sous le menu de gauche de /googlesheet : mode, feuille ou fichier, onglets, actualisation
 │       │   ├── StepCard.vue        # carte d'une étape de /googlesheet : rond numéroté, titre et état comme le suivi, puis le contenu
 │       │   ├── SheetSettings.vue   # formulaire « Connexion à ta feuille » de la page /googlesheet : lien, Drive ou fichier Excel
 │       │   ├── SyncTabs.vue        # « Onglets à synchroniser » et onglets du document à cocher (carte 3 de /googlesheet)
-│       │   ├── ui/                 # AppButton, SegmentedControl, LanguageSelect (langue), CurrencySelect (devise d'affichage) : lignes du menu du compte, MonthRangeSlider (mois de début et de fin)
+│       │   ├── ui/                 # AppButton, AppSelect (liste déroulante commune à tous les formulaires : cadre, flèche, focus, tailles sm, md, lg), SegmentedControl, LanguageSelect (langue), CurrencySelect (devise d'affichage) : lignes du menu du compte, MonthRangeSlider (mois de début et de fin)
 │       │   ├── landing/            # sections de la page de présentation : HeroPreview, BenefitsSection, ProcedureSection (les 4 étapes, avec l'aperçu de chaque page), ChartsGallery (vitrine de 8 vrais graphiques), FaqSection
 │       │   ├── models/             # page Models : MiniPie (petit camembert SVG de la comparaison), PortfolioIcon (dessin de chaque portefeuille), DiversifierFrontier (Target : frontière avec un actif diversifiant, onglets, curseurs, levier, graphique)
 │       │   ├── simulation/         # Backtesting et Stress testing (et la frontière de Models > Target) : PortfolioPicker (portefeuille à tester), PortfolioUnavailable (chargement, portefeuille impossible à tester), ProjectionSettings (départ, versement mensuel, objectif des méthodes qui projettent)
 │       │   └── charts/             # CurrencyPicker (devises de « Patrimoine par devise » : en haut de Flow, au-dessus du graphique sur sa page), WindowsPicker (pastilles de périodes : Volatility, Snapshot), BaseChart, ChartView, ChartCard, ChartGroup, ChartPanel (carte d'un graphique déjà calculé par sa page : Performance), DataTableView, TableSyncLabel (pied d'un graphique : date de synchronisation, cellules illisibles), ShareBars, StrategyCard, WorldMapCard
 │       ├── i18n/                   # langues : index.js (liste, langue de départ), fr.json, en.json, th.json (textes),
 │       │                           #   menu.js (noms des menus, toujours en anglais)
-│       ├── composables/            # useTable (charge une table ; la feuille de démo dans Charts en mode démo), usePageModel (tables d'une page, modèle et état), useTheme (clair / sombre), useLocale (langue), useReducedMotion, useTestedPortfolio (portefeuille à tester des méthodes de Simulation : répartition, montant), useProjection (départ, versement et objectif proposés, comme Monte Carlo)
+│       ├── composables/            # usePeriod (période d'une page dans l'adresse : ?annee=, ?de=, ?a=), useTable (charge une table ; la feuille de démo dans Charts en mode démo), usePageModel (tables d'une page, modèle et état), useTheme (clair / sombre), useLocale (langue), useReducedMotion, useTestedPortfolio (portefeuille à tester des méthodes de Simulation : répartition, montant), useProjection (départ, versement et objectif proposés, comme Monte Carlo)
 │       └── lib/
 │           ├── api.js              # appels /api/… (jeton CSRF ajouté aux requêtes qui modifient)
 │           ├── auth.js             # état de la connexion (session, niveau d'accès), se connecter, se déconnecter
@@ -180,6 +181,7 @@ overfolio/
 │           ├── amounts.js          # bouton Brut / Net de Charts : montants bruts, nets ou dettes seules
 │           ├── pdfExport.js        # bouton PDF : tout le site en un PDF, une page web = une page PDF
 │           ├── language.js         # langue choisie : navigateur, et profil d'un compte connecté (vue-i18n la suit)
+│           ├── staleBuild.js       # onglet ouvert pendant une mise en ligne : recharge la page au lieu d'une page qui ne se charge plus
 │           ├── privacy.js          # bouton Privacy : montants masqués (réglage du profil et du navigateur ; le masquage est dans format.js)
 │           ├── portfolioDate.js    # date des positions (table portfolio) affichée dans l'en-tête, à droite du titre
 │           ├── palette.js, chartTheme.js, echartsSetup.js   # couleurs et briques communes des graphiques
@@ -881,7 +883,7 @@ frontend (build, exit 0) ──────────────────�
 |---|---|---|---|
 | nginx | frontend (build) | Sert les fichiers `dist` | volume `frontend-dist` monté sur `/usr/share/nginx/html` |
 | nginx | backend | Proxy `/api/` et `/admin/` | `http://backend:8000` |
-| nginx | backend (statiques) | Sert `/static/` | volume `static_data` monté sur `/staticfiles` |
+| nginx | backend (statiques) | Sert `/static/` | volume `static_files` monté sur `/staticfiles` |
 | backend | db | Accès PostgreSQL | `db:5432` |
 | backend | Google Sheets | Lecture des onglets | HTTPS : API avec le compte Google de la personne, ou export Excel de la feuille partagée par lien |
 | backend | BCE | Taux de change de l'euro (voir « Devises et taux de change ») | HTTPS : `www.ecb.europa.eu`, à la synchronisation, au plus une fois par heure |
@@ -902,7 +904,7 @@ flowchart TB
     nginx["nginx :80<br/>SPA, /api, /static"]
     frontend["frontend<br/>build Vite, puis s'arrête"]
     dist[("frontend-dist")]
-    static[("static_data")]
+    static[("static_files")]
   end
   subgraph N4["4 · Application"]
     backend["backend :8000<br/>gunicorn + Django"]
@@ -1375,7 +1377,7 @@ docker compose exec -T backend python manage.py update_fx_rates --recompute
 
 ## Interface
 
-Le front est en Vue 3 (`<script setup>`), Tailwind 3, ECharts et vue-i18n. Il ne lit que la base, par `/api/data/...` : l'API et le backend ne sont pas concernés par l'interface.
+Le front est en Vue 3 (`<script setup>`), Tailwind 3, ECharts 6 (avec vue-echarts 8) et vue-i18n. Il ne lit que la base, par `/api/data/...` : l'API et le backend ne sont pas concernés par l'interface.
 
 Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-client` (frontières des pays, page Strategy), `html2canvas` et `jspdf` (bouton PDF).
 
@@ -1386,7 +1388,7 @@ Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-cl
 **Anciennes adresses** (`/graphiques/…`, `/portfolio-flow`, `/strategie`, `/modeles`, `/sheet`…) : toujours valables, redirigées vers la nouvelle, avec la requête (`?annee=2026`) et l'ancre.
 - **Liste** : `frontend/src/router/legacyPaths.js`, seule source. On y ajoute une ligne à chaque changement d'adresse, et on n'en retire jamais (favoris, liens partagés).
 - **Navigateur** : le routeur (`router/index.ts`) applique ces redirections, y compris avec le serveur de développement.
-- **nginx** : `nginx/default.conf` et `frontend/nginx.conf` en ont une copie, en redirections permanentes (301, en-tête `Location` relatif). On la réécrit avec `cd frontend && npm run redirects`. `tests/redirects.test.js` fait échouer le build si elle n'est plus à jour, ou si une ancienne adresse ne mène à aucune page.
+- **nginx** : `nginx/default.conf`, seule configuration nginx du site, en a une copie, en redirections permanentes (301, en-tête `Location` relatif). On la réécrit avec `cd frontend && npm run redirects`. `tests/redirects.test.js` fait échouer le build si elle n'est plus à jour, ou si une ancienne adresse ne mène à aucune page.
 
 | Adresse | Fichier | Contenu |
 |---|---|---|
@@ -1482,6 +1484,8 @@ Une table facultative absente n'empêche pas la page de s'afficher. Avec `waitOp
 
 La classe `dark` sur `<html>` décide de tout : les composants n'utilisent que des noms de couleur (`bg-paper`, `text-ink`) et ne savent pas dans quel mode ils sont.
 
+
+**Mise en ligne et onglets ouverts** : chaque build vide `dist/` et donne de nouveaux noms aux fichiers (`/assets/…`, gardés un an en cache). `index.html` est servi avec `Cache-Control: no-cache` (`nginx/default.conf`) : le navigateur vérifie toujours qu'il a la dernière version. Un onglet resté ouvert pendant la mise en ligne demande encore les anciens fichiers en changeant de page : `lib/staleBuild.js` reconnaît l'erreur (`vite:preloadError`, ou une page du routeur qui ne se charge plus) et recharge la page demandée, au plus une fois toutes les 10 secondes.
 ### Les graphiques
 
 Chaque graphique a sa propre page `/charts/<nom>` : Budget et ceux de Flow, Envelopes et Volatility (un par période choisie ; l'adresse d'une autre période, `volatility-6-months`, s'ouvre aussi). Chacun est un fichier de `frontend/src/lib/charts/`. Il cherche les colonnes sous leur nom canonique (`Envelope`, `Sub Asset`…), celui que leur donne le serveur ; les autres noms acceptés sont dans `googlesheet/schema.py` (voir « Colonnes reconnues »).
@@ -1884,6 +1888,8 @@ Accessibilité : lien « Aller au contenu », menu mobile utilisable au clavier 
 ### Langues
 
 Le site est proposé en **français** (langue par défaut et de secours), **anglais** et **thaï**. Tous les textes sont dans `frontend/src/i18n/`, un fichier par langue, avec exactement les mêmes clés.
+
+**Chargement** : seul le français est dans le fichier principal du site. L'anglais (`en-*.js`, 42 kB gzip) et le thaï (`th-*.js`, 51 kB gzip) sont des fichiers à part, chargés à la demande. `main.ts` attend les textes de la langue de départ avant le premier affichage, et `applyLocale` (`i18n/index.js`) charge ceux d'une nouvelle langue **avant** de basculer : jamais de passage par le français. Gain : le fichier principal passe de 1 567 à 1 187 kB (492 → 400 kB gzip), le worker de simulation de 605 à 225 kB. Dans les tests, `await localeReady()` attend la fin d'un changement de langue.
 
 ```
               i18n/index.js                          i18n/fr.json · en.json · th.json
@@ -2342,7 +2348,6 @@ cd frontend && npm audit && npm outdated
 ## À venir
 
 - **Politique de sécurité du contenu (CSP)** : limiter les scripts et cadres autorisés (ceux du site et de Google pour le Picker). À régler avec soin : `index.html` a un script en ligne (thème).
-- **Backend sans droits root** dans son conteneur (utilisateur dédié), en reprenant les droits du volume `static_data`.
 
 ## Sécurité
 

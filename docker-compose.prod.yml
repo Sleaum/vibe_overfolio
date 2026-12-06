@@ -13,7 +13,7 @@ services:
     restart: unless-stopped
     # Le code vient de l'image (reconstruite à chaque mise à jour), pas du dossier du PC
     volumes: !override
-      - static_data:/app/staticfiles
+      - static_files:/app/staticfiles
     environment:
       DEBUG: "False" # jamais de page d'erreur de debug en ligne, quel que soit le .env
       ADMIN_ENABLED: "False" # /admin/ coupé : sa connexion par mot de passe contournerait ALLOWED_EMAILS
