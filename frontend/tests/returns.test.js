@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   MIN_RETURNS,
   annualize,
+  assetPairs,
   computeReturns,
   monthKeys,
+  pairKey,
   periodPoints,
   readFlows,
   readWealth,
@@ -205,5 +207,33 @@ describe('yearlyReturns', () => {
 describe('monthKeys', () => {
   it('mois sans trou du premier au dernier relevé', () => {
     expect(monthKeys([point('2025-11-30', 1), point('2026-02-28', 1)])).toEqual(['2025-11', '2025-12', '2026-01', '2026-02'])
+  })
+})
+
+describe('paires type d’actif - sous-type', () => {
+  const history = {
+    name: 'history',
+    columns: ['Date', 'Asset', 'Sub Asset', 'Instrument', 'Assets Master Currency'],
+    rows: [
+      { Date: '2026-01-31', Asset: 'public equity', 'Sub Asset': 'etf', Instrument: 'IWDA', 'Assets Master Currency': 1000 },
+      { Date: '2026-01-31', Asset: 'crypto', 'Sub Asset': '', Instrument: 'BTC', 'Assets Master Currency': 500 },
+      { Date: '2026-01-31', Asset: '', 'Sub Asset': '', Instrument: '', 'Assets Master Currency': 9000 },
+      { Date: '2026-02-28', Asset: 'public equity', 'Sub Asset': 'etf', Instrument: 'IWDA', 'Assets Master Currency': 1100 },
+      { Date: '2026-02-28', Asset: 'crypto', 'Sub Asset': '', Instrument: 'BTC', 'Assets Master Currency': 400 },
+    ],
+  }
+
+  it('liste les paires des relevés, objectifs écartés, sous-type vide en dernier', () => {
+    expect(assetPairs(history).map((pair) => [pair.asset, pair.sub])).toEqual([
+      ['crypto', ''],
+      ['public equity', 'etf'],
+    ])
+  })
+
+  it('une paire écartée ne compte plus dans le patrimoine', () => {
+    const all = readWealth(history).points.map((point) => point.value)
+    const etf = readWealth(history, { excluded: [pairKey('crypto', '')] }).points.map((point) => point.value)
+    expect(all).toEqual([1500, 1500])
+    expect(etf).toEqual([1000, 1100])
   })
 })

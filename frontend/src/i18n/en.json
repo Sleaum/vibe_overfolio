@@ -2077,6 +2077,11 @@
   "performancePage": {
     "lead": "What your investments really earned: your contributions and withdrawals (inout tab) are set aside, so only the gain counts. Always on your net worth, in {currency}.",
     "settings": "Page period",
+    "assets": "Assets included",
+    "assetsHint": "Asset type - sub-type, as written in your sheet (Asset and Sub Asset columns of history). The whole page follows this choice.",
+    "assetsAll": "Select all",
+    "assetsKeepOne": "Keep at least one pair selected",
+    "assetsFilteredNote": "Only {count} pairs out of {total}: the page follows the value of these assets only. Your contributions (inout) don’t say which asset they go to, so they are not set aside: every change in value counts as a gain or a loss, purchases and sales included. Warning: Performance (TWR), annual return (IRR), Invested, Gain, risk and the ETF comparison measure the change in value of these assets here, not their return. A purchase pushes performance up, a sale pulls it down. Select all to get your real performance back.",
     "loading": "Calculating your performance…",
     "notEnough": "At least two records in the history tab are needed to measure performance.",
     "periodTooShort": "Not enough records in this period: at least two are needed. Choose a longer period.",
