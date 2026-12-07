@@ -3,7 +3,8 @@
   Tables : history (patrimoine net à chaque relevé, positions actuelles comprises) et inout (versements, facultative).
   Réglages sous le titre, comme sur Flow : année (?annee=2026) et mois de début et de fin (?de=2026-03&a=2026-09), puis
   les paires type d'actif - sous-type prises en compte (cases à cocher, gardées par le navigateur). Toute la page suit
-  ces réglages. Avec une partie des paires seulement, les versements de inout (sans type d'actif) ne sont pas mis à
+  ces réglages. Cases rangées en colonnes, une par type d'actif ; boutons Tout sélectionner et Tout désélectionner.
+  Avec une partie des paires seulement, les versements de inout (sans type d'actif) ne sont pas mis à
   part : la page le dit.
   Haut : Investi, Gain, Rendement annuel (IRR), Performance (TWR), puis du patrimoine de départ à celui d'arrivée
   (départ, versements, retraits, gain, arrivée).
@@ -44,31 +45,48 @@
         :class="years.length > 1 || months.length > 1 ? 'mt-6 border-t border-line pt-5' : ''"
         data-testid="performance-assets"
       >
-        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h2 id="titre-actifs" class="text-sm font-semibold text-ink">{{ t('performancePage.assets') }}</h2>
-          <button
-            v-if="excludedKeys.length"
-            type="button"
-            class="text-sm font-medium text-accent underline underline-offset-4 hover:text-accent-hover"
-            data-testid="performance-assets-all"
-            @click="setExcluded([])"
-          >
-            {{ t('performancePage.assetsAll') }}
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="h-8 rounded-full border border-line-strong px-3 text-sm font-medium text-ink-2 hover:bg-wash hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+              :disabled="!excludedKeys.length"
+              data-testid="performance-assets-all"
+              @click="setExcluded([])"
+            >
+              {{ t('performancePage.assetsAll') }}
+            </button>
+            <button
+              type="button"
+              class="h-8 rounded-full border border-line-strong px-3 text-sm font-medium text-ink-2 hover:bg-wash hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+              :disabled="noneSelected"
+              data-testid="performance-assets-none"
+              @click="setExcluded(pairs.map((pair) => pair.key))"
+            >
+              {{ t('performancePage.assetsNone') }}
+            </button>
+          </div>
         </div>
         <p class="mt-1 text-sm text-ink-3">{{ t('performancePage.assetsHint') }}</p>
-        <div class="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
-          <label v-for="pair in pairs" :key="pair.key" class="flex min-h-[2rem] cursor-pointer items-center gap-2.5 text-sm text-ink">
-            <input
-              type="checkbox"
-              class="h-4 w-4 shrink-0 rounded border-line-strong accent-accent"
-              :checked="!excludedKeys.includes(pair.key)"
-              :disabled="!excludedKeys.includes(pair.key) && excludedKeys.length === pairs.length - 1"
-              :title="!excludedKeys.includes(pair.key) && excludedKeys.length === pairs.length - 1 ? t('performancePage.assetsKeepOne') : undefined"
-              @change="togglePair(pair.key, $event.target.checked)"
-            />
-            <span>{{ pairLabel(pair) }}</span>
-          </label>
+        <!-- Une colonne par type d'actif, une ligne par paire type - sous-type -->
+        <div class="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div v-for="group in pairGroups" :key="group.asset" role="group" :aria-label="group.label">
+            <h3 class="border-b border-line pb-1.5 text-sm font-semibold text-ink">{{ group.label }}</h3>
+            <ul class="mt-1.5 space-y-0.5">
+              <li v-for="pair in group.pairs" :key="pair.key">
+                <label class="flex min-h-[2rem] cursor-pointer items-center gap-2.5 text-sm text-ink">
+                  <input
+                    type="checkbox"
+                    class="h-4 w-4 shrink-0 rounded border-line-strong accent-accent"
+                    :checked="!excludedKeys.includes(pair.key)"
+                    @change="togglePair(pair.key, $event.target.checked)"
+                  />
+                  <span>{{ pairLabel(pair) }}</span>
+                </label>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
@@ -85,7 +103,7 @@
       :loading-text="t('performancePage.loading')"
     >
       <p
-        v-if="filtered"
+        v-if="filtered && !noneSelected"
         role="note"
         class="mt-8 max-w-3xl rounded-lg border border-line bg-wash p-4 text-ink"
         data-testid="performance-assets-note"
@@ -97,7 +115,11 @@
         {{ flowsWarning }}
       </p>
 
-      <div v-if="!result" class="mt-10 rounded-xl border border-line bg-wash p-6 text-ink-2">{{ t('performancePage.periodTooShort') }}</div>
+      <div v-if="noneSelected" class="mt-10 rounded-xl border border-line bg-wash p-6 text-ink-2" data-testid="performance-assets-empty">
+        {{ t('performancePage.assetsNoneSelected') }}
+      </div>
+
+      <div v-else-if="!result" class="mt-10 rounded-xl border border-line bg-wash p-6 text-ink-2">{{ t('performancePage.periodTooShort') }}</div>
 
       <template v-else>
         <!-- Ta performance -->
@@ -266,20 +288,27 @@ const readExcluded = () => {
 }
 const savedExcluded = ref(readExcluded())
 const pairs = computed(() => (status.value === 'ready' ? model.value.pairs : []))
-// Seulement les paires présentes dans la feuille, et jamais toutes
-const excludedKeys = computed(() => {
-  const keys = savedExcluded.value.filter((key) => pairs.value.some((pair) => pair.key === key))
-  return keys.length < pairs.value.length ? keys : []
-})
+// Seulement les paires présentes dans la feuille ; toutes écartées : rien à calculer, la page le dit
+const excludedKeys = computed(() => savedExcluded.value.filter((key) => pairs.value.some((pair) => pair.key === key)))
 const filtered = computed(() => excludedKeys.value.length > 0)
+const noneSelected = computed(() => pairs.value.length > 0 && excludedKeys.value.length === pairs.value.length)
+
+// Une colonne par type d'actif (ordre de assetPairs : par type, puis sous-type)
+const pairGroups = computed(() => {
+  const groups = new Map()
+  for (const pair of pairs.value) {
+    if (!groups.has(pair.asset)) groups.set(pair.asset, { asset: pair.asset, label: pair.asset || t('data.unknown'), pairs: [] })
+    groups.get(pair.asset).pairs.push(pair)
+  }
+  return [...groups.values()]
+})
 
 function setExcluded(keys) {
   savedExcluded.value = keys
   writePreference('performanceAssets', keys.length ? JSON.stringify(keys) : null)
 }
 function togglePair(key, checked) {
-  const next = checked ? excludedKeys.value.filter((item) => item !== key) : [...excludedKeys.value, key]
-  if (next.length < pairs.value.length) setExcluded(next)
+  setExcluded(checked ? excludedKeys.value.filter((item) => item !== key) : [...excludedKeys.value, key])
 }
 const pairLabel = (pair) => `${pair.asset || t('data.unknown')} - ${pair.sub || t('data.unknown')}`
 
@@ -287,6 +316,7 @@ const pairLabel = (pair) => `${pair.asset || t('data.unknown')} - ${pair.sub || 
 
 const points = computed(() => {
   if (status.value !== 'ready') return []
+  if (noneSelected.value) return []
   return filtered.value ? readWealth(model.value.history, { excluded: excludedKeys.value }).points : model.value.points
 })
 // Une partie des paires : les versements de inout ne disent pas à quel actif ils vont, ils ne sont pas mis à part
