@@ -1,5 +1,5 @@
 <!--
-  Menu de GoogleSheet (sous Tutorial, Connection, Demo) : couleurs des types d'actifs, choisies type par type dans les teintes de lib/palette.js (ASSET_SWATCHES).
+  Menu de GoogleSheet (sous Connection, Monthly copy, Demo, Tutorial) : couleurs des types d'actifs, choisies type par type dans les teintes de lib/palette.js (ASSET_SWATCHES).
   Liste : les types habituels (ASSET_ORDER) puis ceux trouvés dans la table `portfolio`.
   Un clic sur un type ouvre ses teintes ; si la teinte est déjà prise, les deux types échangent leurs couleurs.
   Le choix est enregistré en base, sur le profil (lib/palette.js → /api/profile/), et tous les graphiques du site le prennent

@@ -35,7 +35,7 @@ const routes: RouteRecordRaw[] = [
   // Page Admin : propriétaire du site seulement (garde du routeur, lib/access.js ; le serveur refuse les autres)
   { path: '/owner', name: 'Owner', component: () => import('../views/OwnerPage.vue'), meta: { titleKey: 'pages.owner' } },
   {
-    // Rubrique GoogleSheet : menu à gauche (SheetLayout.vue), Connection (/googlesheet, brancher la feuille et
+    // Rubrique GoogleSheet : menu à gauche (SheetLayout.vue : Connection, Monthly copy, Demo, Tutorial), Connection (/googlesheet, brancher la feuille et
     // Tout actualiser), Tutorial (/googlesheet/tutorial, comment créer et remplir la feuille) et Demo
     // (/googlesheet/demo, choisir une feuille de démo et voir Charts avec elle : lib/demo.js), Monthly copy
     // (/googlesheet/monthly-copy, recopier portfolio à la suite de history dans la feuille Google)

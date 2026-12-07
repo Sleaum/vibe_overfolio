@@ -8,11 +8,11 @@ export const MENU_NAMES = {
   charts: 'Charts',
   simulation: 'Simulation',
   models: 'Models',
-  // Menu de la rubrique GoogleSheet (SheetLayout.vue)
-  tutorial: 'Tutorial',
+  // Menu de la rubrique GoogleSheet (SheetLayout.vue), dans l'ordre du menu
   connection: 'Connection',
   monthlyCopy: 'Monthly copy',
   demo: 'Demo',
+  tutorial: 'Tutorial',
   // Menu de la rubrique Simulation (SimulationLayout.vue, lib/simulationMenu.js)
   monteCarlo: 'Monte Carlo',
   backtest: 'Backtesting',

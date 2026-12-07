@@ -1,8 +1,8 @@
 <!--
-  Rubrique « GoogleSheet » (/googlesheet) : menu à gauche, Tutorial (/googlesheet/tutorial, comment créer et remplir
-  la feuille), Connection (/googlesheet, brancher la feuille, Tout actualiser, voir les onglets), Monthly copy
-  (/googlesheet/monthly-copy, recopier portfolio à la suite de history dans la feuille) et Demo
-  (/googlesheet/demo, essayer Charts avec une feuille de démo) ; page choisie à droite. Sous le menu, le suivi des étapes de la page Connection (ConnectionSteps.vue, par Teleport), puis les couleurs des
+  Rubrique « GoogleSheet » (/googlesheet) : menu à gauche, dans cet ordre : Connection (/googlesheet, brancher la
+  feuille, Tout actualiser, voir les onglets), Monthly copy (/googlesheet/monthly-copy, recopier portfolio à la suite de
+  history dans la feuille), Demo (/googlesheet/demo, essayer Charts avec une feuille de démo) et Tutorial
+  (/googlesheet/tutorial, comment créer et remplir la feuille) ; page choisie à droite. Sous le menu, le suivi des étapes de la page Connection (ConnectionSteps.vue, par Teleport), puis les couleurs des
   types d'actifs, à choisir type par type (AssetColorSettings.vue) : elles servent à tous les graphiques du site. Noms des entrées toujours en anglais (i18n/menu.js). Contenu large : le tableau des onglets a besoin de place.
   Ouverte aux membres (lib/access.js). Menu, onglets sur mobile et largeurs : components/SectionLayout.vue.
 -->
@@ -26,10 +26,11 @@ import { DEMO_PATH } from '../lib/demo.js'
 // Colonne de 14 rem : la grille des teintes des couleurs des actifs y tient
 const WIDTH = { column: 'lg:w-56', content: 'mx-auto w-full max-w-[88rem] px-5 sm:px-8' }
 
+// Ordre du menu : Connection, Monthly copy, Demo, Tutorial
 const MENU = [
-  { key: 'tutorial', to: '/googlesheet/tutorial', title: MENU_NAMES.tutorial },
   { key: 'connection', to: '/googlesheet', title: MENU_NAMES.connection },
   { key: 'monthlyCopy', to: '/googlesheet/monthly-copy', title: MENU_NAMES.monthlyCopy },
   { key: 'demo', to: DEMO_PATH, title: MENU_NAMES.demo },
+  { key: 'tutorial', to: '/googlesheet/tutorial', title: MENU_NAMES.tutorial },
 ]
 </script>
