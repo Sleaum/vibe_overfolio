@@ -559,7 +559,8 @@
       "sync": {
         "title": "Refresh all",
         "text": "Overfolio reads your tabs again (portfolio, inout, stock, budget, history) and shows them row by row, as it read them.",
-        "free": "No subscription needed: once signed in, you can connect your sheet and load your data, to check that everything is read correctly before subscribing."
+        "free": "No subscription needed: once signed in, you can connect your sheet and load your data, to check that everything is read correctly before subscribing.",
+        "link": "Open {menu}"
       },
       "explore": {
         "title": "Explore",
