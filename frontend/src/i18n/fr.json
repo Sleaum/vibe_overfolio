@@ -559,7 +559,8 @@
       "sync": {
         "title": "Tout actualiser",
         "text": "Overfolio relit tes onglets (portfolio, inout, stock, budget, history) et te les montre ligne par ligne, tels qu’il les a lus.",
-        "free": "Sans abonnement : une fois connecté, tu peux brancher ta feuille et charger tes données, pour vérifier que tout est lu correctement avant de t’abonner."
+        "free": "Sans abonnement : une fois connecté, tu peux brancher ta feuille et charger tes données, pour vérifier que tout est lu correctement avant de t’abonner.",
+        "link": "Ouvrir {menu}"
       },
       "explore": {
         "title": "Explore",

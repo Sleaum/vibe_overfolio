@@ -1,7 +1,7 @@
 <!--
   « Comment ça marche » : les quatre étapes, en texte seulement (connexion, GoogleSheet, Tout actualiser, explorer).
   Étapes 3 et 4 : ce qui s'essaie sans abonnement, avec un compte connecté (lib/access.js : rubrique GoogleSheet
-  ouverte aux membres) : charger ses données pour vérifier que tout fonctionne, puis la page Demo (DEMO_PATH), où
+  ouverte aux membres) : charger ses données pour vérifier que tout fonctionne (lien vers Connection), puis la page Demo (DEMO_PATH), où
   chaque type de graphique se voit avec des profils types.
 -->
 <template>
@@ -24,9 +24,12 @@
           <p class="mt-3 max-w-lg text-ink-2">{{ t(`home.procedure.${step}.text`) }}</p>
 
           <!-- 3. Charger ses données : sans abonnement -->
-          <p v-if="step === 'sync'" class="mt-3 max-w-lg rounded-lg border border-line bg-wash p-4 text-ink" data-testid="procedure-free-sync">
-            {{ t('home.procedure.sync.free') }}
-          </p>
+          <div v-if="step === 'sync'" class="mt-3 max-w-lg rounded-lg border border-line bg-wash p-4" data-testid="procedure-free-sync">
+            <p class="text-ink">{{ t('home.procedure.sync.free') }}</p>
+            <RouterLink to="/googlesheet" class="mt-2 inline-block font-medium text-accent underline underline-offset-4 hover:text-accent-hover">
+              {{ t('home.procedure.sync.link', { menu: `${MENU_NAMES.sheet} ${MENU_NAMES.connection}` }) }}
+            </RouterLink>
+          </div>
 
           <!-- 4. Demo : chaque type de graphique avec des profils types, sans abonnement -->
           <div v-if="step === 'explore'" class="mt-3 max-w-lg rounded-lg border border-line bg-wash p-4" data-testid="procedure-demo">
