@@ -15,7 +15,8 @@
         <div class="lg:col-span-5">
           <router-link to="/" class="inline-flex items-center gap-2 font-logo text-lg text-ink hover:text-accent">
             <img src="/logo.svg" alt="" class="h-6 w-6" />
-            Overfolio
+            <!-- En minuscules, comme l'en-tête : même dessin pour toutes les lettres -->
+            overfolio
           </router-link>
           <p class="mt-3 max-w-sm text-ink-2">{{ t('footer.tagline') }}</p>
           <ul class="mt-5 space-y-2 text-sm text-ink-2">
