@@ -7,7 +7,7 @@ import { UPCOMING_METHODS } from '../lib/simulationMenu.js'
 import { RESOURCE_ASSETS } from '../lib/resources.js'
 import { LEGACY_PAGES, legacyChartSlug } from './legacyPaths.js'
 import { session, sessionReady } from '../lib/auth.js'
-import { PUBLIC_PATHS, SUBSCRIPTION_PATH, guardTarget } from '../lib/access.js'
+import { SUBSCRIPTION_PATH, guardTarget, isPublicPath } from '../lib/access.js'
 import { demoProfile } from '../lib/demo.js'
 
 // Adresses : le nom anglais du menu, en minuscules, sous sa rubrique (convention et anciennes adresses : legacyPaths.js)
@@ -170,12 +170,12 @@ const router = createRouter({
 })
 
 // Titre de l'onglet : meta.titleKey (clé de i18n/*.json), traduit dans la langue active et refait quand elle change
-// Pages selon le niveau d'accès (lib/access.js) : présentation et connexion pour tous ; GoogleSheet et abonnement
+// Pages selon le niveau d'accès (lib/access.js) : présentation, connexion et Resources pour tous ; GoogleSheet et abonnement
 // pour tout compte connecté, comme Charts en mode démo ; le reste avec un accès complet. Sinon : connexion (sans
 // session) ou abonnement (membre), qui ramènent ensuite sur la page demandée (?next=). Le serveur refuse de toute
 // façon l'API (401, 402).
 router.beforeEach(async (to) => {
-  if (PUBLIC_PATHS.has(to.path)) return true
+  if (isPublicPath(to.path)) return true
   await sessionReady()
   return guardTarget(to, session, demoProfile.value)
 })
