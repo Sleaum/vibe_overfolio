@@ -352,6 +352,24 @@
         "Clicking a name in the legend hides or shows its line; the tooltip ranks envelopes from largest to smallest."
       ]
     },
+    "correlation": {
+      "title": "Correlation between your investments",
+      "summary": "How much the prices of your investments move together, pair by pair, month after month.",
+      "explain1": "One cell per pair of investments (Ticker). 1: their prices rise and fall together; 0: no link; −1: when one rises, the other falls. The bluer the cell, the more they move together; the redder, the more they move in opposite directions. Weakly correlated investments diversify your wealth.",
+      "explain2": "Computed on the monthly change in unit price (amount ÷ quantity, in {currency}, exchange rate included, without your purchases or sales), only over the months where both investments have a change, and from {min} common months. Pearson correlation.",
+      "explain3": "Investments held today, from largest to smallest, {max} at most. Cash, real estate and assets without a market price are not counted.",
+      "source": "history table with your current positions (portfolio tab), columns Date, Ticker (otherwise Instrument), Quantity, Assets Master Currency (and Asset if present): one price per investment and per record, all envelopes together.",
+      "range": "Monthly changes from {from} to {to}.",
+      "a11y": "Correlation between {count} investments. Highest: {high} ({highValue}); lowest: {low} ({lowValue}).",
+      "value": "Correlation",
+      "common": "Common months",
+      "ticker": "Investment",
+      "needTwo": "At least two investments with a quantity and an amount are needed to compute a correlation.",
+      "notEnough": "Not enough history yet: at least {min} months of changes common to two investments are needed.",
+      "note": "How to read it: close to 1, two investments move together; close to 0 or negative, they offset each other.",
+      "short": "Fewer than {min} months of changes, so no correlation: {names}.",
+      "others": "Only your {max} largest investments; not shown: {names}."
+    },
     "volatility": {
       "title": "Over {period}",
       "months": "1 month | {count} months",

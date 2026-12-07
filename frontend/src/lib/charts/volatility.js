@@ -28,7 +28,7 @@ import { compactNumber, signedPercent } from './flowData.js'
 import { t } from '../../i18n/index.js'
 import { MAX_MONTHS } from '../volatilityWindows.js'
 
-const NOT_QUOTED = new Set(['fiat', 'real estate', 'depreciating', 'exotic', 'cash', 'liquidités'])
+export const NOT_QUOTED = new Set(['fiat', 'real estate', 'depreciating', 'exotic', 'cash', 'liquidités'])
 
 const lower = (text) => String(text ?? '').trim().toLowerCase()
 const DAY = 86_400_000

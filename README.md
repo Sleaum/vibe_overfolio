@@ -217,7 +217,7 @@ overfolio/
 │           ├── target.js           # Models > Target : catégories, répartition actuelle, plan « versements puis ventes »
 │           ├── modelTarget.js      # Models > Target : ta cible, chargée et enregistrée sur le profil
 │           ├── sample.js           # données FICTIVES de la page de présentation
-│           └── charts/             # une spécification par graphique, index.js (liste et cartes) ; aides : sunburst, worldMap, assetDonut, evolution ; triangle.js : triangle rendement, sécurité, liquidité de Snapshot ; returns.js : graphiques de Performance ; backtest.js : courbes du Backtesting ; stress.js : barres du Stress testing ; scenarios.js : courbes des Scenarios ; parametric.js : frontière efficiente ; diversifier.js : frontière avec un actif diversifiant ; regimes.js : années classées par régime ; macro.js : éventail d'une variable macroéconomique
+│           └── charts/             # une spécification par graphique, index.js (liste et cartes) ; correlation.js : corrélation entre placements (haut de Volatility) ; aides : sunburst, worldMap, assetDonut, evolution ; triangle.js : triangle rendement, sécurité, liquidité de Snapshot ; returns.js : graphiques de Performance ; backtest.js : courbes du Backtesting ; stress.js : barres du Stress testing ; scenarios.js : courbes des Scenarios ; parametric.js : frontière efficiente ; diversifier.js : frontière avec un actif diversifiant ; regimes.js : années classées par régime ; macro.js : éventail d'une variable macroéconomique
 ├── backup/
 │   └── backup.sh                   # sauvegarde quotidienne de la base (service backup), 14 jours gardés
 ├── backups/                        # sauvegardes (créé par le service backup), NE PAS COMMITER
@@ -1419,7 +1419,7 @@ Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-cl
 | `/charts/flow` | `views/PortfolioFlowPage.vue` et `components/charts/ChartGroup.vue` | L'historique mois par mois : les graphiques de Flow sur une seule page (« Tes dettes » en plus en mode Brut), avec, sous le titre, les réglages de toute la page : les devises de « Patrimoine par devise », puis la période. Choix d'année (`?annee=2026`), qui remplace les pages 2024, 2025 et 2026 de l'ancien rapport, et curseur des mois de début et de fin (`?de=2026-03&a=2026-09`, `components/ui/MonthRangeSlider.vue`), dans l'année choisie ou sur toute la période. Le curseur s'applique à tous les graphiques sauf « Patrimoine et tendance » (`allMonths` dans sa spécification), qui garde toute l'année ou toute la période. Changer d'année remet les mois à toute l'année ; la variation du premier mois affiché n'est pas calculée, faute de mois précédent dans la période |
 | `/charts/performance` | `views/PerformancePage.vue`, `lib/returns.js`, `lib/charts/returns.js` et `components/charts/ChartPanel.vue` | Ce que tes placements ont vraiment rapporté, versements de `inout` mis à part, sur la période et les actifs (paires type - sous-type) choisis : Investi, Gain, Rendement annuel (IRR), Performance (TWR), du patrimoine de départ à celui d'arrivée, puis risque et régularité et six graphiques, dont ta performance face aux ETF de comparaison. Même choix de période que Flow (`?annee=2026&de=2026-03&a=2026-09`). Voir « Performance » |
 | `/charts/envelopes` | `views/EnvelopesPage.vue` et `lib/charts/envelopes.js` | Les enveloppes de placement (celles qui contiennent des actions, des ETF ou des fonds) : anneau enveloppe → instrument, évolution, répartition par sous-type et par zone. Montants bruts ou nets selon le bouton Brut / Net |
-| `/charts/volatility` | `views/VolatilityPage.vue` et `lib/charts/volatility.js` | Les périodes à afficher (1 mois, 3 mois et 1 an par défaut ; on en ajoute ou on en retire), puis un graphique par période : une bulle par placement, montant détenu et variation du prix unitaire |
+| `/charts/volatility` | `views/VolatilityPage.vue`, `lib/charts/correlation.js` et `lib/charts/volatility.js` | En haut, le tableau de corrélation entre tes placements (graphique seul : `/charts/correlation`), puis les périodes à afficher (1 mois, 3 mois et 1 an par défaut ; on en ajoute ou on en retire), puis un graphique par période : une bulle par placement, montant détenu et variation du prix unitaire |
 | `/simulation` | `views/SimulationLayout.vue` et `views/SimulationMonteCarloPage.vue`, `lib/simulationMenu.js`, `lib/simulation.js`, `lib/simulation.worker.js` et `lib/charts/simulationFan.js` | Rubrique Simulation (lien de l'en-tête) : menu à gauche des méthodes. Monte Carlo : simulation du patrimoine net (5 000 trajectoires mensuelles) et probabilité d'atteindre l'objectif. Voir « La simulation » |
 | `/simulation/backtesting` | `views/SimulationBacktestPage.vue`, `lib/backtest.js`, `lib/backtestData.js` et `lib/charts/backtest.js` | Backtesting : ta répartition d'aujourd'hui, ta cible ou un portefeuille modèle rejoué année par année sur les rendements historiques américains (1928-2025), rééquilibré chaque année, et comparé au 100 % actions et au 60/40. Voir « La simulation » |
 | `/simulation/stress-testing` | `views/SimulationStressPage.vue`, `lib/stress.js`, `lib/charts/stress.js`, `composables/useTestedPortfolio.js` et `components/simulation/` | Stress testing : six grandes crises (1929, 1973-1974, 2000-2002, 2008, 2020, 2022) et un choc sur mesure appliqués à ta répartition d'aujourd'hui, ta cible ou un portefeuille modèle : perte en % et en montant, catégorie par catégorie. Voir « La simulation » |
@@ -1536,9 +1536,19 @@ Les graphiques de `history` de la page Flow et « Évolution de chaque enveloppe
 - Sous chaque graphique, une phrase le signale : « Relevé du 1er décembre 2026 : tes positions actuelles (onglet portfolio, au 23 novembre 2026). » Avec le filtre d'une année qui ne contient pas ce mois, elle disparaît.
 - Pour l'ajouter à un autre graphique qui lit `history`, sa spécification déclare `projection: true`. Volatility déclare `projection: 'positions'` : elle reçoit les mêmes lignes, mais les compte à la date des positions (voir ci-dessous) et n'affiche pas cette phrase.
 
+#### Volatility : corrélation entre tes placements
+
+En haut de la page Volatility, avant les périodes : une carte de chaleur, un placement par ligne et par colonne, la corrélation de leurs prix dans chaque case (`lib/charts/correlation.js`, `correlations()`). Bleu : ils bougent ensemble (1) ; gris : aucun lien (0) ; rouge : en sens contraire (−1). Vue Tableau : la même matrice.
+
+- **Placement** : un `Ticker` (sinon `Instrument`), toutes enveloppes confondues (montants et quantités additionnés à chaque relevé). Prix unitaire = `Assets Master Currency` ÷ `Quantity`, change compris, sans tes achats ni tes ventes. Liquidités, immobilier et biens sans cours écartés (comme les bulles).
+- **Variations** : une par mois, entre deux relevés du placement (le dernier de chaque mois) séparés de 45 jours au plus, rangée au mois du second. Positions actuelles comptées à leur date, comme les bulles.
+- **Corrélation** : de Pearson, sur les mois où les deux placements ont une variation, à partir de 6 mois communs (`MIN_COMMON`) ; sinon « – », et la note nomme les placements trop récents. Au survol : la valeur et le nombre de mois communs.
+- **Placements affichés** : ceux détenus au dernier relevé (ou aujourd'hui), du plus gros au plus petit, 20 au plus (`MAX_TICKERS`) ; la note nomme les autres.
+- La carte est dans le même `ChartGroup` que les graphiques des périodes (une seule lecture de `history`) : le choix des périodes est posé entre les deux (slot `between`, `splitAfter`).
+
 #### Volatility : les périodes
 
-En haut de la page Volatility, une pastille par période affichée (`components/charts/WindowsPicker.vue`, `lib/volatilityWindows.js` sur `lib/windows.js`) :
+Sous la corrélation, une pastille par période affichée (`components/charts/WindowsPicker.vue`, `lib/volatilityWindows.js` sur `lib/windows.js`) :
 
 - **Retirer** : un clic sur la pastille retire la période et son graphique (la dernière reste).
 - **Ajouter** : un nombre de mois (1 à 240) et « Ajouter » : un graphique de plus, rangé de la plus courte à la plus longue période. 12, 24… mois s'affichent « 1 an », « 2 ans ». 12 périodes au plus.
@@ -2017,6 +2027,7 @@ docker run --rm -v "$PWD/monitoring/prometheus:/p" --entrypoint promtool prom/pr
 
 | Fichier | Module | Ce qui est vérifié |
 |---|---|---|
+| `correlation.test.js` | `lib/charts/correlation.js` | Pearson (1, −1, moins de 6 mois), placements qui bougent ensemble ou en sens contraire, liquidités écartées, ordre par montant |
 | `aggregate.test.js` | `lib/aggregate.js` | Montant vide ou illisible compté pour 0, colonnes cherchées sous leur nom canonique, message des colonnes manquantes, groupes négatifs écartés |
 | `dates.test.js` | `lib/dates.js` | Dates ISO, numéros de série Google Sheets (page GoogleSheet), dates impossibles |
 | `benchmarks.test.js` | `lib/benchmarks.js` | ETF de comparaison : choix enregistré (inconnus et doublons écartés, MSCI World par défaut), dernier cours connu à chaque relevé, ETF plus récent que la période, aucun cours |

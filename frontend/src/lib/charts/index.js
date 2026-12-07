@@ -10,6 +10,7 @@
 // (il apparaît sur la page du groupe) ou à STATIC_CHARTS avec une entrée dans MENU.
 
 import budgetFlow from './budgetFlow.js'
+import correlation from './correlation.js'
 import { ENVELOPE_CHARTS } from './envelopes.js'
 import flowAllocation from './flowAllocation.js'
 import flowAssets from './flowAssets.js'
@@ -33,6 +34,8 @@ export const SNAPSHOT_CHARTS = [subAssetPerformance]
 
 /** Graphiques de Volatility des périodes choisies (réactif : à lire dans un computed). */
 export const volatilityChartList = () => volatilityCharts(volatilityMonths.value)
+// En haut de la page Volatility, avant les périodes : corrélation entre les placements
+export const VOLATILITY_TOP = [correlation]
 
 const PORTFOLIO_FLOW = { key: 'flow', titleKey: 'pages.flow', to: '/charts/flow', charts: FLOW_CHARTS }
 const ENVELOPES = { key: 'envelopes', titleKey: 'pages.envelopes', to: '/charts/envelopes', charts: ENVELOPE_CHARTS }
@@ -41,9 +44,9 @@ const VOLATILITY = {
   titleKey: 'pages.volatility',
   to: '/charts/volatility',
   get charts() {
-    return volatilityChartList()
+    return [...VOLATILITY_TOP, ...volatilityChartList()]
   },
-  has: (slug) => monthsOfSlug(slug) !== null, // toute période, même non choisie
+  has: (slug) => VOLATILITY_TOP.some((chart) => chart.slug === slug) || monthsOfSlug(slug) !== null, // toute période, même non choisie
 }
 const SNAPSHOT = { key: 'snapshot', titleKey: 'pages.snapshot', to: '/charts/snapshot', charts: SNAPSHOT_CHARTS }
 export const GROUPS = [PORTFOLIO_FLOW, SNAPSHOT, ENVELOPES, VOLATILITY]
