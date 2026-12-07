@@ -40,9 +40,10 @@
           </span>
           <span v-if="i < model.steps.length - 1" aria-hidden="true" class="my-1 min-h-[1.5rem] w-0.5 flex-1" :class="step.status === 'done' ? 'bg-success' : 'bg-line'"></span>
         </div>
-        <a :href="`#${step.anchor}`" class="-ml-2 -mt-1 mb-1 block flex-1 rounded-lg px-2 pb-4 pt-1 hover:bg-accent-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring" @click.prevent="goTo(step.anchor)">
+        <a :href="`#${step.anchor}`" class="-ml-2 -mt-1 mb-1 block min-w-0 flex-1 rounded-lg px-2 pb-4 pt-1 hover:bg-accent-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring" @click.prevent="goTo(step.anchor)">
           <span class="block font-semibold" :class="step.status === 'todo' ? 'text-ink-3' : 'text-ink'">{{ title(step) }}</span>
-          <span class="mt-0.5 block text-sm leading-snug" :class="{ 'text-success': step.status === 'done', 'text-accent': step.status === 'current', 'text-ink-3': step.status === 'todo' }">
+          <!-- Long nom sans espace (identifiant d'une feuille) : coupé n'importe où, jamais hors de la carte -->
+          <span class="mt-0.5 block text-sm leading-snug [overflow-wrap:anywhere]" :class="{ 'text-success': step.status === 'done', 'text-accent': step.status === 'current', 'text-ink-3': step.status === 'todo' }">
             <span class="sr-only">{{ t(`connectionSteps.status.${step.status}`) }} : </span>{{ summary(step) }}
           </span>
         </a>
