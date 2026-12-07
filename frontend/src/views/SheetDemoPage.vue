@@ -3,10 +3,10 @@
   sans) brancher la sienne. Profils types aux données fictives (backend/demo/profiles.py), reçus par GET /api/demo/ :
   montants du dernier relevé, répartition par type d'actif, onglets remplis, page de Charts à voir d'abord.
   Textes des profils : rubrique demo.profiles des fichiers de langue ; filtres par situation (DEMO_GROUPS).
-  « Explorer » lance la démo (lib/demo.js : Charts lit alors la feuille du profil) et ouvre la page conseillée ;
-  un clic sur la carte d'un profil (son nom est un bouton étendu à toute la carte) montre les premières lignes de son
-  onglet portfolio, tel que le serveur le lit
-  (GET /api/demo/<profil>/data/portfolio/). Ouverte aux membres (lib/access.js).
+  Un clic sur la carte d'un profil (son nom est un bouton étendu à toute la carte) la choisit (contour bleu) et montre
+  les premières lignes de son onglet portfolio, tel que le serveur le lit (GET /api/demo/<profil>/data/portfolio/).
+  « Explorer Charts », au-dessus des cartes, lance la démo du profil choisi (lib/demo.js : Charts lit alors la feuille
+  du profil) et ouvre sa page conseillée. Ouverte aux membres (lib/access.js).
 -->
 <template>
   <div>
@@ -24,19 +24,29 @@
       </div>
     </div>
 
-    <!-- Filtres par situation -->
-    <div class="mt-8 flex flex-wrap gap-2" role="group" :aria-label="t('demo.filtersLabel')">
-      <button
-        v-for="item in filters"
-        :key="item.key"
-        type="button"
-        :aria-pressed="item.key === filter"
-        class="rounded-full border px-3.5 py-1.5 text-sm transition-colors"
-        :class="item.key === filter ? 'border-accent bg-accent-wash font-semibold text-accent' : 'border-line-strong bg-paper text-ink hover:bg-wash'"
-        @click="filter = item.key"
+    <!-- Filtres par situation, et Explorer Charts avec le profil choisi (carte au contour bleu) -->
+    <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap gap-2" role="group" :aria-label="t('demo.filtersLabel')">
+        <button
+          v-for="item in filters"
+          :key="item.key"
+          type="button"
+          :aria-pressed="item.key === filter"
+          class="rounded-full border px-3.5 py-1.5 text-sm transition-colors"
+          :class="item.key === filter ? 'border-accent bg-accent-wash font-semibold text-accent' : 'border-line-strong bg-paper text-ink hover:bg-wash'"
+          @click="filter = item.key"
+        >
+          {{ item.label }}
+        </button>
+      </div>
+      <AppButton
+        :disabled="!selectedCard"
+        :aria-label="selectedCard ? t('demo.exploreProfile', { profile: profileName(selectedCard.id) }) : undefined"
+        data-testid="demo-explore"
+        @click="explore(selectedCard)"
       >
-        {{ item.label }}
-      </button>
+        {{ t('demo.explore') }}
+      </AppButton>
     </div>
 
     <p v-if="loading" role="status" class="mt-6 rounded-lg bg-wash p-6 text-ink-2 motion-safe:animate-pulse">{{ t('demo.loading') }}</p>
@@ -99,11 +109,6 @@
         <p class="text-sm text-ink-2">
           {{ t('demo.highlight') }} <span class="font-semibold text-ink">{{ highlightName(card.highlight) }}</span>
         </p>
-
-        <!-- Au-dessus du bouton étendu de la carte : Explorer garde son propre clic -->
-        <div class="relative z-10 mt-auto flex flex-wrap gap-2 pt-1">
-          <AppButton class="flex-1" size="sm" @click="explore(card)">{{ t('demo.explore') }}</AppButton>
-        </div>
       </li>
     </ul>
 
@@ -191,6 +196,9 @@ const cards = computed(() =>
     }),
 )
 
+// Profil choisi (contour bleu), même masqué par un filtre : c'est lui qu'Explorer Charts lance
+const selectedCard = computed(() => profiles.value.find((item) => item.id === selected.value && DEMO_IDS.includes(item.id)))
+
 const activeStart = computed(() => demoStartPath(profiles.value.find((item) => item.id === demoProfile.value)?.highlight))
 
 async function load() {
@@ -207,6 +215,7 @@ async function load() {
 }
 
 function explore(card) {
+  if (!card) return
   startDemo(card.id)
   router.push(demoStartPath(card.highlight))
 }
