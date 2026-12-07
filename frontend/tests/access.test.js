@@ -8,11 +8,14 @@ const full = { authenticated: true, level: 'full' }
 const owner = { authenticated: true, level: 'full', owner: true }
 
 describe("garde du routeur selon le niveau d'accès", () => {
-  it('présentation et connexion : pour tous', () => {
+  it('présentation, connexion et Resources : pour tous', () => {
     for (const session of [visitor, member, full]) {
       expect(guardTarget(route('/'), session)).toBe(true)
       expect(guardTarget(route('/newpage'), session)).toBe(true)
+      expect(guardTarget(route('/resources'), session)).toBe(true)
+      expect(guardTarget(route('/resources/bitcoin'), session)).toBe(true)
     }
+    expect(guardTarget(route('/resourcesx'), visitor)).toEqual({ path: '/newpage', query: { next: '/resourcesx' } })
   })
 
   it('sans session : toute autre page mène à la connexion, puis revient', () => {
@@ -24,7 +27,7 @@ describe("garde du routeur selon le niveau d'accès", () => {
     expect(guardTarget(route('/googlesheet'), member)).toBe(true)
     expect(guardTarget(route('/googlesheet/tutorial'), member)).toBe(true)
     expect(guardTarget(route('/abonnement'), member)).toBe(true)
-    for (const path of ['/charts/flow', '/simulation', '/models/target', '/resources', '/resources/bitcoin', '/page-inconnue']) {
+    for (const path of ['/charts/flow', '/simulation', '/models/target', '/page-inconnue']) {
       expect(guardTarget(route(path), member)).toEqual({ path: '/abonnement', query: { next: path } })
     }
   })
