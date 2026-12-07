@@ -2333,7 +2333,6 @@
   "demo": {
     "lead": "Choisis le profil qui te ressemble : toute la rubrique Charts s’affiche avec sa feuille, aux données fictives, comme avec l’abonnement. Ta feuille n’est ni lue ni modifiée.",
     "active": "Démo en cours : {profile}.",
-    "openCharts": "Ouvrir Charts",
     "current": "En cours",
     "filtersLabel": "Filtrer par situation",
     "filters": {
@@ -2359,7 +2358,6 @@
     "banner": {
       "title": "Mode démo : {profile}",
       "text": "Toutes les pages de Charts, comme avec l’abonnement, sur la feuille de démo de ce profil (données fictives) au lieu de la tienne.",
-      "change": "Changer de profil",
       "leave": "Quitter la démo"
     },
     "profiles": {

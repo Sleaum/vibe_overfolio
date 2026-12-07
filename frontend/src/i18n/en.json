@@ -2333,7 +2333,6 @@
   "demo": {
     "lead": "Pick the profile closest to yours: the whole Charts section shows its sheet, with made-up data, just as with a subscription. Your own sheet is neither read nor changed.",
     "active": "Demo running: {profile}.",
-    "openCharts": "Open Charts",
     "current": "Running",
     "filtersLabel": "Filter by situation",
     "filters": {
@@ -2359,7 +2358,6 @@
     "banner": {
       "title": "Demo mode: {profile}",
       "text": "Every Charts page, just as with a subscription, on this profile’s demo sheet (made-up data) instead of yours.",
-      "change": "Change profile",
       "leave": "Leave the demo"
     },
     "profiles": {

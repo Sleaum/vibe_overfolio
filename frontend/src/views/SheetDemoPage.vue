@@ -19,7 +19,6 @@
     <div v-if="demoProfile" class="mt-6 flex max-w-3xl flex-wrap items-center gap-x-5 gap-y-3 rounded-lg border border-line-strong bg-accent-wash px-4 py-3" role="status" data-testid="demo-active">
       <p class="min-w-0 flex-1 basis-60 text-ink">{{ t('demo.active', { profile: profileName(demoProfile) }) }}</p>
       <div class="flex flex-wrap gap-2">
-        <AppButton size="sm" :to="activeStart">{{ t('demo.openCharts') }}</AppButton>
         <AppButton size="sm" variant="secondary" @click="stopDemo">{{ t('demo.banner.leave') }}</AppButton>
       </div>
     </div>
@@ -198,8 +197,6 @@ const cards = computed(() =>
 
 // Profil choisi (contour bleu), même masqué par un filtre : c'est lui qu'Explorer Charts lance
 const selectedCard = computed(() => profiles.value.find((item) => item.id === selected.value && DEMO_IDS.includes(item.id)))
-
-const activeStart = computed(() => demoStartPath(profiles.value.find((item) => item.id === demoProfile.value)?.highlight))
 
 async function load() {
   loading.value = true
