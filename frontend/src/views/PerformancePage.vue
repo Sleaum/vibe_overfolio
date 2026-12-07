@@ -105,18 +105,33 @@
 
         <!-- Graphiques -->
         <div class="mt-10 space-y-8">
-          <ChartPanel
-            v-for="panel in panels"
-            :id="panel.id"
-            :key="panel.id"
-            :title="panel.title"
-            :subtitle="panel.subtitle"
-            :summary="panel.summary"
-            :chart="panel.chart"
-            :height="panel.height"
-            :min-width="panel.minWidth"
-            :testid="`performance-${panel.id}`"
-          />
+          <template v-for="panel in panels" :key="panel.id">
+            <ChartPanel
+              :id="panel.id"
+              :title="panel.title"
+              :subtitle="panel.subtitle"
+              :summary="panel.summary"
+              :chart="panel.chart"
+              :height="panel.height"
+              :min-width="panel.minWidth"
+              :testid="`performance-${panel.id}`"
+            />
+            <!-- Sous « Patrimoine net et investi » : ta performance face aux ETF de comparaison choisis -->
+            <ChartPanel
+              v-if="panel.id === 'wealth'"
+              id="compare"
+              :title="t('performancePage.compareTitle')"
+              :subtitle="t('performancePage.compareSub')"
+              :summary="compare.summary"
+              :chart="compare.chart"
+              :empty="compare.empty"
+              :height="340"
+              :min-width="560"
+              testid="performance-compare"
+            >
+              <BenchmarkPicker :loading="benchLoading" />
+            </ChartPanel>
+          </template>
         </div>
 
         <p v-if="notes" class="mt-6 max-w-3xl text-sm text-ink-2">{{ notes }}</p>
@@ -138,18 +153,23 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageState from '../components/PageState.vue'
+import BenchmarkPicker from '../components/charts/BenchmarkPicker.vue'
 import ChartPanel from '../components/charts/ChartPanel.vue'
 import PeriodPicker from '../components/PeriodPicker.vue'
 import { usePageModel } from '../composables/usePageModel.js'
 import { usePeriod } from '../composables/usePeriod.js'
 import { DataError } from '../lib/aggregate.js'
+import { getBenchmarks } from '../lib/api.js'
+import { BENCHMARK_NAMES, alignBenchmark, selectedBenchmarks } from '../lib/benchmarks.js'
+import { displayCurrency } from '../lib/displayCurrency.js'
+import { BENCHMARK_COLORS } from '../lib/palette.js'
 import { currencyLabel, formatAmount, formatDateLong, formatDecimal, formatMonthKey, percent } from '../lib/format.js'
 import { readPreference, writePreference } from '../lib/preferences.js'
 import { MIN_RETURNS, computeReturns, monthKeys, periodPoints, readFlows, readWealth } from '../lib/returns.js'
-import { drawdownChart, growthChart, monthsChart, wealthChart, yearsChart } from '../lib/charts/returns.js'
+import { comparisonChart, drawdownChart, growthChart, monthsChart, wealthChart, yearsChart } from '../lib/charts/returns.js'
 import { signedPercent2 } from '../lib/snapshot.js'
 import { tList } from '../i18n/index.js'
 
@@ -395,6 +415,58 @@ const panels = computed(() => {
         ]
       : []),
   ]
+})
+
+/* ---------- Ta performance face aux ETF de comparaison ---------- */
+
+// Cours demandés au serveur pour la période, les ETF choisis et la devise d'affichage ; une réponse arrivée après un
+// autre changement est ignorée
+const bench = ref({ key: '', series: [], error: '' })
+const benchLoading = ref(false)
+const benchKey = computed(() =>
+  result.value ? JSON.stringify([selectedBenchmarks.value, displayCurrency.value, result.value.start.iso]) : '',
+)
+watch(
+  benchKey,
+  async (key) => {
+    if (!key) return
+    const [ids, currency, from] = JSON.parse(key)
+    benchLoading.value = true
+    try {
+      const body = await getBenchmarks({ ids, currency, from })
+      if (key === benchKey.value) bench.value = { key, series: body.series, error: body.error ? t(`apiErrors.${body.error}`) : '' }
+    } catch (err) {
+      if (key === benchKey.value) bench.value = { key, series: [], error: err.message }
+    } finally {
+      if (key === benchKey.value) benchLoading.value = false
+    }
+  },
+  { immediate: true },
+)
+
+const compare = computed(() => {
+  const r = result.value
+  if (!r || bench.value.key !== benchKey.value) return { chart: null, empty: t('benchmarkPicker.loading'), summary: '' }
+  const lines = bench.value.series
+    .map((item) => ({ id: item.id, name: BENCHMARK_NAMES[item.id], color: BENCHMARK_COLORS[item.id], ...alignBenchmark(r.series, item.points) }))
+    .filter((line) => line.startIso)
+  if (!lines.length) return { chart: null, empty: bench.value.error || t('performancePage.compareEmpty'), summary: '' }
+  const chart = comparisonChart(r, lines)
+  const last = (line) => line.values[line.values.length - 1]
+  chart.note = [
+    ...lines
+      .filter((line) => line.startIso !== r.start.iso)
+      .map((line) => t('performancePage.compareLate', { name: line.name, date: formatDateLong(line.startIso) })),
+    bench.value.error,
+    t('performancePage.compareSource'),
+  ]
+    .filter(Boolean)
+    .join(' ')
+  return {
+    chart,
+    empty: '',
+    summary: t('performancePage.compareA11y', { twr: pct(r.twr), list: lines.map((line) => `${line.name} ${pct(last(line))}`).join(', ') }),
+  }
 })
 
 const flowsWarning = computed(() => {

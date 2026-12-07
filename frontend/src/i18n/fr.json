@@ -154,7 +154,12 @@
     "excel_too_big": "Fichier trop volumineux : {max} Mo au plus.",
     "excel_not_xlsx": "Ce fichier n’est pas un classeur Excel .xlsx. Enregistre-le au format Excel (.xlsx), puis réessaie.",
     "excel_unreadable": "Fichier Excel illisible : {detail}",
-    "excel_file_missing": "Aucun fichier Excel n’est importé : choisis-en un, puis clique sur Importer."
+    "excel_file_missing": "Aucun fichier Excel n’est importé : choisis-en un, puis clique sur Importer.",
+    "invalid_benchmark": "ETF de comparaison inconnu.",
+    "invalid_benchmark_currency": "Devise inconnue pour les ETF de comparaison.",
+    "invalid_benchmark_date": "Date de début illisible pour les ETF de comparaison.",
+    "benchmarks_unreachable": "Les cours des ETF de comparaison n’ont pas pu être relus : les derniers cours connus sont utilisés.",
+    "benchmarks_invalid": "Les cours reçus pour les ETF de comparaison sont illisibles : les derniers cours connus sont utilisés."
   },
   "data": {
     "unknown": "Non renseigné",
@@ -395,7 +400,9 @@
       "from": "Depuis le",
       "to": "Jusqu’au",
       "year": "Année",
-      "partialNote": "* Année incomplète : la période ne la couvre pas en entier (barre plus pâle)."
+      "partialNote": "* Année incomplète : la période ne la couvre pas en entier (barre plus pâle).",
+      "you": "Toi (TWR)",
+      "gap": "Écart avec toi"
     }
   },
   "simulation": {
@@ -621,6 +628,12 @@
     "add": "Ajouter une devise",
     "main": "principale",
     "mainHint": "Devise d’affichage, celle des autres graphiques : toujours cochée. Tu la changes en haut de la page, à droite du menu."
+  },
+  "benchmarkPicker": {
+    "label": "Comparer avec",
+    "add": "Ajouter un ETF",
+    "remove": "Retirer {name} de la comparaison",
+    "loading": "Chargement des cours…"
   },
   "monthRange": {
     "from": "Mois de début",
@@ -2108,6 +2121,13 @@
     "growthTitle": "Performance cumulée",
     "growthSub": "La performance de tes placements depuis le début de la période, versements mis à part (TWR).",
     "growthA11y": "Performance cumulée de {twr} sur la période.",
+    "compareTitle": "Ta performance face aux ETF",
+    "compareSub": "Ta performance cumulée (TWR), versements mis à part, face à celle d’ETF capitalisants (dividendes réinvestis), convertis dans ta devise d’affichage.",
+    "compareA11y": "Performance cumulée sur la période : toi {twr} ; {list}.",
+    "compareNone": "Choisis au moins un ETF de comparaison.",
+    "compareEmpty": "Aucun cours disponible pour ces ETF sur la période : réessaie plus tard.",
+    "compareLate": "{name} : pas de cours au début de la période, sa courbe part du {date} (à 0 %).",
+    "compareSource": "Cours : Yahoo Finance, clôtures ajustées des dividendes ; taux de change de la BCE.",
     "drawdownTitle": "Baisse depuis le sommet",
     "drawdownSub": "De combien la performance cumulée est sous son plus haut précédent.",
     "drawdownA11y": "Perte maximale de {depth} sur la période.",

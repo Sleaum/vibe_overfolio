@@ -162,6 +162,10 @@ export const listDemoProfiles = () => request('/api/demo/')
 // Devises proposées pour l'affichage, avec leur dernier taux : { date, currencies: [{ code, rate }] }
 export const getCurrencies = () => request('/api/fx/currencies/')
 
+/** Cours des ETF de comparaison de la page Performance, dans `currency`, depuis `from` (lib/benchmarks.js). */
+export const getBenchmarks = ({ ids, currency, from }) =>
+  request(`/api/benchmarks/?${new URLSearchParams({ ids: ids.join(','), currency, from })}`)
+
 export const syncAll = () => request('/api/data/sync/', { method: 'POST' })
 
 export const getSheetConfig = () => request('/api/sheet-config/')

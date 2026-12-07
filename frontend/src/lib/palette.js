@@ -33,6 +33,18 @@ export const PALE_BLUE = BLUES[6]
 export const NEGATIVE = '#d93025'
 export const NEGATIVE_2 = '#e8710a'
 
+/**
+ * ETF de comparaison de la page Performance (lib/benchmarks.js) : une teinte par ETF, toujours la même, distincte du
+ * bleu de ta performance et du rouge des baisses.
+ */
+export const BENCHMARK_COLORS = {
+  sp500: '#1e8e3e', // vert
+  msciWorld: '#9334e6', // violet
+  nasdaq100: '#e8710a', // orange
+  acwi: '#12b5cb', // cyan
+  cac40: '#e52592', // rose
+}
+
 /** Nuances de rouge, de la plus foncée à la plus claire : montants négatifs de plusieurs séries (une par série). */
 export const REDS = [
   '#a50e0e',

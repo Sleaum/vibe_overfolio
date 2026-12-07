@@ -89,6 +89,13 @@ overfolio/
 │   │   ├── views.py, urls.py       # GET /api/fx/currencies/ (devises proposées dans l'en-tête, dernier taux)
 │   │   ├── admin.py, tests.py
 │   │   └── migrations/
+│   ├── benchmarks/                 # app : cours des ETF de comparaison de la page Performance (voir « Performance »)
+│   │   ├── yahoo.py                # ETF proposés (BENCHMARKS), téléchargement chez Yahoo Finance : tout l'historique ou 3 derniers mois
+│   │   ├── models.py               # BenchmarkPrice (symbole, jour, cours ajusté, devise)
+│   │   ├── views.py, urls.py       # GET /api/benchmarks/ (cours convertis dans la devise d'affichage avec les taux BCE)
+│   │   ├── management/commands/update_benchmarks.py   # cours manquants de tous les ETF (cron facultatif)
+│   │   ├── tests.py
+│   │   └── migrations/
 ├── frontend/
 │   ├── Dockerfile                  # stage "build" (Node 24, npm ci, Vite)
 │   ├── index.html                  # page HTML ; pose le mode sombre avant l'affichage
@@ -156,7 +163,7 @@ overfolio/
 │       │   ├── landing/            # sections de la page de présentation : HeroPreview, BenefitsSection, ProcedureSection (les 4 étapes, avec l'aperçu de chaque page), ChartsGallery (vitrine de 8 vrais graphiques), FaqSection
 │       │   ├── models/             # page Models : MiniPie (petit camembert SVG de la comparaison), PortfolioIcon (dessin de chaque portefeuille), DiversifierFrontier (Target : frontière avec un actif diversifiant, onglets, curseurs, levier, graphique)
 │       │   ├── simulation/         # Backtesting et Stress testing (et la frontière de Models > Target) : PortfolioPicker (portefeuille à tester), PortfolioUnavailable (chargement, portefeuille impossible à tester), ProjectionSettings (départ, versement mensuel, objectif des méthodes qui projettent)
-│       │   └── charts/             # CurrencyPicker (devises de « Patrimoine par devise » : en haut de Flow, au-dessus du graphique sur sa page), WindowsPicker (pastilles de périodes : Volatility, Snapshot), BaseChart, ChartView, ChartCard, ChartGroup, ChartPanel (carte d'un graphique déjà calculé par sa page : Performance), DataTableView, TableSyncLabel (pied d'un graphique : date de synchronisation, cellules illisibles), ShareBars, StrategyCard, WorldMapCard
+│       │   └── charts/             # CurrencyPicker (devises de « Patrimoine par devise » : en haut de Flow, au-dessus du graphique sur sa page), WindowsPicker (pastilles de périodes : Volatility, Snapshot), BaseChart, ChartView, ChartCard, ChartGroup, ChartPanel (carte d'un graphique déjà calculé par sa page : Performance ; réglages facultatifs au-dessus), BenchmarkPicker (ETF de comparaison de Performance, même allure que CurrencyPicker), DataTableView, TableSyncLabel (pied d'un graphique : date de synchronisation, cellules illisibles), ShareBars, StrategyCard, WorldMapCard
 │       ├── i18n/                   # langues : index.js (liste, langue de départ), fr.json, en.json, th.json (textes),
 │       │                           #   menu.js (noms des menus, toujours en anglais)
 │       ├── composables/            # usePeriod (période d'une page dans l'adresse : ?annee=, ?de=, ?a=), useTable (charge une table ; la feuille de démo dans Charts en mode démo), usePageModel (tables d'une page, modèle et état), useTheme (clair / sombre), useLocale (langue), useReducedMotion, useTestedPortfolio (portefeuille à tester des méthodes de Simulation : répartition, montant), useProjection (départ, versement et objectif proposés, comme Monte Carlo)
@@ -177,7 +184,7 @@ overfolio/
 │           ├── types.js            # types partagés en JSDoc (Table, Row, TooltipRow), vérifiés au build, sans code
 │           ├── theme.js            # SOURCE UNIQUE des couleurs (clair et sombre)
 │           ├── countries.js        # pays de la carte du monde (Strategy) : écritures de la colonne Area, centres
-│           ├── preferences.js      # préférences gardées par le navigateur : thème, langue, devise, périodes de Volatility et de Snapshot, réglages de la simulation et de ses méthodes, frontière de Models > Target, brut / net, taux sans risque de Performance, Privacy
+│           ├── preferences.js      # préférences gardées par le navigateur : thème, langue, devise, périodes de Volatility et de Snapshot, réglages de la simulation et de ses méthodes, frontière de Models > Target, brut / net, taux sans risque et ETF de comparaison de Performance, Privacy
 │           ├── amounts.js          # bouton Brut / Net de Charts : montants bruts, nets ou dettes seules
 │           ├── pdfExport.js        # bouton PDF : tout le site en un PDF, une page web = une page PDF
 │           ├── language.js         # langue choisie : navigateur, et profil d'un compte connecté (vue-i18n la suit)
@@ -203,6 +210,7 @@ overfolio/
 │           ├── simulationMenu.js   # menu de la rubrique Simulation : méthodes, adresses, prêtes ou « bientôt »
 │           ├── resources.js        # rubrique Resources : actifs du menu, formats, liste des ressources, sections et filtres
 │           ├── snapshot.js         # calculs de la page Snapshot
+│           ├── benchmarks.js       # ETF de comparaison de Performance : liste, choix gardé par le navigateur, performance aux dates des relevés
 │           ├── returns.js          # calculs de la page Performance : patrimoine net, versements, TWR, IRR, perte maximale, volatilité, Sharpe
 │           ├── strategy.js         # calculs de la page Strategy
 │           ├── models.js           # Models > Classic : portefeuilles, répartitions, couleurs, comparaison avec ton patrimoine
@@ -1003,6 +1011,7 @@ sequenceDiagram
 | `googlesheet` | Accès à la feuille (lien public, compte Google ou fichier Excel importé), configuration par propriétaire, copie brute des onglets en base, colonnes connues (`schema.py`). Liste et synchronisation des onglets (`/api/data/`, `/api/data/sync/`, `/api/data/<onglet>/sync/`), `/api/sheet-config/` |
 | `wealth` | Ce que le site calcule à partir de cette copie : devises (taux BCE), devise d'affichage, mois prochain de `history`, total du jour de `portfolio`. Lecture d'un onglet (`GET /api/data/<onglet>/`) |
 | `fx` | Taux de l'euro publiés par la BCE, sans rien savoir de la feuille |
+| `benchmarks` | Cours des ETF de comparaison de la page Performance (Yahoo Finance), convertis avec les taux de `fx` (`/api/benchmarks/`). Ne sait rien de la feuille |
 | `billing` | Abonnement Stripe : session de paiement, portail client, webhook (`/api/billing/`). Lu par `core/access.py` pour le niveau d'un compte ; n'importe ni `googlesheet` ni `wealth` |
 | `ownerpanel` | Page Admin du propriétaire, lecture seule (`/api/owner/`) : lit `accounts`, `billing` et les sessions ; n'écrit rien |
 | `demo` | Feuilles de démo (`/api/demo/`) : profils types aux données fictives, écrits en base comme une feuille synchronisée (`googlesheet.sync.save_table`, puis signal `tables_synced`), lus par la même réponse que `/api/data/<onglet>/` (`wealth.views.table_response`). Voir « Feuilles de démo » |
@@ -1048,6 +1057,7 @@ La base n'est **jamais mise à jour automatiquement**. Pour une mise à jour ré
 | GET | `/api/data/<onglet>/?currency=THB&projection=1` | Colonnes (dans l'ordre) et lignes d'une table, avec ce que le site calcule (voir « Devises et taux de change ») : montants dans la devise demandée (`currency`, EUR par défaut ; 400 `invalid_currency` si le code n'est pas une devise de la BCE), `display_currency` (devise des montants de la réponse), `currency` (devise des montants dans la feuille), `unconverted_rows` (lignes dont les montants sont vidés faute de taux), `computed_columns` (colonnes de devises ajoutées par le site), `currencies_available` (devises proposées par « Patrimoine par devise »), `rates_applied_at`, `previous_day` (pour `portfolio` : `{ date, assets, liabilities }`, le total gardé le jour le plus récent avant celui de sa synchronisation, dans la devise demandée au taux de ce jour-là ; `null` le premier jour ou sans taux ; voir « Snapshot »). `projection=1` (pour `history`, graphiques de Flow et Envelopes) : ajoute le mois prochain tiré de `portfolio` ; `projection` dans la réponse : `{ date, rows, unconverted, source_date }`, ou `null` si rien n'est ajouté (voir « Le mois prochain dans Flow et Envelopes »). Par défaut, lignes lues par `schema.py` (voir « Colonnes reconnues ») ; `values=raw` (page GoogleSheet) : cellules de la feuille (400 `invalid_values` pour une autre valeur que `raw` ou `clean`). |
 | GET | `/api/demo/` | Feuilles de démo (membres compris) : `{ profiles: [{ id, group, highlight, months, tabs, date, assets, liabilities, net, lines, allocation: [{ asset, amount }] }] }`, montants en euros du dernier relevé, types d'actifs du plus gros au plus petit. `highlight` : page de Charts conseillée (`/charts/<highlight>`) |
 | GET | `/api/demo/<profil>/data/<onglet>/?currency=THB&projection=1` | Comme `/api/data/<onglet>/` (mêmes paramètres, même réponse), sur la feuille de démo du profil (membres compris). Les tables du profil sont écrites à la première demande du mois. 404 `demo_not_found` (profil inconnu), 404 `table_not_found` (onglet absent, comme `stock`) |
+| GET | `/api/benchmarks/?ids=sp500,cac40&currency=EUR&from=2025-12-31` | Cours ajustés (dividendes réinvestis) des ETF de comparaison de la page Performance, convertis dans `currency` avec les taux BCE, depuis `from` (10 jours avant, pour le cours du premier relevé) : `{ currency, available: [{ id, symbol, name }], series: [{ id, symbol, name, points: [[jour, cours]] }], error }`. Cours relus chez Yahoo au passage, au plus une fois par heure par ETF ; `error` (`benchmarks_unreachable`, `benchmarks_invalid`) : les cours en base servent. 400 `invalid_benchmark`, `invalid_benchmark_currency`, `invalid_benchmark_date`. Ouverte aux membres (Charts en démo). Communs à tous |
 | GET | `/api/fx/currencies/` | Devises proposées dans le menu du compte : `{ date, currencies: [{ code, rate }] }`, l'euro puis celles cotées par la BCE le dernier jour publié, avec ce taux (unités pour 1 EUR). Communes à tous |
 | POST | `/api/data/sync/` | Relit tous les onglets de la liste et met la base à jour. Un onglet en erreur garde ses anciennes données s'il vient du même document. Les tables d'un **autre document** (feuille changée sur la page GoogleSheet), ou d'origine inconnue et non relues, sont retirées et listées dans `removed`. 502 si aucun onglet n'a pu être enregistré. Rien n'est retiré si le document ne s'ouvre pas. `fx` : taux BCE mis à jour et devises recalculées (`rates_latest`, `error` : `fx_unreachable` ou `fx_invalid`, `tables`) |
 | POST | `/api/data/<onglet>/sync/` | Relit l'onglet dans Google Sheets et met la base à jour |
@@ -1210,6 +1220,13 @@ erDiagram
     numeric rate "unités pour 1 EUR"
     varchar source "ECB"
   }
+  benchmarks_benchmarkprice {
+    bigint id PK
+    varchar symbol "symbole Yahoo, unique avec date"
+    date date "jour de bourse"
+    float close "cours ajusté des dividendes"
+    varchar currency "devise de cotation"
+  }
   auth_user {
     int id PK
     varchar username
@@ -1217,7 +1234,7 @@ erDiagram
   }
 ```
 
-Le schéma ne montre que les tables du projet ; Django ajoute les siennes (sessions, admin, permissions, migrations). Une ligne sans utilisateur (`user_id` vide) vient de l'ancien mode sans compte : plus personne ne la voit, `delete_site_data` la supprime (voir « Synchronisation »). Pour `auth_user`, seules les colonnes utiles ici sont montrées. `fx_exchangerate` n'est liée à aucune table : les taux sont communs au site et à tous les comptes.
+Le schéma ne montre que les tables du projet ; Django ajoute les siennes (sessions, admin, permissions, migrations). Une ligne sans utilisateur (`user_id` vide) vient de l'ancien mode sans compte : plus personne ne la voit, `delete_site_data` la supprime (voir « Synchronisation »). Pour `auth_user`, seules les colonnes utiles ici sont montrées. `fx_exchangerate` et `benchmarks_benchmarkprice` ne sont liées à aucune table : taux et cours sont communs au site et à tous les comptes.
 
 ### Tables
 
@@ -1234,6 +1251,7 @@ Le schéma ne montre que les tables du projet ; Django ajoute les siennes (sessi
 | `accounts_accesslog` | `AccessLog` | Historique des droits : action, origine (commande, migration, connexion), note, date. L'adresse est effacée quand le compte est supprimé |
 | `billing_subscription` | `Subscription` | Abonnement Stripe d'un compte : identifiants du client et de l'abonnement, statut, période, essai. Créée à la première session de paiement, puis **écrite seulement par le webhook**, d'après l'abonnement relu chez Stripe. Aucune donnée de carte |
 | `billing_stripeevent` | `StripeEvent` | Événements Stripe déjà traités : un événement renvoyé n'est appliqué qu'une fois |
+| `benchmarks_benchmarkprice` | `BenchmarkPrice` | Cours de clôture ajusté (dividendes réinvestis) des ETF de comparaison de Performance : une ligne par jour de bourse et par symbole (unique), dans la devise de cotation. Communs à tous |
 | `fx_exchangerate` | `ExchangeRate` | Taux de référence de l'euro publiés par la BCE : une ligne par jour de cotation et par devise (unique), taux = unités de la devise pour 1 EUR. Communs à tous |
 | `auth_user` | `User` (Django) | Comptes Django : l'administrateur (`createsuperuser`) et un utilisateur par compte Google connecté (`google-<sub>`, sans mot de passe) |
 
@@ -1399,7 +1417,7 @@ Bibliothèques chargées à la demande seulement : `world-atlas` et `topojson-cl
 | `/charts` | `views/GraphiquesLayout.vue` | Mise en page de la rubrique : en haut à gauche le bouton Brut / Net (`lib/amounts.js`), puis le menu en colonne (liste `MENU` de `lib/charts/index.js` : Flow, Snapshot, Performance, Envelopes, Strategy, Volatility, Budget), page choisie à droite. `/charts` ouvre Flow. Les sept pages et `/charts/<nom>` s'affichent dans cette mise en page ; sur mobile, le menu devient une rangée d'onglets. Menu, onglets et largeurs : `components/SectionLayout.vue`, commun aux rubriques Charts, Models et Simulation (voir « Rubriques à menu ») |
 | `/charts/<nom>` | `views/GraphiquePage.vue` et `components/charts/ChartView.vue` | Un graphique : titre, date des données, explication, source des chiffres, vue tableau. `budget` ou l'un des graphiques de Flow, Envelopes ou Volatility (leur fil d'Ariane passe par leur page) |
 | `/charts/flow` | `views/PortfolioFlowPage.vue` et `components/charts/ChartGroup.vue` | L'historique mois par mois : les graphiques de Flow sur une seule page (« Tes dettes » en plus en mode Brut), avec, sous le titre, les réglages de toute la page : les devises de « Patrimoine par devise », puis la période. Choix d'année (`?annee=2026`), qui remplace les pages 2024, 2025 et 2026 de l'ancien rapport, et curseur des mois de début et de fin (`?de=2026-03&a=2026-09`, `components/ui/MonthRangeSlider.vue`), dans l'année choisie ou sur toute la période. Le curseur s'applique à tous les graphiques sauf « Patrimoine et tendance » (`allMonths` dans sa spécification), qui garde toute l'année ou toute la période. Changer d'année remet les mois à toute l'année ; la variation du premier mois affiché n'est pas calculée, faute de mois précédent dans la période |
-| `/charts/performance` | `views/PerformancePage.vue`, `lib/returns.js`, `lib/charts/returns.js` et `components/charts/ChartPanel.vue` | Ce que tes placements ont vraiment rapporté, versements de `inout` mis à part : Investi, Gain, Rendement annuel (IRR), Performance (TWR), du patrimoine de départ à celui d'arrivée, puis risque et régularité et cinq graphiques. Même choix de période que Flow (`?annee=2026&de=2026-03&a=2026-09`). Voir « Performance » |
+| `/charts/performance` | `views/PerformancePage.vue`, `lib/returns.js`, `lib/charts/returns.js` et `components/charts/ChartPanel.vue` | Ce que tes placements ont vraiment rapporté, versements de `inout` mis à part : Investi, Gain, Rendement annuel (IRR), Performance (TWR), du patrimoine de départ à celui d'arrivée, puis risque et régularité et six graphiques, dont ta performance face aux ETF de comparaison. Même choix de période que Flow (`?annee=2026&de=2026-03&a=2026-09`). Voir « Performance » |
 | `/charts/envelopes` | `views/EnvelopesPage.vue` et `lib/charts/envelopes.js` | Les enveloppes de placement (celles qui contiennent des actions, des ETF ou des fonds) : anneau enveloppe → instrument, évolution, répartition par sous-type et par zone. Montants bruts ou nets selon le bouton Brut / Net |
 | `/charts/volatility` | `views/VolatilityPage.vue` et `lib/charts/volatility.js` | Les périodes à afficher (1 mois, 3 mois et 1 an par défaut ; on en ajoute ou on en retire), puis un graphique par période : une bulle par placement, montant détenu et variation du prix unitaire |
 | `/simulation` | `views/SimulationLayout.vue` et `views/SimulationMonteCarloPage.vue`, `lib/simulationMenu.js`, `lib/simulation.js`, `lib/simulation.worker.js` et `lib/charts/simulationFan.js` | Rubrique Simulation (lien de l'en-tête) : menu à gauche des méthodes. Monte Carlo : simulation du patrimoine net (5 000 trajectoires mensuelles) et probabilité d'atteindre l'objectif. Voir « La simulation » |
@@ -1626,7 +1644,14 @@ La page `/charts/performance` répond à « qu'ont vraiment rapporté mes placem
 | Ratio de Sharpe | (performance annuelle − taux sans risque) ÷ volatilité. Taux sans risque saisi sur la page, 0 % par défaut, gardé par le navigateur (préférence `riskFree`) |
 | Meilleur, pire mois, mois en hausse | Sur les rendements des sous-périodes ; une sous-période de plus de 45 jours est désignée par ses dates plutôt que par un mois |
 
-**Les graphiques** : patrimoine net et investi (l'écart est le gain), performance cumulée, baisse depuis le sommet, performance par année civile (barre pâle et astérisque : année incomplète) et par mois (carte de chaleur, enregistrée dans `lib/echartsSetup.js` ; bleu en hausse, rouge en baisse). Chacun a sa vue Tableau.
+**Les graphiques** : patrimoine net et investi (l'écart est le gain), ta performance face aux ETF (voir ci-dessous), performance cumulée, baisse depuis le sommet, performance par année civile (barre pâle et astérisque : année incomplète) et par mois (carte de chaleur, enregistrée dans `lib/echartsSetup.js` ; bleu en hausse, rouge en baisse). Chacun a sa vue Tableau.
+
+**Ta performance face aux ETF** (sous « Patrimoine net et investi ») : ta performance cumulée (TWR) et celle d'un ou plusieurs ETF capitalisants, sur la même période, une courbe chacun.
+
+- **ETF proposés** (`BENCHMARKS` de `backend/benchmarks/yahoo.py`, mêmes identifiants dans `lib/benchmarks.js`) : S&P 500 (iShares CSPX), MSCI World (iShares IWDA), Nasdaq 100 (iShares CNDX), MSCI ACWI (iShares SSAC), cotés à Londres en dollars, et CAC 40 (Amundi C40), coté à Paris en euros. Ajouter un ETF : une ligne dans `BENCHMARKS`, puis dans `BENCHMARK_IDS`, `BENCHMARK_NAMES` et `BENCHMARK_COLORS` (`lib/palette.js`).
+- **Choix** : pastilles au-dessus du graphique (`components/charts/BenchmarkPicker.vue`), comme pour « Patrimoine par devise » : une pastille par ETF comparé (cliquer le retire), menu « Ajouter un ETF » pour les autres, au moins un. Gardé par le navigateur (préférence `benchmarks`) ; MSCI World par défaut.
+- **Cours** : clôtures ajustées des dividendes chez Yahoo Finance (graphique « chart », sans clé), gardées en base (`benchmarks_benchmarkprice`). La page les demande à `GET /api/benchmarks/`, qui les relit au passage (tout l'historique la première fois, puis les 3 derniers mois, au plus une fois par heure par ETF) et les convertit dans la devise d'affichage avec les taux BCE du jour. Yahoo injoignable : les cours en base servent, une note le dit. Pour les tenir à jour sans visite : `docker compose exec -T backend python manage.py update_benchmarks` en cron (`--force` : même s'ils semblent à jour). `BENCHMARKS_FETCH=False` (.env) coupe tout téléchargement.
+- **Calcul** (`alignBenchmark`) : à chaque relevé de la période, le dernier cours connu ce jour-là ou avant (week-end, jour férié) ; performance = cours ÷ cours du premier relevé − 1. Un ETF sans cours au début de la période part du premier relevé qui en a un (à 0 %), et une note le dit. Ta courbe est la performance cumulée (TWR) de la page, versements mis à part : la comparaison est juste quels que soient tes versements. Vue Tableau : une colonne par courbe.
 
 ### Strategy
 
@@ -1993,6 +2018,7 @@ docker run --rm -v "$PWD/monitoring/prometheus:/p" --entrypoint promtool prom/pr
 |---|---|---|
 | `aggregate.test.js` | `lib/aggregate.js` | Montant vide ou illisible compté pour 0, colonnes cherchées sous leur nom canonique, message des colonnes manquantes, groupes négatifs écartés |
 | `dates.test.js` | `lib/dates.js` | Dates ISO, numéros de série Google Sheets (page GoogleSheet), dates impossibles |
+| `benchmarks.test.js` | `lib/benchmarks.js` | ETF de comparaison : choix enregistré (inconnus et doublons écartés, MSCI World par défaut), dernier cours connu à chaque relevé, ETF plus récent que la période, aucun cours |
 | `returns.test.js` | `lib/returns.js` | Page Performance : patrimoine net de `history` (objectifs écartés, dernier relevé du mois, positions actuelles à leur date), versements de `inout`, mensualité de prêt (intérêts = coût), début de période, XIRR, TWR indépendant des versements, Dietz modifiée, perte maximale et retour au sommet, volatilité et Sharpe à partir de 6 rendements, années incomplètes |
 | `memberPages.test.js` | `App.vue`, routeur, rubrique GoogleSheet | **Contrat des droits** : le site entier est monté (happy-dom, `@vue/test-utils`) avec un compte membre et un faux serveur ; GoogleSheet (Connection, Tutorial, Demo) et `/abonnement` s'ouvrent sans renvoi, et chaque requête est une route « member » de `backend/core/member_routes.json`. Sauté dans l'image Docker du frontend (fichier hors contexte) |
 | `language.test.js` | `lib/language.js` | Langue du profil d'un compte connecté appliquée, vide = langue du navigateur, profil du site ignoré pour un visiteur, langue inconnue refusée |
