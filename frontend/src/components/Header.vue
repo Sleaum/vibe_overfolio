@@ -21,7 +21,8 @@
           :aria-label="t('app.home')"
         >
           <img src="/logo.svg" alt="" class="h-7 w-7" />
-          Overfolio
+          <!-- En minuscules : avec Major Mono Display, un « O » majuscule prend un autre dessin que « verfolio » -->
+          overfolio
         </router-link>
         <!-- Date des positions (table portfolio, lib/portfolioDate.js) ; rien tant qu'elle n'est pas connue -->
         <time
