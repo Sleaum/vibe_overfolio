@@ -2,16 +2,18 @@
   Liste de cartes de graphiques pour une page qui en réunit plusieurs (Portfolio Flow, Enveloppes, Volatilité).
   Chaque table n'est chargée qu'une fois pour toute la page. `transform` (facultatif) modifie une table avant qu'elle
   n'arrive aux graphiques, par exemple pour ne garder qu'une année.
-  Expose `tables` (les tables chargées) et `tableOf(nom)` pour la page qui l'utilise. Slot `between` (facultatif) :
-  posé après les `splitAfter` premières cartes, une même requête par table servant les deux parties.
+  Expose `tables` (les tables chargées) et `tableOf(nom)` pour la page qui l'utilise.
 -->
 <template>
   <div class="space-y-8">
-    <template v-for="(card, index) in cards" :key="card.spec.slug">
-      <ChartCard :spec="card.spec" :data="card.data" :error="card.error" :reload="card.reload" />
-      <!-- Contenu de la page posé après les `splitAfter` premières cartes (Volatility : choix des périodes) -->
-      <div v-if="$slots.between && index === splitAfter - 1"><slot name="between" /></div>
-    </template>
+    <ChartCard
+      v-for="card in cards"
+      :key="card.spec.slug"
+      :spec="card.spec"
+      :data="card.data"
+      :error="card.error"
+      :reload="card.reload"
+    />
   </div>
 </template>
 
@@ -23,7 +25,6 @@ import ChartCard from './ChartCard.vue'
 const props = defineProps({
   charts: { type: Array, required: true },
   transform: { type: Function, default: null }, // (table, spec) -> table
-  splitAfter: { type: Number, default: 0 }, // slot « between » après ce nombre de cartes (0 : pas de slot)
 })
 
 // Une seule requête par table, même si plusieurs graphiques la lisent (history avec le mois prochain à part)

@@ -1,5 +1,5 @@
 <!--
-  Frontière avec un actif diversifiant (page Models > Target, en bas de views/ModelsTargetPage.vue) : les actifs de ton
+  Frontière avec un actif diversifiant (page Charts > Volatility, tout en bas de views/VolatilityPage.vue) : les actifs de ton
   portefeuille, chacun séparément (ta répartition d'aujourd'hui par défaut, brute ou nette selon le bouton Brut / Net du
   menu, ou ta cible, ou un portefeuille modèle : composables/useTestedPortfolio.js), et un actif ajouté, choisi par
   onglet. Les paramètres de l'actif (rendement, volatilité, corrélation avec chacun des actifs) sont préremplis (historique de la période choisie, ou hypothèses de départ) et se règlent au curseur ;

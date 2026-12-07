@@ -1,4 +1,4 @@
-// Graphique « Frontière avec un actif diversifiant » (page Models > Target, components/models/DiversifierFrontier.vue) :
+// Graphique « Frontière avec un actif diversifiant » (bas de la page Charts > Volatility, components/models/DiversifierFrontier.vue) :
 // répartitions entre les actifs de ton portefeuille et l'actif ajouté, colorées par ratio de Sharpe, frontière
 // efficiente avec l'actif ajouté (trait foncé) et sans lui (gris pointillé), portefeuille tangent, ton portefeuille
 // (rond bleu), droite de levier (en rouge là où elle passe sous la frontière), repères à même volatilité et à même
