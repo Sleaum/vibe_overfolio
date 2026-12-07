@@ -17,9 +17,10 @@
       <div class="flex min-w-0 items-center gap-1 sm:gap-2">
         <router-link
           to="/"
-          class="shrink-0 rounded-md text-2xl font-extrabold tracking-tight text-ink"
+          class="flex shrink-0 items-center gap-2 rounded-md font-logo text-xl text-ink"
           :aria-label="t('app.home')"
         >
+          <img src="/logo.svg" alt="" class="h-7 w-7" />
           Overfolio
         </router-link>
         <!-- Date des positions (table portfolio, lib/portfolioDate.js) ; rien tant qu'elle n'est pas connue -->

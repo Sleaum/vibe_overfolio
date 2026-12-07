@@ -1,4 +1,6 @@
 import './assets/tailwind.css'
+// Police du logo-texte, servie par le site (aucun chargement externe)
+import '@fontsource/major-mono-display/latin-400.css'
 
 import { createApp } from 'vue'
 import App from './App.vue'

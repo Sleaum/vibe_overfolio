@@ -1875,6 +1875,8 @@ Toutes dans `frontend/src/lib/palette.js`, dans l'esprit des couleurs Google :
 | Où | Quoi |
 |---|---|
 | `frontend/src/lib/theme.js` | **Seule source des couleurs du site, en clair et en sombre** (`paper`, `wash`, `ink`, `line`, `accent`, `on-accent`, `danger`, `success`…), ombres des graphiques. Changer une couleur ici change le site, les graphiques et la barre du navigateur |
+| `frontend/public/logo.svg` | **Logo** : la rosace, cinq anneaux en cercle (un par grande classe d'actifs). Sert d'icône d'onglet et, à gauche du logo-texte, dans l'en-tête et le pied de page. Seul fichier hors `theme.js` à porter ses couleurs (image fixe, pas suivie par le mode sombre) |
+| Logo-texte | « Overfolio » en **Major Mono Display** (classe `font-logo`), servie par le site via `@fontsource/major-mono-display` (importée dans `main.ts`) : aucun chargement externe |
 | `frontend/tailwind.config.js` | Crée une classe Tailwind par couleur de `theme.js` et génère les variables CSS `:root` (clair) et `html.dark` (sombre). Tailles de texte (`text-body`, `text-lead`, `text-h2`, `text-display`), ombres |
 | `frontend/vite.config.ts` | Plugin `theme` : injecte la clé du thème (`preferences.js`) et les couleurs de fond de `theme.js` dans `index.html`, et signale au build toute couleur écrite en dur dans `src/lib/` (à faire passer par `palette.js`, ou à commenter « couleur fixe ») |
 | `frontend/src/lib/palette.js` | Les couleurs des séries (voir « Couleurs des graphiques » ci-dessous), et `chartInk(mode)` : fond, encres, filets et ombres des graphiques dans un mode, lus dans `theme.js` |

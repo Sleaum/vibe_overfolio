@@ -13,7 +13,10 @@
       <div class="grid gap-10 lg:grid-cols-12 lg:gap-8">
         <!-- Marque et garanties -->
         <div class="lg:col-span-5">
-          <router-link to="/" class="text-xl font-extrabold tracking-tight text-ink hover:text-accent">Overfolio</router-link>
+          <router-link to="/" class="inline-flex items-center gap-2 font-logo text-lg text-ink hover:text-accent">
+            <img src="/logo.svg" alt="" class="h-6 w-6" />
+            Overfolio
+          </router-link>
           <p class="mt-3 max-w-sm text-ink-2">{{ t('footer.tagline') }}</p>
           <ul class="mt-5 space-y-2 text-sm text-ink-2">
             <li v-for="key in TRUST" :key="key" class="flex items-start gap-2.5">
