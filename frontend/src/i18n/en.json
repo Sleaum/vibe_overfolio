@@ -154,7 +154,12 @@
     "excel_too_big": "File too large: {max} MB at most.",
     "excel_not_xlsx": "This file is not an .xlsx Excel workbook. Save it in Excel format (.xlsx), then try again.",
     "excel_unreadable": "Unreadable Excel file: {detail}",
-    "excel_file_missing": "No Excel file has been imported: choose one, then click Import."
+    "excel_file_missing": "No Excel file has been imported: choose one, then click Import.",
+    "invalid_benchmark": "Unknown comparison ETF.",
+    "invalid_benchmark_currency": "Unknown currency for the comparison ETFs.",
+    "invalid_benchmark_date": "Unreadable start date for the comparison ETFs.",
+    "benchmarks_unreachable": "Comparison ETF prices could not be read again: the latest known prices are used.",
+    "benchmarks_invalid": "The prices received for the comparison ETFs are unreadable: the latest known prices are used."
   },
   "data": {
     "unknown": "Not specified",
@@ -395,7 +400,9 @@
       "from": "From",
       "to": "To",
       "year": "Year",
-      "partialNote": "* Incomplete year: the period doesn’t cover all of it (paler bar)."
+      "partialNote": "* Incomplete year: the period doesn’t cover all of it (paler bar).",
+      "you": "You (TWR)",
+      "gap": "Gap with you"
     }
   },
   "simulation": {
@@ -621,6 +628,12 @@
     "add": "Add a currency",
     "main": "main",
     "mainHint": "Display currency, the one used by the other charts: always ticked. You change it at the top of the page, to the right of the menu."
+  },
+  "benchmarkPicker": {
+    "label": "Compare with",
+    "add": "Add an ETF",
+    "remove": "Remove {name} from the comparison",
+    "loading": "Loading prices…"
   },
   "monthRange": {
     "from": "Start month",
@@ -2108,6 +2121,13 @@
     "growthTitle": "Cumulative performance",
     "growthSub": "Your investments’ performance since the start of the period, contributions set aside (TWR).",
     "growthA11y": "Cumulative performance of {twr} over the period.",
+    "compareTitle": "Your performance against ETFs",
+    "compareSub": "Your cumulative performance (TWR), contributions set aside, against accumulating ETFs (dividends reinvested), converted into your display currency.",
+    "compareA11y": "Cumulative performance over the period: you {twr}; {list}.",
+    "compareNone": "Pick at least one comparison ETF.",
+    "compareEmpty": "No prices available for these ETFs over the period: try again later.",
+    "compareLate": "{name}: no price at the start of the period, its line starts on {date} (at 0%).",
+    "compareSource": "Prices: Yahoo Finance, dividend-adjusted closes; ECB exchange rates.",
     "drawdownTitle": "Drop from the peak",
     "drawdownSub": "How far cumulative performance is below its previous high.",
     "drawdownA11y": "Maximum loss of {depth} over the period.",

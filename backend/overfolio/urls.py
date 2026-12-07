@@ -13,6 +13,7 @@ urlpatterns = [
     path('api/data/', include('wealth.urls')),  # lignes d'un onglet, avec devises et mois prochain
     path('api/profile/', include('profiles.urls')),
     path('api/fx/', include('fx.urls')),
+    path('api/benchmarks/', include('benchmarks.urls')),  # ETF de comparaison de la page Performance
     path('api/auth/', include('accounts.urls')),
     path('api/billing/', include('billing.urls')),  # abonnement Stripe : checkout, portal, webhook
     path('api/owner/', include('ownerpanel.urls')),  # page Admin du propriétaire : lecture seule

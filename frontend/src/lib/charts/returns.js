@@ -5,7 +5,8 @@
 // - growthChart : performance cumulée (TWR) depuis le début de la période ;
 // - drawdownChart : baisse depuis le dernier sommet de la performance cumulée ;
 // - yearsChart : performance de chaque année civile (barres pâles : année incomplète) ;
-// - monthsChart : performance de chaque mois, une case par mois et par année.
+// - monthsChart : performance de chaque mois, une case par mois et par année ;
+// - comparisonChart : ta performance cumulée (TWR) face aux ETF de comparaison choisis (lib/benchmarks.js).
 
 import { axisLabelStyle, baseOption, categoryAxis, legendTop, tooltipBox, tooltipHtml, valueAxis, zoomSlider } from '../chartTheme.js'
 import { axisAmountFormatter, axisPercent, formatAmount, formatDateLong, formatMonthKey, formatMonthShort, formatMonthYear } from '../format.js'
@@ -261,6 +262,61 @@ export function monthsChart(result) {
           return step ? pct(step.rate) : ''
         }),
       ]),
+    },
+  }
+}
+
+/* ---------- Ta performance face aux ETF de comparaison ---------- */
+
+/**
+ * `lines` : [{ id, name, color, values: [fraction | null] }] (lib/benchmarks.js alignBenchmark), une valeur par relevé
+ * de result.series. Ta performance cumulée (TWR) en bleu, chaque ETF dans sa couleur (BENCHMARK_COLORS).
+ */
+export function comparisonChart(result, lines) {
+  const { series } = result
+  const YOU = t('charts.returns.you')
+  const all = [{ id: 'you', name: YOU, color: BLUE, values: series.map((p) => p.growth) }, ...lines]
+  const zoom = series.length > 36
+  return {
+    option: {
+      ...baseOption(),
+      grid: { left: 4, right: 12, top: 40, bottom: zoom ? 44 : 8, containLabel: true },
+      legend: legendTop(all.map((line) => line.name), { line: true }),
+      tooltip: tooltipBox({
+        trigger: 'axis',
+        formatter: (params) => {
+          const index = [].concat(params)[0]?.dataIndex
+          const point = series[index]
+          if (!point) return ''
+          return tooltipHtml(
+            formatDateLong(point.iso),
+            all.map((line) => ({ color: line.color, label: line.name, value: pct(line.values[index]), strong: line.id === 'you' })),
+          )
+        },
+      }),
+      xAxis: timeAxis(),
+      yAxis: valueAxis(axisPercent),
+      dataZoom: zoom ? [zoomSlider()] : undefined,
+      series: all.map((line, lineIndex) => ({
+        name: line.name,
+        type: 'line',
+        data: series.map((p, i) => [isoToTimestamp(p.iso), line.values[i] === null ? null : Number((line.values[i] * 100).toFixed(2))]),
+        connectNulls: false,
+        showSymbol: series.length <= 24,
+        symbolSize: 5,
+        z: lineIndex === 0 ? 3 : 2,
+        lineStyle: { width: lineIndex === 0 ? 2.5 : 1.75, color: line.color, type: lineIndex === 0 ? 'solid' : 'dashed' },
+        itemStyle: { color: line.color },
+        markLine:
+          lineIndex === 0
+            ? { silent: true, symbol: 'none', label: { show: false }, lineStyle: { color: chartInk().ink2, type: 'solid', width: 1 }, data: [{ yAxis: 0 }] }
+            : undefined,
+      })),
+    },
+    table: {
+      columns: [t('chart.date'), ...all.map((line) => line.name)],
+      numeric: [false, ...all.map(() => true)],
+      rows: [...series.keys()].reverse().map((i) => [formatDateLong(series[i].iso), ...all.map((line) => pct(line.values[i]))]),
     },
   }
 }

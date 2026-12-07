@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     'profiles',
     'accounts',
     'fx',
+    'benchmarks',  # cours des ETF de comparaison de la page Performance (Yahoo Finance)
     'billing',
     'ownerpanel',
     'demo',  # feuilles de démo : profils types aux données fictives (page GoogleSheet > Demo)
@@ -246,3 +247,6 @@ REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
 # jamais une valeur envoyée par le client lui-même
 REST_FRAMEWORK['NUM_PROXIES'] = int(os.getenv('TRUSTED_PROXIES', '1'))
 
+
+# Cours des ETF de comparaison (benchmarks/yahoo.py) : téléchargés à la demande. False : jamais (tests)
+BENCHMARKS_FETCH = os.getenv('BENCHMARKS_FETCH', 'True').strip().lower() in ('1', 'true', 'yes', 'on')
