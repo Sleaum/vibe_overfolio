@@ -545,42 +545,8 @@
       "refreshAll": "Refresh all",
       "samples": "Examples with made-up data."
     },
-    "sample": {
-      "worldEtf": "World equity ETF",
-      "savings": "Savings account",
-      "lifeInsurance": "Life insurance",
-      "fund": "Equity fund",
-      "budgetFlow": {
-        "salary1": "Salary 1",
-        "salary2": "Salary 2",
-        "familyAllowance": "Family allowance",
-        "mealVouchers": "Meal vouchers",
-        "budget": "Budget",
-        "saving": "Savings",
-        "housing": "Housing",
-        "food": "Food",
-        "children": "Children",
-        "transport": "Transport",
-        "investing": "Investing",
-        "holidays": "Holidays",
-        "mortgage": "Mortgage",
-        "propertyTax": "Property tax",
-        "heating": "Heating",
-        "electricity": "Electricity",
-        "internet": "Internet",
-        "homeInsurance": "Home insurance",
-        "groceries": "Groceries",
-        "lunch": "Lunch at work",
-        "cash": "Cash withdrawals",
-        "nursery": "Nursery",
-        "afterSchool": "After-school care",
-        "carLoan": "Car loan",
-        "fuel": "Fuel",
-        "carInsurance": "Car insurance"
-      }
-    },
     "procedure": {
-      "title": "How it works, page by page",
+      "title": "How it works",
       "lead": "Four steps the first time. After that, one click on Refresh all keeps up with your sheet.",
       "login": {
         "title": "Sign in",
@@ -592,28 +558,15 @@
       },
       "sync": {
         "title": "Refresh all",
-        "text": "Overfolio reads your tabs again (portfolio, inout, stock, budget, history) and shows them row by row, as it read them."
+        "text": "Overfolio reads your tabs again (portfolio, inout, stock, budget, history) and shows them row by row, as it read them.",
+        "free": "No subscription needed: once signed in, you can connect your sheet and load your data, to check that everything is read correctly before subscribing."
       },
       "explore": {
         "title": "Explore",
-        "text": "Charts for your history and breakdown, Simulation to project your wealth, Models to compare yourself and aim for a target."
+        "text": "Charts for your history and breakdown, Simulation to project your wealth, Models to compare yourself and aim for a target.",
+        "demo": "No subscription needed either: the {menu} page shows you every kind of chart with sample profiles and made-up data. A way to see whether Overfolio gives you what you expect.",
+        "demoLink": "See the {menu} profiles"
       }
-    },
-    "gallery": {
-      "title": "A chart for every question",
-      "lead": "A few of the site’s charts, with made-up data. They are the real ones: hover over them to read the figures.",
-      "open": "Open",
-      "more": "And also: the breakdown, change and trend of your wealth (Flow), your shares by sector and moat (Strategy), model portfolios and your target (Models). Every chart has a table view and an explanation page.",
-      "a11y": "Example chart “{title}”, with made-up data.",
-      "currency": "Your wealth’s value in several currencies, month by month.",
-      "snapshot": "What you own today, asset type by asset type.",
-      "months": "Each month’s return, excluding what you paid in: blue when up, red when down.",
-      "instruments": "Each account in the middle, its investments around it.",
-      "map": "Where your shares are in the world: the darker the country, the more you have invested there.",
-      "volatility": "How much each investment’s price moved over a year.",
-      "budget": "Where your money comes from each month and where it goes, down to your savings.",
-      "monteCarlo": "Thousands of possible futures for your net worth, and the chance of reaching your goal.",
-      "volatilityTitle": "Volatility over 1 year"
     }
   },
   "chartUi": {
