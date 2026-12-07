@@ -11,7 +11,7 @@ export const PREFERENCES = {
   backtest: 'overfolio.backtest.v1', // choix de la page Simulation > Backtesting : portefeuille, période, courbe (JSON)
   scenarios: 'overfolio.scenarios.v1', // choix de la page Simulation > Scenarios : portefeuille, départ, objectif, rendements saisis (JSON)
   parametric: 'overfolio.parametric.v1', // choix de la page Simulation > Parametric : portefeuille, données utilisées (JSON)
-  diversifier: 'overfolio.diversifier.v1', // frontière avec un actif diversifiant (Models > Target) : portefeuille, période, actif ajouté, levier, spread (JSON)
+  diversifier: 'overfolio.diversifier.v1', // frontière avec un actif diversifiant (bas de Charts > Volatility) : portefeuille, période, actif ajouté, levier, spread (JSON)
   bootstrap: 'overfolio.bootstrap.v1', // choix de la page Simulation > Bootstrap : portefeuille, départ, objectif, taille des blocs (JSON)
   regimes: 'overfolio.regimes.v1', // choix de la page Simulation > Regimes : portefeuille, départ, objectif (JSON)
   macro: 'overfolio.macro.v1', // choix de la page Simulation > Macro factors : portefeuille, départ, objectif, variable affichée (JSON)

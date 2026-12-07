@@ -1,4 +1,4 @@
-// Frontière avec un actif diversifiant (page Models > Target, components/models/DiversifierFrontier.vue) : les actifs
+// Frontière avec un actif diversifiant (bas de la page Charts > Volatility, components/models/DiversifierFrontier.vue) : les actifs
 // de ton portefeuille (ta répartition d'aujourd'hui, brute ou nette, ta cible ou un portefeuille modèle :
 // composables/useTestedPortfolio.js), chacun séparément, et un actif ajouté choisi par onglet (or, immobilier,
 // monétaire, managed futures, bitcoin ou réglages libres). Fonctions pures : testables sans navigateur.

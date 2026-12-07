@@ -9,7 +9,6 @@
      100 %. Gardée sur le profil (lib/modelTarget.js, PUT /api/profile/ {"model_target"}), retrouvée sur tous tes appareils.
   3. Plan d'actions, année par année : où placer tes versements, et ce qu'il faudrait vendre la dernière année si
      les versements ne suffisent pas (lib/target.js, buildPlan), avec l'intérêt composé moyen.
-  4. Frontière avec un actif diversifiant : components/models/DiversifierFrontier.vue (lib/diversifier.js).
 -->
 <template>
   <div>
@@ -375,8 +374,6 @@
       </template>
     </section>
 
-    <!-- 4. Frontière avec un actif diversifiant (actions, obligations et un troisième actif choisi par onglet) -->
-    <DiversifierFrontier />
   </div>
 </template>
 
@@ -387,7 +384,6 @@ import { useI18n } from 'vue-i18n'
 import AppButton from '../components/ui/AppButton.vue'
 import SegmentedControl from '../components/ui/SegmentedControl.vue'
 import BaseChart from '../components/charts/BaseChart.vue'
-import DiversifierFrontier from '../components/models/DiversifierFrontier.vue'
 import { useTable } from '../composables/useTable.js'
 import { amountMode, amountNote } from '../lib/amounts.js'
 import { targetGrowthOption } from '../lib/charts/targetGrowth.js'
