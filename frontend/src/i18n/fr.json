@@ -48,7 +48,7 @@
       "account": "Compte"
     },
     "trust": {
-      "readOnly": "Overfolio lit ta feuille, il ne la modifie jamais.",
+      "readOnly": "Overfolio lit ta feuille ; il n’y écrit que si tu le lui demandes (Monthly copy).",
       "fx": "Devises converties aux taux de référence de la BCE.",
       "google": "Connexion avec Google, sans mot de passe à créer."
     },
@@ -73,6 +73,7 @@
     "performance": "Performance du patrimoine",
     "subscription": "Abonnement",
     "sheetTutorial": "Créer et remplir ta feuille",
+    "sheetMonthlyCopy": "Relevé du mois",
     "sheetDemo": "Essayer avec une feuille de démo",
     "owner": "Administration du site"
   },
@@ -159,7 +160,13 @@
     "invalid_benchmark_currency": "Devise inconnue pour les ETF de comparaison.",
     "invalid_benchmark_date": "Date de début illisible pour les ETF de comparaison.",
     "benchmarks_unreachable": "Les cours des ETF de comparaison n’ont pas pu être relus : les derniers cours connus sont utilisés.",
-    "benchmarks_invalid": "Les cours reçus pour les ETF de comparaison sont illisibles : les derniers cours connus sont utilisés."
+    "benchmarks_invalid": "Les cours reçus pour les ETF de comparaison sont illisibles : les derniers cours connus sont utilisés.",
+    "history_copy_google_only": "La copie écrit dans ta feuille : elle n’est possible qu’avec une feuille lue avec ton compte Google (page Connection). Avec un lien public ou un fichier Excel, recopie les lignes à la main.",
+    "history_copy_no_columns": "L’onglet portfolio n’a pas de colonne après la colonne A.",
+    "history_copy_no_rows": "L’onglet portfolio n’a aucune ligne à recopier.",
+    "history_copy_duplicate": "history a déjà {count} lignes datées comme portfolio : coche « Copier quand même » pour copier.",
+    "history_copy_changed": "L’onglet portfolio a changé depuis l’aperçu : relis-le avant de copier.",
+    "history_copy_running": "Copie déjà faite à l’instant : attends quelques secondes avant de recommencer."
   },
   "data": {
     "unknown": "Non renseigné",
@@ -504,7 +511,7 @@
       "title": "Tu gardes ta feuille, Overfolio la rend lisible",
       "source": {
         "title": "Ta feuille reste la source",
-        "text": "Tu continues à tenir ton suivi dans Google Sheets. Overfolio lit tes onglets, rien de plus : il n’écrit pas dans ta feuille."
+        "text": "Tu continues à tenir ton suivi dans Google Sheets. Overfolio lit tes onglets ; il n’écrit dans ta feuille que si tu le lui demandes : le bouton de Monthly copy recopie portfolio à la fin de history."
       },
       "split": {
         "title": "Ta répartition en un coup d’œil",
@@ -523,7 +530,7 @@
       },
       "access": {
         "q": "Overfolio peut-il modifier ma feuille ou voir mes comptes bancaires ?",
-        "a": "Non. Overfolio ne se connecte à aucune banque : il lit uniquement la feuille que tu lui indiques (par son lien public, choisie dans ton Google Drive, ou importée depuis un fichier Excel), sans rien y écrire. Les lignes lues sont copiées dans sa base de données pour que les pages s’affichent vite. Si tu retires le partage ou l’accès, Overfolio ne peut plus la lire."
+        "a": "Non. Overfolio ne se connecte à aucune banque : il lit uniquement la feuille que tu lui indiques (par son lien public, choisie dans ton Google Drive, ou importée depuis un fichier Excel), sans y écrire, sauf si tu le lui demandes : avec une feuille choisie dans ton Google Drive, le bouton de Monthly copy (GoogleSheet) recopie portfolio à la fin de history. Les lignes lues sont copiées dans sa base de données pour que les pages s’affichent vite. Si tu retires le partage ou l’accès, Overfolio ne peut plus la lire."
       },
       "update": {
         "q": "Comment les chiffres sont-ils mis à jour ?",
@@ -2304,7 +2311,7 @@
         "title": "Chaque mois",
         "items": [
           "Mets à jour les valeurs de portfolio, et sa Date.",
-          "Recopie ces lignes à la fin de history, datées du mois : c’est le relevé du mois.",
+          "Recopie ces lignes à la fin de history : c’est le relevé du mois. Avec une feuille lue avec ton compte Google, Monthly copy le fait en un clic.",
           "Ajoute une ligne à inout pour tes versements et retraits du mois.",
           "Clique sur Tout actualiser dans Connection : les graphiques suivent."
         ]
@@ -2340,6 +2347,34 @@
       "business": "Type d’activité ou modèle économique.",
       "exchange": "Place de cotation : NASDAQ, Euronext Paris…"
     }
+  },
+  "monthlyCopy": {
+    "lead": "Le relevé du mois en un clic : les lignes de l’onglet portfolio, recopiées à la fin de l’onglet history, directement dans ta feuille Google.",
+    "how": [
+      "Comme à la main : les lignes de portfolio sous l’en-tête, sans la colonne A, collées en valeurs seulement (pas de formule) sous la dernière ligne remplie de history, à partir de sa colonne A.",
+      "Les formats et les formules de history ne bougent pas. Les colonnes doivent être dans le même ordre : la colonne B de portfolio va dans la colonne A de history, et ainsi de suite.",
+      "Ensuite, l’onglet history est actualisé sur le site."
+    ],
+    "previewTitle": "Aperçu de la copie",
+    "reading": "Lecture de ta feuille…",
+    "reread": "Relire la feuille",
+    "rows": "Lignes copiées",
+    "rowsValue": "{rows} lignes, {columns} colonnes",
+    "from": "Depuis",
+    "to": "Vers",
+    "toValue": "history, à partir de la ligne {row}, colonne A",
+    "date": "Date des positions",
+    "mismatchTitle": "Ces colonnes n’ont pas le même nom des deux côtés : vérifie qu’elles sont dans le même ordre avant de copier.",
+    "mismatchLine": "portfolio {source} → history {target}",
+    "duplicates": "history a déjà {count} lignes à cette date : le relevé du mois semble déjà copié.",
+    "confirmDuplicate": "Copier quand même",
+    "copy": "Copier {rows} lignes dans history",
+    "copying": "Copie en cours…",
+    "warning": "La copie écrit dans ta feuille Google. Pour l’annuler : Annuler (Ctrl+Z) dans Google Sheets, ou supprime les lignes ajoutées.",
+    "done": "{rows} lignes ajoutées à history à partir de la ligne {row}. Pour les voir sur le site :",
+    "doneSynced": "{rows} lignes ajoutées à history à partir de la ligne {row}, et history est actualisé sur le site.",
+    "refreshAll": "Tout actualiser dans {menu}",
+    "toConnection": "Ouvrir {menu}"
   },
   "demo": {
     "lead": "Choisis le profil qui te ressemble : toute la rubrique Charts s’affiche avec sa feuille, aux données fictives, comme avec l’abonnement. Ta feuille n’est ni lue ni modifiée.",

@@ -9,7 +9,7 @@ from core.errors import error_response
 from core.access import SignedIn
 from core.throttles import SYNC_THROTTLES
 
-from . import config, services
+from . import config, history_copy, services
 from .models import SheetTable
 from .services import SheetError, check_excel_file, open_spreadsheet, worksheet_titles
 from .sync import sync_sheets
@@ -143,6 +143,46 @@ def sync_all(request, owner):
         detail = " ; ".join(f"{t['name']} : {t['message'] or 'erreur'}" for t in summary["tabs"])
         return error_response(f"Aucun onglet n'a pu être actualisé ({detail})", "no_tab_saved", 502, tabs=summary["tabs"])
     return JsonResponse(summary)
+
+
+@api_view(["GET", "POST"])
+@permission_classes([SignedIn])  # ouvert aux membres (page GoogleSheet) : core/access.py
+@throttle_classes(SYNC_THROTTLES)  # chaque appel relit portfolio et history dans Google : limite des synchronisations
+@with_owner
+def history_copy_view(request, owner):
+    """
+    Relevé du mois (page GoogleSheet > Monthly copy) : recopie les lignes de portfolio (sans la colonne A, valeurs
+    seulement) à la suite de history, dans la feuille Google elle-même (googlesheet/history_copy.py).
+
+    GET : aperçu, rien n'est écrit. POST {"rows": <nombre de l'aperçu>, "confirm_duplicate": bool} : copie, puis
+    actualise l'onglet history sur le site s'il est dans la liste des onglets (`synced`). Deux copies rapprochées sont
+    refusées (429 history_copy_running) : un double clic ne colle pas deux fois.
+    """
+    settings = config.load_settings(owner)
+    try:
+        if request.method == "GET":
+            return JsonResponse(history_copy.preview(settings))
+        lock_key = f"history-copy-lock:{_owner_key(owner)}"
+        if not cache.add(lock_key, 1, SYNC_COOLDOWN):
+            return error_response("Copie déjà faite à l'instant.", "history_copy_running", 429, {"seconds": SYNC_COOLDOWN})
+        rows = request.data.get("rows") if isinstance(request.data, dict) else None
+        try:
+            result = history_copy.copy(
+                settings,
+                confirm_duplicate=bool(request.data.get("confirm_duplicate")) if isinstance(request.data, dict) else False,
+                expected_rows=rows if isinstance(rows, int) else None,
+            )
+        except SheetError:
+            cache.delete(lock_key)  # rien n'a été collé : on peut réessayer tout de suite
+            raise
+    except SheetError as exc:
+        return error_response(str(exc), exc.code, exc.status, exc.params)
+
+    synced = False
+    if history_copy.TARGET_TAB in settings.tabs:
+        results, error = _sync_locked(settings, history_copy.TARGET_TAB, tabs=[history_copy.TARGET_TAB])
+        synced = error is None and bool(results) and results[0].ok
+    return JsonResponse({**result, "copied": True, "synced": synced})
 
 
 def _sync_summary(results) -> dict:

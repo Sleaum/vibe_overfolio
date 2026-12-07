@@ -168,6 +168,17 @@ export const getBenchmarks = ({ ids, currency, from }) =>
 
 export const syncAll = () => request('/api/data/sync/', { method: 'POST' })
 
+/** Relevé du mois (GoogleSheet > Monthly copy) : aperçu de la copie de portfolio à la suite de history, rien d'écrit. */
+export const previewHistoryCopy = () => request('/api/data/history-copy/')
+
+/** Copie portfolio (sans la colonne A, valeurs seulement) à la suite de history, dans la feuille Google. */
+export const runHistoryCopy = ({ rows, confirmDuplicate = false }) =>
+  request('/api/data/history-copy/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rows, confirm_duplicate: confirmDuplicate }),
+  })
+
 export const getSheetConfig = () => request('/api/sheet-config/')
 
 export const saveSheetConfig = (values) =>

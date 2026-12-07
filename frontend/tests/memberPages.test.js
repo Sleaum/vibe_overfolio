@@ -43,6 +43,7 @@ function reply(method, url) {
   if (path === '/api/data/') return [{ name: 'portfolio', row_count: 1, synced_at: '2026-12-01T10:00:00Z', current: true }]
   if (path === '/api/data/portfolio/') return PORTFOLIO
   if (path === '/api/demo/') return { profiles: [] }
+  if (path === '/api/data/history-copy/') return { rows: 2, columns: 5, source_range: 'portfolio!B2:F3', target_row: 40, dates: ['2026-12-01'], duplicates: 0, mismatches: [] }
   return null
 }
 
@@ -86,18 +87,20 @@ describe.skipIf(!hasRoutes)('pages ouvertes aux membres : rien qui demande un ab
     const wrapper = mount(App, { global: { plugins: [router, i18n], stubs: { 'v-chart': true } }, attachTo: '#app' })
     startSession()
     const visited = []
-    for (const path of ['/googlesheet', '/googlesheet/tutorial', '/googlesheet/demo', '/abonnement']) {
+    for (const path of ['/googlesheet', '/googlesheet/tutorial', '/googlesheet/monthly-copy', '/googlesheet/demo', '/abonnement']) {
       await router.push(path)
       await settle()
       visited.push(router.currentRoute.value.path)
     }
     wrapper.unmount()
 
-    expect(visited).toEqual(['/googlesheet', '/googlesheet/tutorial', '/googlesheet/demo', '/abonnement']) // pas de renvoi
+    expect(visited).toEqual(['/googlesheet', '/googlesheet/tutorial', '/googlesheet/monthly-copy', '/googlesheet/demo', '/abonnement']) // pas de renvoi
     expect(requests.length).toBeGreaterThan(5)
     const refused = requests.filter(({ method, url }) => !isMemberRoute(method, url))
     expect(refused, 'routes réservées appelées par une page ouverte aux membres').toEqual([])
     // La page Connection a bien lu ce dont elle a besoin
     expect(requests.some(({ url }) => url.includes('/api/data/portfolio/?values=raw'))).toBe(true)
+    // La page Monthly copy a lu l'aperçu de la copie
+    expect(requests.some(({ url }) => url.includes('/api/data/history-copy/'))).toBe(true)
   }, 20_000)
 })

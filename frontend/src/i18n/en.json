@@ -48,7 +48,7 @@
       "account": "Account"
     },
     "trust": {
-      "readOnly": "Overfolio reads your sheet, it never changes it.",
+      "readOnly": "Overfolio reads your sheet; it only writes to it when you ask (Monthly copy).",
       "fx": "Currencies converted at the ECB reference rates.",
       "google": "Sign in with Google, no password to create."
     },
@@ -73,6 +73,7 @@
     "performance": "Wealth performance",
     "subscription": "Subscription",
     "sheetTutorial": "Create and fill in your sheet",
+    "sheetMonthlyCopy": "Monthly record",
     "sheetDemo": "Try it with a demo sheet",
     "owner": "Site administration"
   },
@@ -159,7 +160,13 @@
     "invalid_benchmark_currency": "Unknown currency for the comparison ETFs.",
     "invalid_benchmark_date": "Unreadable start date for the comparison ETFs.",
     "benchmarks_unreachable": "Comparison ETF prices could not be read again: the latest known prices are used.",
-    "benchmarks_invalid": "The prices received for the comparison ETFs are unreadable: the latest known prices are used."
+    "benchmarks_invalid": "The prices received for the comparison ETFs are unreadable: the latest known prices are used.",
+    "history_copy_google_only": "The copy writes to your sheet: it only works with a sheet read with your Google account (Connection page). With a public link or an Excel file, copy the rows by hand.",
+    "history_copy_no_columns": "The portfolio tab has no column after column A.",
+    "history_copy_no_rows": "The portfolio tab has no row to copy.",
+    "history_copy_duplicate": "history already has {count} rows with the same date as portfolio: tick “Copy anyway” to copy.",
+    "history_copy_changed": "The portfolio tab has changed since the preview: read it again before copying.",
+    "history_copy_running": "Copy just done: wait a few seconds before trying again."
   },
   "data": {
     "unknown": "Not specified",
@@ -504,7 +511,7 @@
       "title": "You keep your sheet, Overfolio makes it readable",
       "source": {
         "title": "Your sheet stays the source",
-        "text": "You keep tracking everything in Google Sheets. Overfolio reads your tabs, nothing more: it never writes to your sheet."
+        "text": "You keep tracking everything in Google Sheets. Overfolio reads your tabs; it only writes to your sheet when you ask: the Monthly copy button copies portfolio to the end of history."
       },
       "split": {
         "title": "Your allocation at a glance",
@@ -523,7 +530,7 @@
       },
       "access": {
         "q": "Can Overfolio change my sheet or see my bank accounts?",
-        "a": "No. Overfolio connects to no bank: it only reads the sheet you point it to (through its public link, picked from your Google Drive, or imported from an Excel file), without writing anything to it. The rows it reads are copied to its database so that pages load quickly. If you remove the sharing or the access, Overfolio can no longer read it."
+        "a": "No. Overfolio connects to no bank: it only reads the sheet you point it to (through its public link, picked from your Google Drive, or imported from an Excel file), without writing to it unless you ask: with a sheet picked from your Google Drive, the Monthly copy button (GoogleSheet) copies portfolio to the end of history. The rows it reads are copied to its database so that pages load quickly. If you remove the sharing or the access, Overfolio can no longer read it."
       },
       "update": {
         "q": "How are the numbers updated?",
@@ -2304,7 +2311,7 @@
         "title": "Every month",
         "items": [
           "Update the values in portfolio, and its Date.",
-          "Copy these rows to the end of history, dated with the month: that is the month’s record.",
+          "Copy these rows to the end of history: that is the month’s record. With a sheet read with your Google account, Monthly copy does it in one click.",
           "Add a row to inout for the month’s contributions and withdrawals.",
           "Click Refresh all in Connection: the charts follow."
         ]
@@ -2340,6 +2347,34 @@
       "business": "Kind of business or business model.",
       "exchange": "Stock exchange: NASDAQ, Euronext Paris…"
     }
+  },
+  "monthlyCopy": {
+    "lead": "The month’s record in one click: the rows of the portfolio tab, copied to the end of the history tab, right in your Google sheet.",
+    "how": [
+      "Just like by hand: the portfolio rows below the header, without column A, pasted as values only (no formulas) below the last filled row of history, starting at its column A.",
+      "history’s formats and formulas don’t change. Columns must be in the same order: portfolio’s column B goes into history’s column A, and so on.",
+      "Then the history tab is refreshed on the site."
+    ],
+    "previewTitle": "Copy preview",
+    "reading": "Reading your sheet…",
+    "reread": "Read the sheet again",
+    "rows": "Rows copied",
+    "rowsValue": "{rows} rows, {columns} columns",
+    "from": "From",
+    "to": "To",
+    "toValue": "history, from row {row}, column A",
+    "date": "Positions date",
+    "mismatchTitle": "These columns don’t have the same name on both sides: check they are in the same order before copying.",
+    "mismatchLine": "portfolio {source} → history {target}",
+    "duplicates": "history already has {count} rows on this date: the month’s record seems to be copied already.",
+    "confirmDuplicate": "Copy anyway",
+    "copy": "Copy {rows} rows into history",
+    "copying": "Copying…",
+    "warning": "The copy writes to your Google sheet. To undo it: Undo (Ctrl+Z) in Google Sheets, or delete the added rows.",
+    "done": "{rows} rows added to history from row {row}. To see them on the site:",
+    "doneSynced": "{rows} rows added to history from row {row}, and history is refreshed on the site.",
+    "refreshAll": "Refresh all in {menu}",
+    "toConnection": "Open {menu}"
   },
   "demo": {
     "lead": "Pick the profile closest to yours: the whole Charts section shows its sheet, with made-up data, just as with a subscription. Your own sheet is neither read nor changed.",

@@ -37,12 +37,14 @@ const routes: RouteRecordRaw[] = [
   {
     // Rubrique GoogleSheet : menu à gauche (SheetLayout.vue), Connection (/googlesheet, brancher la feuille et
     // Tout actualiser), Tutorial (/googlesheet/tutorial, comment créer et remplir la feuille) et Demo
-    // (/googlesheet/demo, choisir une feuille de démo et voir Charts avec elle : lib/demo.js)
+    // (/googlesheet/demo, choisir une feuille de démo et voir Charts avec elle : lib/demo.js), Monthly copy
+    // (/googlesheet/monthly-copy, recopier portfolio à la suite de history dans la feuille Google)
     path: '/googlesheet',
     component: () => import('../views/SheetLayout.vue'),
     children: [
       { path: '', name: 'SheetPage', component: () => import('../views/SourcePage.vue'), meta: { titleKey: 'pages.sheet' } },
       { path: 'tutorial', name: 'SheetTutorial', component: () => import('../views/SheetTutorialPage.vue'), meta: { titleKey: 'pages.sheetTutorial' } },
+      { path: 'monthly-copy', name: 'SheetMonthlyCopy', component: () => import('../views/SheetMonthlyCopyPage.vue'), meta: { titleKey: 'pages.sheetMonthlyCopy' } },
       { path: 'demo', name: 'SheetDemo', component: () => import('../views/SheetDemoPage.vue'), meta: { titleKey: 'pages.sheetDemo' } },
     ],
   },

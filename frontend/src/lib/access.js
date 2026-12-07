@@ -1,7 +1,7 @@
 // Pages du site selon le niveau d'accès (mêmes règles que le serveur : backend/core/access.py).
 //
 //   publiques      présentation (/) et connexion (/newpage) : sans session ;
-//   membres        GoogleSheet (/googlesheet, /googlesheet/tutorial, /googlesheet/demo) et abonnement (/abonnement) : compte
+//   membres        GoogleSheet (/googlesheet, /googlesheet/tutorial, /googlesheet/monthly-copy, /googlesheet/demo) et abonnement (/abonnement) : compte
 //                  connecté, même sans accès complet, pour brancher sa feuille et vérifier qu'Overfolio la lit bien ;
 //                  et Charts en mode démo (lib/demo.js) : les feuilles de démo seulement, jamais la sienne ;
 //   accès complet  tout le reste (Charts, Simulation, Models, Resources…) ;
@@ -16,7 +16,7 @@ import { DEMO_PATH, isChartsPath } from './demo.js'
 export const SUBSCRIPTION_PATH = '/abonnement'
 export const OWNER_PATH = '/owner'
 export const PUBLIC_PATHS = new Set(['/', LOGIN_PATH])
-export const MEMBER_PATHS = new Set(['/googlesheet', '/googlesheet/tutorial', DEMO_PATH, SUBSCRIPTION_PATH])
+export const MEMBER_PATHS = new Set(['/googlesheet', '/googlesheet/tutorial', '/googlesheet/monthly-copy', DEMO_PATH, SUBSCRIPTION_PATH])
 
 /**
  * Où mène une navigation vers `to` : true (la page s'ouvre) ou l'adresse à ouvrir à la place, avec la page demandée

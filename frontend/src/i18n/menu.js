@@ -11,6 +11,7 @@ export const MENU_NAMES = {
   // Menu de la rubrique GoogleSheet (SheetLayout.vue)
   tutorial: 'Tutorial',
   connection: 'Connection',
+  monthlyCopy: 'Monthly copy',
   demo: 'Demo',
   // Menu de la rubrique Simulation (SimulationLayout.vue, lib/simulationMenu.js)
   monteCarlo: 'Monte Carlo',
