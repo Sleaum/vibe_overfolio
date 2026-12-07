@@ -4,7 +4,8 @@
   montants du dernier relevé, répartition par type d'actif, onglets remplis, page de Charts à voir d'abord.
   Textes des profils : rubrique demo.profiles des fichiers de langue ; filtres par situation (DEMO_GROUPS).
   « Explorer » lance la démo (lib/demo.js : Charts lit alors la feuille du profil) et ouvre la page conseillée ;
-  « Aperçu » montre les premières lignes de son onglet portfolio, tel que le serveur le lit
+  un clic sur la carte d'un profil (son nom est un bouton étendu à toute la carte) montre les premières lignes de son
+  onglet portfolio, tel que le serveur le lit
   (GET /api/demo/<profil>/data/portfolio/). Ouverte aux membres (lib/access.js).
 -->
 <template>
@@ -50,13 +51,22 @@
       <li
         v-for="card in cards"
         :key="card.id"
-        class="flex flex-col gap-3 rounded-xl border bg-paper p-5"
-        :class="card.id === selected ? 'border-accent' : 'border-line'"
+        class="relative flex cursor-pointer flex-col gap-3 rounded-xl border bg-paper p-5 transition-colors duration-150 hover:border-line-strong"
+        :class="card.id === selected ? 'border-accent hover:border-accent' : 'border-line'"
       >
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <h2 class="text-lg font-semibold text-ink">
-              {{ profileName(card.id) }}
+              <!-- Toute la carte est cliquable : ce bouton s'étend sur elle (after:inset-0) et montre l'aperçu -->
+              <button
+                type="button"
+                class="text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent"
+                :aria-pressed="card.id === selected"
+                :data-testid="`demo-card-${card.id}`"
+                @click="selected = card.id"
+              >
+                {{ profileName(card.id) }}
+              </button>
               <span v-if="card.id === demoProfile" class="ml-2 rounded-md bg-accent px-1.5 py-0.5 align-middle text-xs font-semibold text-on-accent">{{ t('demo.current') }}</span>
             </h2>
             <p class="text-sm text-ink-3">{{ t(`demo.profiles.${card.id}.who`) }}</p>
@@ -89,9 +99,9 @@
           {{ t('demo.highlight') }} <span class="font-semibold text-ink">{{ highlightName(card.highlight) }}</span>
         </p>
 
-        <div class="mt-auto flex flex-wrap gap-2 pt-1">
+        <!-- Au-dessus du bouton étendu de la carte : Explorer garde son propre clic -->
+        <div class="relative z-10 mt-auto flex flex-wrap gap-2 pt-1">
           <AppButton class="flex-1" size="sm" @click="explore(card)">{{ t('demo.explore') }}</AppButton>
-          <AppButton size="sm" variant="secondary" :aria-pressed="card.id === selected" @click="selected = card.id">{{ t('demo.preview') }}</AppButton>
         </div>
       </li>
     </ul>
