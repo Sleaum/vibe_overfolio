@@ -2397,7 +2397,6 @@
     "meta": "บันทึกรายเดือน: {months} แถวในแท็บ portfolio: {lines}",
     "highlight": "ดูก่อน:",
     "explore": "สำรวจใน Charts",
-    "preview": "ดูตัวอย่าง",
     "previewTitle": "ตัวอย่างชีต: {profile}",
     "previewText": "แถวแรก ๆ ของแท็บ portfolio ตามที่ Overfolio อ่าน จำนวนเงินเป็นยูโร",
     "previewMore": "แถวถัดไป: {count}",
