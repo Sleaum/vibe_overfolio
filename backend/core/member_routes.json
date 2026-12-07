@@ -9,6 +9,8 @@
     { "method": "PUT", "path": "/api/profile/", "body": { "theme": "dark" } },
     { "method": "GET", "path": "/api/fx/currencies/" },
     { "method": "GET", "path": "/api/benchmarks/" },
+    { "method": "GET", "path": "/api/data/history-copy/" },
+    { "method": "POST", "path": "/api/data/history-copy/" },
     { "method": "GET", "path": "/api/sheet-config/" },
     { "method": "PUT", "path": "/api/sheet-config/", "body": { "sheet_id": "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdef" } },
     { "method": "DELETE", "path": "/api/sheet-config/" },

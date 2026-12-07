@@ -6,5 +6,6 @@ from . import data_views
 urlpatterns = [
     path("", data_views.table_list),
     path("sync/", data_views.sync_all),  # tous les onglets (bouton « Tout actualiser »)
+    path("history-copy/", data_views.history_copy_view),  # relevé du mois : portfolio recopié à la suite de history
     path("<str:name>/sync/", data_views.table_sync),
 ]
