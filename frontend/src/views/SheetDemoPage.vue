@@ -51,13 +51,14 @@
       <li
         v-for="card in cards"
         :key="card.id"
-        class="relative flex cursor-pointer flex-col gap-3 rounded-xl border bg-paper p-5 transition-colors duration-150 hover:border-line-strong"
-        :class="card.id === selected ? 'border-accent hover:border-accent' : 'border-line'"
+        class="relative flex cursor-pointer flex-col gap-3 rounded-xl border bg-paper p-5 transition-colors duration-150"
+        :class="card.id === selected ? 'border-accent ring-1 ring-accent' : 'border-line hover:border-line-strong'"
       >
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <h2 class="text-lg font-semibold text-ink">
-              <!-- Toute la carte est cliquable : ce bouton s'étend sur elle (after:inset-0) et montre l'aperçu -->
+              <!-- Toute la carte est cliquable : ce bouton s'étend sur elle (after:inset-0) et montre l'aperçu.
+                   Carte choisie : contour bleu épais (bordure + anneau, sans décaler le contenu), qui reste au survol -->
               <button
                 type="button"
                 class="text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent"
