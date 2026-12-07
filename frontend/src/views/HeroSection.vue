@@ -1,6 +1,6 @@
 <!--
   Page d'accueil « / » : présentation et vente.
-  Ordre : promesse + aperçu → trois avantages → la procédure, page par page → la vitrine des graphiques → questions.
+  Ordre : promesse + aperçu → trois avantages → la procédure en quatre étapes (essai sans abonnement : chargement de la feuille, Demo) → questions.
   Ouverte sans connexion (router/index.ts) : données fictives seulement, aucun appel à l'API.
 -->
 <template>
@@ -32,7 +32,6 @@
 
     <BenefitsSection />
     <ProcedureSection />
-    <ChartsGallery />
     <FaqSection />
   </div>
 </template>
@@ -41,7 +40,6 @@
 import { useI18n } from 'vue-i18n'
 import AppButton from '../components/ui/AppButton.vue'
 import BenefitsSection from '../components/landing/BenefitsSection.vue'
-import ChartsGallery from '../components/landing/ChartsGallery.vue'
 import FaqSection from '../components/landing/FaqSection.vue'
 import HeroPreview from '../components/landing/HeroPreview.vue'
 import ProcedureSection from '../components/landing/ProcedureSection.vue'

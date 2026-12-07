@@ -545,42 +545,8 @@
       "refreshAll": "Tout actualiser",
       "samples": "Exemples avec des données fictives."
     },
-    "sample": {
-      "worldEtf": "ETF actions monde",
-      "savings": "Livret",
-      "lifeInsurance": "Assurance vie",
-      "fund": "Fonds actions",
-      "budgetFlow": {
-        "salary1": "Salaire 1",
-        "salary2": "Salaire 2",
-        "familyAllowance": "Allocations familiales",
-        "mealVouchers": "Titres-restaurant",
-        "budget": "Budget",
-        "saving": "Épargne",
-        "housing": "Logement",
-        "food": "Alimentation",
-        "children": "Enfants",
-        "transport": "Transport",
-        "investing": "Investissement",
-        "holidays": "Vacances",
-        "mortgage": "Prêt immobilier",
-        "propertyTax": "Taxe foncière",
-        "heating": "Chauffage",
-        "electricity": "Électricité",
-        "internet": "Internet",
-        "homeInsurance": "Assurance habitation",
-        "groceries": "Courses",
-        "lunch": "Repas au travail",
-        "cash": "Retraits",
-        "nursery": "Crèche",
-        "afterSchool": "Périscolaire",
-        "carLoan": "Prêt auto",
-        "fuel": "Carburant",
-        "carInsurance": "Assurance auto"
-      }
-    },
     "procedure": {
-      "title": "Comment ça marche, page par page",
+      "title": "Comment ça marche",
       "lead": "Quatre étapes la première fois. Ensuite, un clic sur Tout actualiser suffit pour suivre ta feuille.",
       "login": {
         "title": "Connecte-toi",
@@ -592,28 +558,15 @@
       },
       "sync": {
         "title": "Tout actualiser",
-        "text": "Overfolio relit tes onglets (portfolio, inout, stock, budget, history) et te les montre ligne par ligne, tels qu’il les a lus."
+        "text": "Overfolio relit tes onglets (portfolio, inout, stock, budget, history) et te les montre ligne par ligne, tels qu’il les a lus.",
+        "free": "Sans abonnement : une fois connecté, tu peux brancher ta feuille et charger tes données, pour vérifier que tout est lu correctement avant de t’abonner."
       },
       "explore": {
         "title": "Explore",
-        "text": "Charts pour l’historique et la répartition, Simulation pour projeter ton patrimoine, Models pour te comparer et viser une cible."
+        "text": "Charts pour l’historique et la répartition, Simulation pour projeter ton patrimoine, Models pour te comparer et viser une cible.",
+        "demo": "Sans abonnement non plus : la page {menu} te montre chaque type de graphique avec des profils types aux données fictives. De quoi voir si Overfolio t’apporte ce que tu en attends.",
+        "demoLink": "Voir les profils de {menu}"
       }
-    },
-    "gallery": {
-      "title": "Un graphique pour chaque question",
-      "lead": "Quelques-uns des graphiques du site, avec des données fictives. Ce sont les vrais : survole-les pour lire les chiffres.",
-      "open": "Ouvrir",
-      "more": "Et aussi : la répartition, la variation et la tendance de ton patrimoine (Flow), tes actions par secteur et par moat (Strategy), les portefeuilles modèles et ta cible (Models). Chaque graphique a sa vue tableau et sa page d’explication.",
-      "a11y": "Exemple de graphique « {title} », avec des données fictives.",
-      "currency": "La valeur de ton patrimoine dans plusieurs devises, mois par mois.",
-      "snapshot": "Ce que tu possèdes aujourd’hui, type d’actif par type d’actif.",
-      "months": "Le rendement de chaque mois, versements mis à part : bleu en hausse, rouge en baisse.",
-      "instruments": "Chaque enveloppe au centre, ses placements autour.",
-      "map": "Où sont tes actions dans le monde : plus le pays est foncé, plus tu y as investi.",
-      "volatility": "Combien le prix de chaque placement a bougé en un an.",
-      "budget": "D’où vient ton argent du mois et où il va, jusqu’à ton épargne.",
-      "monteCarlo": "Des milliers d’avenirs possibles pour ton patrimoine net, et la chance d’atteindre ton objectif.",
-      "volatilityTitle": "Volatilité sur 1 an"
     }
   },
   "chartUi": {
