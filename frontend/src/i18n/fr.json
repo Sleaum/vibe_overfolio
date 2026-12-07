@@ -352,6 +352,24 @@
         "Cliquer sur un nom de la légende masque ou affiche sa courbe ; l’infobulle classe les enveloppes de la plus grosse à la plus petite."
       ]
     },
+    "correlation": {
+      "title": "Corrélation entre tes placements",
+      "summary": "À quel point les prix de tes placements bougent ensemble, deux à deux, mois après mois.",
+      "explain1": "Une case par paire de placements (Ticker). 1 : leurs prix montent et baissent ensemble ; 0 : aucun lien ; −1 : quand l’un monte, l’autre baisse. Plus la case est bleue, plus ils vont ensemble ; plus elle est rouge, plus ils vont en sens contraire. Des placements peu corrélés diversifient ton patrimoine.",
+      "explain2": "Calcul sur la variation mensuelle du prix unitaire (montant ÷ quantité, en {currency}, change compris, sans tes achats ni tes ventes), seulement sur les mois où les deux placements ont une variation, et à partir de {min} mois communs. Corrélation de Pearson.",
+      "explain3": "Placements détenus aujourd’hui, du plus gros au plus petit, {max} au plus. Les liquidités, l’immobilier et les biens sans cours de marché ne sont pas comptés.",
+      "source": "Table history avec tes positions actuelles (onglet portfolio), colonnes Date, Ticker (sinon Instrument), Quantity, Assets Master Currency (et Asset si présente) : un prix par placement et par relevé, toutes enveloppes confondues.",
+      "range": "Variations mensuelles de {from} à {to}.",
+      "a11y": "Corrélation entre {count} placements. La plus forte : {high} ({highValue}) ; la plus faible : {low} ({lowValue}).",
+      "value": "Corrélation",
+      "common": "Mois communs",
+      "ticker": "Placement",
+      "needTwo": "Il faut au moins deux placements avec une quantité et un montant renseignés pour calculer une corrélation.",
+      "notEnough": "Pas encore assez d’historique : il faut au moins {min} mois de variations communes à deux placements.",
+      "note": "Lecture : proche de 1, deux placements bougent ensemble ; proche de 0 ou négatif, ils se compensent.",
+      "short": "Moins de {min} mois de variations, donc sans corrélation : {names}.",
+      "others": "Seulement tes {max} plus gros placements ; non affichés : {names}."
+    },
     "volatility": {
       "title": "Sur {period}",
       "months": "{count} mois | {count} mois",
