@@ -1,7 +1,10 @@
 <!--
   Page « Performance » (/charts/performance) : ce que tes placements ont vraiment rapporté, versements mis à part.
   Tables : history (patrimoine net à chaque relevé, positions actuelles comprises) et inout (versements, facultative).
-  Réglages sous le titre, comme sur Flow : année (?annee=2026) et mois de début et de fin (?de=2026-03&a=2026-09).
+  Réglages sous le titre, comme sur Flow : année (?annee=2026) et mois de début et de fin (?de=2026-03&a=2026-09), puis
+  les paires type d'actif - sous-type prises en compte (cases à cocher, gardées par le navigateur). Toute la page suit
+  ces réglages. Avec une partie des paires seulement, les versements de inout (sans type d'actif) ne sont pas mis à
+  part : la page le dit.
   Haut : Investi, Gain, Rendement annuel (IRR), Performance (TWR), puis du patrimoine de départ à celui d'arrivée
   (départ, versements, retraits, gain, arrivée).
   Milieu : risque et régularité (perte maximale, volatilité, ratio de Sharpe avec le taux sans risque choisi,
@@ -17,12 +20,57 @@
 
     <!-- Période : année, puis mois de début et de fin -->
     <section
-      v-if="status === 'ready' && (years.length > 1 || months.length > 1)"
+      v-if="status === 'ready' && (years.length > 1 || months.length > 1 || pairs.length > 1)"
       class="mt-8 rounded-xl border border-line bg-paper p-4 shadow-soft sm:p-6"
       :aria-label="t('performancePage.settings')"
       data-testid="performance-settings"
     >
-      <PeriodPicker id="annee-performance" :years="years" :year="year" :months="months" :range="range" @year="setYear" @months="setMonths" />
+      <PeriodPicker
+        v-if="years.length > 1 || months.length > 1"
+        id="annee-performance"
+        :years="years"
+        :year="year"
+        :months="months"
+        :range="range"
+        @year="setYear"
+        @months="setMonths"
+      />
+
+      <!-- Actifs pris en compte : une case par paire type d'actif - sous-type -->
+      <div
+        v-if="pairs.length > 1"
+        role="group"
+        aria-labelledby="titre-actifs"
+        :class="years.length > 1 || months.length > 1 ? 'mt-6 border-t border-line pt-5' : ''"
+        data-testid="performance-assets"
+      >
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="titre-actifs" class="text-sm font-semibold text-ink">{{ t('performancePage.assets') }}</h2>
+          <button
+            v-if="excludedKeys.length"
+            type="button"
+            class="text-sm font-medium text-accent underline underline-offset-4 hover:text-accent-hover"
+            data-testid="performance-assets-all"
+            @click="setExcluded([])"
+          >
+            {{ t('performancePage.assetsAll') }}
+          </button>
+        </div>
+        <p class="mt-1 text-sm text-ink-3">{{ t('performancePage.assetsHint') }}</p>
+        <div class="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+          <label v-for="pair in pairs" :key="pair.key" class="flex min-h-[2rem] cursor-pointer items-center gap-2.5 text-sm text-ink">
+            <input
+              type="checkbox"
+              class="h-4 w-4 shrink-0 rounded border-line-strong accent-accent"
+              :checked="!excludedKeys.includes(pair.key)"
+              :disabled="!excludedKeys.includes(pair.key) && excludedKeys.length === pairs.length - 1"
+              :title="!excludedKeys.includes(pair.key) && excludedKeys.length === pairs.length - 1 ? t('performancePage.assetsKeepOne') : undefined"
+              @change="togglePair(pair.key, $event.target.checked)"
+            />
+            <span>{{ pairLabel(pair) }}</span>
+          </label>
+        </div>
+      </div>
     </section>
 
     <PageState
@@ -36,6 +84,15 @@
       kind="page"
       :loading-text="t('performancePage.loading')"
     >
+      <p
+        v-if="filtered"
+        role="note"
+        class="mt-8 max-w-3xl rounded-lg border border-line bg-wash p-4 text-ink"
+        data-testid="performance-assets-note"
+      >
+        {{ t('performancePage.assetsFilteredNote', { count: pairs.length - excludedKeys.length, total: pairs.length }) }}
+      </p>
+
       <p v-if="flowsWarning" role="note" class="mt-8 max-w-3xl rounded-lg border border-line bg-wash p-4 text-ink" data-testid="performance-no-inout">
         {{ flowsWarning }}
       </p>
@@ -168,7 +225,7 @@ import { displayCurrency } from '../lib/displayCurrency.js'
 import { BENCHMARK_COLORS } from '../lib/palette.js'
 import { currencyLabel, formatAmount, formatDateLong, formatDecimal, formatMonthKey, percent } from '../lib/format.js'
 import { readPreference, writePreference } from '../lib/preferences.js'
-import { MIN_RETURNS, computeReturns, monthKeys, periodPoints, readFlows, readWealth } from '../lib/returns.js'
+import { MIN_RETURNS, assetPairs, computeReturns, monthKeys, periodPoints, readFlows, readWealth } from '../lib/returns.js'
 import { comparisonChart, drawdownChart, growthChart, monthsChart, wealthChart, yearsChart } from '../lib/charts/returns.js'
 import { signedPercent2 } from '../lib/snapshot.js'
 import { tList } from '../i18n/index.js'
@@ -192,13 +249,48 @@ const { status, model, error, missingTable, reload } = usePageModel({
       if (!(err instanceof DataError)) throw err
       flowsProblem = err.message
     }
-    return { ...wealth, flows, hasInout: Boolean(inout), flowsProblem }
+    return { ...wealth, history, pairs: assetPairs(history), flows, hasInout: Boolean(inout), flowsProblem }
   },
 })
 
+/* ---------- Actifs pris en compte (paires type - sous-type, préférence du navigateur) ---------- */
+
+// Paires écartées (pas les paires gardées) : une paire nouvelle dans la feuille est prise en compte d'office
+const readExcluded = () => {
+  try {
+    const list = JSON.parse(readPreference('performanceAssets') || '[]')
+    return Array.isArray(list) ? list.filter((key) => typeof key === 'string') : []
+  } catch {
+    return []
+  }
+}
+const savedExcluded = ref(readExcluded())
+const pairs = computed(() => (status.value === 'ready' ? model.value.pairs : []))
+// Seulement les paires présentes dans la feuille, et jamais toutes
+const excludedKeys = computed(() => {
+  const keys = savedExcluded.value.filter((key) => pairs.value.some((pair) => pair.key === key))
+  return keys.length < pairs.value.length ? keys : []
+})
+const filtered = computed(() => excludedKeys.value.length > 0)
+
+function setExcluded(keys) {
+  savedExcluded.value = keys
+  writePreference('performanceAssets', keys.length ? JSON.stringify(keys) : null)
+}
+function togglePair(key, checked) {
+  const next = checked ? excludedKeys.value.filter((item) => item !== key) : [...excludedKeys.value, key]
+  if (next.length < pairs.value.length) setExcluded(next)
+}
+const pairLabel = (pair) => `${pair.asset || t('data.unknown')} - ${pair.sub || t('data.unknown')}`
+
 /* ---------- Période (?annee=, ?de=, ?a=) ---------- */
 
-const points = computed(() => (status.value === 'ready' ? model.value.points : []))
+const points = computed(() => {
+  if (status.value !== 'ready') return []
+  return filtered.value ? readWealth(model.value.history, { excluded: excludedKeys.value }).points : model.value.points
+})
+// Une partie des paires : les versements de inout ne disent pas à quel actif ils vont, ils ne sont pas mis à part
+const flows = computed(() => (status.value !== 'ready' || filtered.value ? [] : model.value.flows))
 const years = computed(() => [...new Set(points.value.map((p) => p.key.slice(0, 4)))].sort().reverse())
 const { year, months, range, setYear, setMonths } = usePeriod({
   years: () => years.value,
@@ -223,7 +315,7 @@ function setRiskFree(value) {
 const result = computed(() => {
   if (status.value !== 'ready') return null
   const chosen = periodPoints(points.value, range.value.from, range.value.to)
-  return computeReturns(chosen, model.value.flows, { riskFree: riskFreePct.value / 100 })
+  return computeReturns(chosen, flows.value, { riskFree: riskFreePct.value / 100 })
 })
 
 const pct = (fraction) => (fraction === null || fraction === undefined ? '–' : signedPercent2(fraction))
@@ -470,7 +562,7 @@ const compare = computed(() => {
 })
 
 const flowsWarning = computed(() => {
-  if (status.value !== 'ready') return ''
+  if (status.value !== 'ready' || filtered.value) return ''
   if (model.value.flowsProblem) return t('performancePage.inoutProblem', { message: model.value.flowsProblem })
   return model.value.hasInout ? '' : t('performancePage.noInout')
 })
@@ -479,7 +571,7 @@ const notes = computed(() => {
   const r = result.value
   if (!r) return ''
   const first = points.value[0]?.iso
-  const before = first ? model.value.flows.filter((flow) => flow.iso <= first).length : 0
+  const before = first ? flows.value.filter((flow) => flow.iso <= first).length : 0
   return [
     model.value.current && r.end.iso === model.value.positionsDate
       ? t('performancePage.currentNote', { date: formatDateLong(model.value.positionsDate) })

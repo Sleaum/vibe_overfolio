@@ -38,10 +38,11 @@ const daysBetween = (a, b) => (isoToTimestamp(b) - isoToTimestamp(a)) / DAY
 
 /**
  * Patrimoine net de `history` au dernier relevé de chaque mois : { points: [{ iso, key, value }], current, positionsDate }.
+ * `excluded` : clés de paires (pairKey) écartées ; leurs lignes ne comptent pas (les objectifs restent à part).
  * Les lignes du mois prochain (positions actuelles, `projection` du serveur) comptent à la date des positions ;
  * les relevés datés de ce jour-là ou après sont alors écartés (comme sur Snapshot).
  */
-export function readWealth(history) {
+export function readWealth(history, { excluded = [] } = {}) {
   const cols = requireColumns(history, { date: ['Date'], value: ['Assets Master Currency'] })
   const net = amountTable(history, 'net')
   const labels = [findColumn(net.columns, ['Asset']), findColumn(net.columns, ['Instrument'])].filter(Boolean)
@@ -55,13 +56,49 @@ export function readWealth(history) {
     if (iso === projection.date) return [{ ...row, [cols.date]: projection.source_date }]
     return iso >= projection.source_date ? [] : [row]
   })
-  const { totals } = splitGoals(rows, cols.date, cols.value, labels)
+  const skip = new Set(excluded)
+  const pair = pairColumns(net)
+  const kept = skip.size ? rows.filter((row) => !isPosition(row, labels) || !skip.has(pairOf(row, pair).key)) : rows
+  const { totals } = splitGoals(kept, cols.date, cols.value, labels)
 
   // Dernier relevé de chaque mois
   const byMonth = new Map()
   for (const iso of [...totals.keys()].sort()) byMonth.set(iso.slice(0, 7), iso)
   const points = [...byMonth.entries()].map(([key, iso]) => ({ iso, key, value: totals.get(iso) }))
   return { points, current, positionsDate: current ? projection.source_date : '' }
+}
+
+/* ---------- Paires type d'actif - sous-type (réglages de la page) ---------- */
+
+const text = (value) => String(value ?? '').trim()
+const isPosition = (row, labels) => labels.some((column) => text(row[column]))
+const pairColumns = (table) => ({ asset: findColumn(table.columns, ['Asset']), sub: findColumn(table.columns, ['Sub Asset']) })
+
+/** Clé stable d'une paire (Asset, Sub Asset), telles qu'écrites dans la feuille ('' : non renseigné). */
+export const pairKey = (asset, sub) => JSON.stringify([asset, sub])
+
+function pairOf(row, columns) {
+  const asset = columns.asset ? text(row[columns.asset]) : ''
+  const sub = columns.sub ? text(row[columns.sub]) : ''
+  return { key: pairKey(asset, sub), asset, sub }
+}
+
+/**
+ * Paires (Asset, Sub Asset) des relevés de `history` (objectifs écartés), triées par type puis sous-type :
+ * [{ key, asset, sub }]. Données de la feuille : pas traduites ('' : non renseigné, la page l'écrit).
+ */
+export function assetPairs(history) {
+  const net = amountTable(history, 'net')
+  const labels = [findColumn(net.columns, ['Asset']), findColumn(net.columns, ['Instrument'])].filter(Boolean)
+  const columns = pairColumns(net)
+  const pairs = new Map()
+  for (const row of rowsOf(net)) {
+    if (!isPosition(row, labels)) continue
+    const pair = pairOf(row, columns)
+    pairs.set(pair.key, pair)
+  }
+  const order = (a, b) => (a === b ? 0 : a === '' ? 1 : b === '' ? -1 : a.localeCompare(b))
+  return [...pairs.values()].sort((a, b) => order(a.asset, b.asset) || order(a.sub, b.sub))
 }
 
 /** Versements nets de `inout`, un par ligne datée et non nulle : [{ iso, amount }] du plus ancien au plus récent. */
