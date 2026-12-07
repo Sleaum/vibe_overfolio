@@ -41,6 +41,8 @@ export default {
           'Arial',
           'sans-serif',
         ],
+        // Logo-texte « Overfolio » (en-tête et pied de page), servie par @fontsource
+        logo: ['"Major Mono Display"', 'ui-monospace', 'monospace'],
       },
       fontSize: {
         // Échelle typographique (taille, interligne, approche, graisse)

@@ -12,6 +12,7 @@
     "redirects": "node scripts/redirects.js"
   },
   "dependencies": {
+    "@fontsource/major-mono-display": "^5.3.1",
     "echarts": "^6.1.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
