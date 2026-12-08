@@ -14,7 +14,10 @@
     "closeMenu": "Close menu",
     "pdfTitle": "The whole site as a PDF",
     "portfolioDate": "Date of your positions (portfolio table)",
-    "refreshSheet": "Refresh {menu}"
+    "refreshSheet": "Refresh",
+    "refreshSheetLabel": "Read the {menu} again and update the data",
+    "refreshing": "Refreshing…",
+    "refreshFailed": "Refresh failed"
   },
   "theme": {
     "dark": "Dark mode"

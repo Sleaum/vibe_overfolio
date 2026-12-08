@@ -14,7 +14,10 @@
     "closeMenu": "Fermer le menu",
     "pdfTitle": "Tout le site en PDF",
     "portfolioDate": "Date de tes positions (table portfolio)",
-    "refreshSheet": "Actualiser le {menu}"
+    "refreshSheet": "Actualiser",
+    "refreshSheetLabel": "Relire le {menu} et mettre à jour les données",
+    "refreshing": "Actualisation…",
+    "refreshFailed": "Échec de l’actualisation"
   },
   "theme": {
     "dark": "Mode sombre"

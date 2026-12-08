@@ -1,13 +1,14 @@
 // Date des positions (table `portfolio`), affichée dans l'en-tête à droite du titre Overfolio.
 // La plus récente valeur de la colonne Date ; sans cette colonne, le jour de la dernière synchronisation.
-// Plus ancienne que le jour (portfolioStale) : l'en-tête ajoute le lien « Actualiser le GoogleSheet ».
+// Plus ancienne que le jour (portfolioStale) : l'en-tête ajoute le bouton « Actualiser » (refreshSheet), qui relit
+// tous les onglets du GoogleSheet en base, puis recharge la date et les tables de la page ouverte (dataVersion).
 // Chargée une fois à l'ouverture du site, puis rechargée après « Tout actualiser » (page GoogleSheet).
 // La connexion et la déconnexion rechargent tout le site : la date suit le compte sans autre appel.
 // Sans accès complet, rien n'est demandé : l'API répondrait 401 ou 402, et lib/api.js renverrait vers la connexion
 // ou l'abonnement, même depuis la présentation ou la page GoogleSheet.
 
 import { computed, ref } from 'vue'
-import { getTable } from './api.js'
+import { getTable, syncAll } from './api.js'
 import { findColumn, latestDate, rowsOf } from './aggregate.js'
 import { hasFullAccess } from './access.js'
 import { session, sessionReady } from './auth.js'
@@ -24,6 +25,30 @@ export function localToday(now = new Date()) {
 /** Date plus ancienne qu'aujourd'hui : l'en-tête propose d'actualiser le GoogleSheet. */
 export const isPortfolioDateStale = (date, today = localToday()) => Boolean(date) && date < today
 export const portfolioStale = computed(() => isPortfolioDateStale(portfolioDate.value))
+
+/** Augmente après chaque actualisation : useTable recharge alors les tables affichées. */
+export const dataVersion = ref(0)
+export const refreshing = ref(false)
+/** Message de la dernière actualisation ratée ('' : aucune). */
+export const refreshError = ref('')
+
+/** Relit tous les onglets du GoogleSheet (POST /api/data/sync/), puis la date et les tables de la page ouverte. */
+export async function refreshSheet() {
+  if (refreshing.value) return
+  refreshing.value = true
+  refreshError.value = ''
+  try {
+    const result = await syncAll()
+    const failed = (result.tabs ?? []).filter((tab) => !tab.ok)
+    if (failed.length) refreshError.value = failed.map((tab) => tab.name).join(', ')
+    dataVersion.value += 1
+    await loadPortfolioDate()
+  } catch (err) {
+    refreshError.value = err.message || '?'
+  } finally {
+    refreshing.value = false
+  }
+}
 
 let lastRequest = 0
 

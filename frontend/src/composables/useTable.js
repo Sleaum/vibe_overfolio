@@ -7,11 +7,13 @@
 // prochain, tiré de portfolio par le serveur (wealth/projection.py).
 // Dans la rubrique Charts en mode démo (lib/demo.js : GraphiquesLayout.vue fournit le profil), la table vient de la
 // feuille de démo du profil, et elle est rechargée quand le profil change ou que la démo s'arrête.
+// Après « Actualiser » (en-tête, lib/portfolioDate.js : dataVersion), une table déjà chargée de ta feuille est relue.
 
 import { hasInjectionContext, inject, isRef, onMounted, ref, watch } from 'vue'
 import { getDemoTable, getTable } from '../lib/api.js'
 import { DEMO_KEY } from '../lib/demo.js'
 import { DEFAULT_CURRENCY, displayCurrency } from '../lib/displayCurrency.js'
+import { dataVersion } from '../lib/portfolioDate.js'
 
 export function useTable(source, { immediate = true, raw = false, projection = false } = {}) {
   const read = () => (typeof source === 'function' ? source() : isRef(source) ? source.value : source)
@@ -58,6 +60,10 @@ export function useTable(source, { immediate = true, raw = false, projection = f
     watch(read, () => reload())
   }
   if (demo) watch(readDemo, () => reload())
+  // « Actualiser » de l'en-tête (lib/portfolioDate.js) : la base vient d'être relue depuis la feuille
+  watch(dataVersion, () => {
+    if (!readDemo() && loadedName !== null) reload()
+  })
   if (immediate) onMounted(reload)
 
   return { data, loading, error, reload }
