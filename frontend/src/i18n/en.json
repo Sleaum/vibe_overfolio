@@ -13,7 +13,8 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "pdfTitle": "The whole site as a PDF",
-    "portfolioDate": "Date of your positions (portfolio table)"
+    "portfolioDate": "Date of your positions (portfolio table)",
+    "refreshSheet": "Refresh {menu}"
   },
   "theme": {
     "dark": "Dark mode"
