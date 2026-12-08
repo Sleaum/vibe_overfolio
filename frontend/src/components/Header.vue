@@ -1,6 +1,6 @@
 <!--
   En-tête fixe : à gauche, logo-texte (vers la page de présentation) et date des positions de la table portfolio
-  (lib/portfolioDate.js) ; menu à droite, puis, tout à droite, le bouton du compte (AccountMenu.vue) : « Connexion »
+  (lib/portfolioDate.js), suivie d'un lien « Actualiser le GoogleSheet » si elle est plus ancienne que le jour ; menu à droite, puis, tout à droite, le bouton du compte (AccountMenu.vue) : « Connexion »
   ou la photo du compte. Il ouvre le menu des réglages : devise, langue, mode sombre, Privacy, PDF de tout le site
   (AccountSettings.vue), et Se connecter / Se déconnecter.
   Mobile : bouton burger accessible (clavier, aria-expanded, libellé qui change, Échap, fermeture au clic extérieur).
@@ -34,6 +34,15 @@
         >
           <span class="sr-only">{{ t('nav.portfolioDate') }}</span> {{ formatDateShort(portfolioDate) }}
         </time>
+        <!-- Date plus ancienne qu'aujourd'hui : lien vers la page GoogleSheet (bouton Tout actualiser) -->
+        <router-link
+          v-if="portfolioStale"
+          to="/googlesheet"
+          class="ml-2 hidden whitespace-nowrap rounded-md text-sm font-medium text-accent hover:text-accent-hover hover:underline min-[400px]:inline"
+          data-testid="header-refresh-sheet"
+        >
+          {{ t('nav.refreshSheet', { menu: MENU_NAMES.sheet }) }}
+        </router-link>
       </div>
 
       <!-- Menu ordinateur -->
@@ -109,7 +118,7 @@ import { useI18n } from 'vue-i18n'
 import { MENU_NAMES } from '../i18n/menu.js'
 import AccountMenu from './AccountMenu.vue'
 import { formatDateShort } from '../lib/format.js'
-import { loadPortfolioDate, portfolioDate } from '../lib/portfolioDate.js'
+import { loadPortfolioDate, portfolioDate, portfolioStale } from '../lib/portfolioDate.js'
 
 const { t } = useI18n()
 

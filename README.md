@@ -144,7 +144,7 @@ overfolio/
 │       │   ├── ResourcesLayout.vue, ResourcesPage.vue   # /resources/…  rubrique Resources : livres, vidéos, plateformes, logiciels et sites, par actif
 │       │   └── NewPage.vue         #   /newpage            connexion avec Google
 │       ├── components/
-│       │   ├── Header.vue, Footer.vue   # en-tête : titre, date des positions, menus, bouton du compte tout à droite (Connexion ou photo) ; pied de page : nom, accroche et trois garanties (la feuille lue, écrite seulement sur demande avec Monthly copy, taux de la BCE, connexion Google sans mot de passe), colonnes Produit (rubriques), Démarrer (Tutorial, Connection, Demo, Resources) et Compte (se connecter ; ou mon abonnement, « Résilier mon abonnement » tant qu'un abonnement court, Admin pour le propriétaire, se déconnecter), puis copyright, avertissement et « Haut de page »
+│       │   ├── Header.vue, Footer.vue   # en-tête : titre, date des positions (et lien « Actualiser le GoogleSheet » si elle date d'avant aujourd'hui), menus, bouton du compte tout à droite (Connexion ou photo) ; pied de page : nom, accroche et trois garanties (la feuille lue, écrite seulement sur demande avec Monthly copy, taux de la BCE, connexion Google sans mot de passe), colonnes Produit (rubriques), Démarrer (Tutorial, Connection, Demo, Resources) et Compte (se connecter ; ou mon abonnement, « Résilier mon abonnement » tant qu'un abonnement court, Admin pour le propriétaire, se déconnecter), puis copyright, avertissement et « Haut de page »
 │       │   ├── ConversionNote.vue  # phrase « montants convertis de … en … » sous le titre d'une page
 │       │   ├── DemoBanner.vue      # bandeau du mode démo en haut de Charts : profil affiché, Quitter la démo
 │       │   ├── PageState.vue       # états d'une page ou d'un graphique : chargement, table illisible, données inadaptées, rien à afficher
@@ -191,7 +191,7 @@ overfolio/
 │           ├── language.js         # langue choisie : navigateur, et profil d'un compte connecté (vue-i18n la suit)
 │           ├── staleBuild.js       # onglet ouvert pendant une mise en ligne : recharge la page au lieu d'une page qui ne se charge plus
 │           ├── privacy.js          # bouton Privacy : montants masqués (réglage du profil et du navigateur ; le masquage est dans format.js)
-│           ├── portfolioDate.js    # date des positions (table portfolio) affichée dans l'en-tête, à droite du titre
+│           ├── portfolioDate.js    # date des positions (table portfolio) affichée dans l'en-tête, à droite du titre ; portfolioStale : plus ancienne que le jour (local)
 │           ├── palette.js, chartTheme.js, echartsSetup.js   # couleurs et briques communes des graphiques
 │           ├── echartsThemes.js    # thèmes ECharts clair et sombre, faits de theme.js
 │           ├── simulation.js, simulation.worker.js         # calculs de Simulation > Monte Carlo
@@ -591,7 +591,7 @@ En-tête « Connexion » ──► /newpage ──► « Continuer avec Google �
 - **Déconnexion** : la page est rechargée et revient à `/newpage`, pour qu'aucune donnée du compte ne reste affichée. Une session expirée fait de même au premier appel refusé (`lib/api.js`).
 - **Administrateur** : une session ouverte sur `/admin/` vaut aussi pour le site (même domaine) : l'administrateur y voit son propre profil.
 - **Menu du compte** : le bouton tout à droite de l'en-tête (« Connexion », ou ta photo) ouvre un menu, connecté ou non : ton nom et ton e-mail, puis les réglages (devise, langue, mode sombre, Privacy, Tout le site en PDF), une phrase qui dit où ils sont gardés, « Mon abonnement » (connecté, vers `/abonnement`), et « Se connecter avec Google » ou « Se déconnecter » (`AccountMenu.vue`, `AccountSettings.vue`).
-- **Petits écrans** : le menu (GoogleSheet, Charts, Simulation, Models) est dans le menu burger sous 1024 px ; sous 640 px, le compte et ses réglages y passent aussi. Entre 1024 et 1280 px, le bouton Connexion ne garde que son icône ; la date des positions est cachée sous 400 px.
+- **Petits écrans** : le menu (GoogleSheet, Charts, Simulation, Models) est dans le menu burger sous 1024 px ; sous 640 px, le compte et ses réglages y passent aussi. Entre 1024 et 1280 px, le bouton Connexion ne garde que son icône ; la date des positions est cachée sous 400 px. Si elle est plus ancienne que le jour, un lien « Actualiser le GoogleSheet » la suit et ouvre la page GoogleSheet (bouton Tout actualiser).
 
 ### Comptes et droits
 

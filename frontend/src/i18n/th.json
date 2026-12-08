@@ -13,7 +13,8 @@
     "openMenu": "เปิดเมนู",
     "closeMenu": "ปิดเมนู",
     "pdfTitle": "ทั้งเว็บไซต์เป็น PDF",
-    "portfolioDate": "วันที่ของสถานะของคุณ (ตาราง portfolio)"
+    "portfolioDate": "วันที่ของสถานะของคุณ (ตาราง portfolio)",
+    "refreshSheet": "รีเฟรช {menu}"
   },
   "theme": {
     "dark": "โหมดมืด"
